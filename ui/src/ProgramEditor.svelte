@@ -9,7 +9,7 @@
 
     import ConfirmDialog from './ConfirmDialog.svelte';
     import DevicePicker from './DevicePicker.svelte';
-    import {combinedDisplay, displayForm, displayText, displayOf, type DisplayForm} from './display.js';
+    import {combinedDisplay, displayForm, displayFormAs, displayKind, displayText, displayOf, submitDisplay, type DisplayForm, type DisplayKind} from './display.js';
     import DisplayDialog from './DisplayDialog.svelte';
     import FormDialog from './FormDialog.svelte';
     import HelpLink from './HelpLink.svelte';
@@ -23,6 +23,9 @@
         addRule,
         channelNames,
         channelTypes,
+        deviceTypes,
+        listedDatapoints,
+        pickable,
         copyOf,
         copyRule,
         draftChannels,
@@ -52,6 +55,9 @@
         type DraftAction,
         type DraftLine,
         type DraftRule,
+        type DeviceList,
+        type PickPurpose,
+        type PickerRow,
         type Env,
         type Param,
     } from './editor.js';
@@ -123,8 +129,12 @@
     $effect(() => ondirty(dirty));
 
     onMount(() => {
-        get<{devices: Device[]}>(`api/v1/devices?lang=${i18n.language}`).then(
+        // with every channel's datapoints: the picker offers what an activity or a line can use
+        get<DeviceList>(`api/v1/devices?lang=${i18n.language}&datapoints=1`).then(
             (r) => {
+                const listed = listedDatapoints(r);
+                for (const ch of Object.keys(listed)) asked.add(ch);
+                params = {...listed, ...params};
                 devices = r.devices;
                 devicesLoading = false;
             },
@@ -189,6 +199,21 @@
         settle(of);
     }
 
+    /** What the picker is opened for, by the line or activity it chooses for. */
+    function purposeOf(p: {of: DraftLine | DraftAction; from: boolean}): PickPurpose {
+        if (p.from) return 'from';
+        if ('op' in p.of) return 'condition';
+        return p.of.kind === 'display' ? 'display' : p.of.kind === 'channel' ? 'values' : 'set';
+    }
+
+    const ONLY: Record<PickPurpose, () => string> = {
+        condition: () => t('Only channels with a datapoint to look at.'),
+        from: () => t('Only channels with a datapoint to read.'),
+        set: () => t('Only channels with a datapoint to write.'),
+        values: () => t('Only channels that take several values.'),
+        display: () => t('Only displays.'),
+    };
+
     function pick(channel: string) {
         if (!picking) return;
         const {of, from} = picking;
@@ -201,6 +226,8 @@
         }
         of.channel = channel;
         if (!('op' in of) && of.kind === 'display') {
+            const kind = kindOfChannel(channel);
+            if (kind !== undefined) of.display = displayFormAs(of.display, kind);
             showing = of;
             return;
         }
@@ -239,6 +266,9 @@
     }
 
     const types = $derived(channelTypes(devices));
+    const deviceOf = $derived(deviceTypes(devices));
+    /** The kind of display a channel is; undefined when it is none or the system does not know it. */
+    const kindOfChannel = (channel: string): DisplayKind | undefined => (channel in deviceOf ? displayKind(deviceOf[channel], types[channel], params[channel]) : undefined);
     const formOf = (channel: string) => formKind(types[channel], params[channel]);
     /** A "channel" activity's values as its row says them: in its form's words where it has one. */
     const valuesWords = (a: DraftAction) => formWords(types[a.channel], params[a.channel], a.values) || valuesText(a.values);
@@ -260,10 +290,12 @@
         else action.values = values!;
     }
 
-    /** What an imported COMBINED_PARAMETER text shows on a display channel; undefined when it stays as it is. */
+    /** What an imported COMBINED_PARAMETER or SUBMIT text shows on a display channel; undefined when it stays as it is. */
     function shownBy(a: DraftAction): DisplayForm | undefined {
-        if (a.kind !== 'set' || a.param !== 'COMBINED_PARAMETER' || a.source !== 'value' || typeof a.to !== 'string' || types[a.channel] !== 'ACOUSTIC_DISPLAY_RECEIVER') return undefined;
-        const d = combinedDisplay(a.to);
+        if (a.kind !== 'set' || a.source !== 'value' || typeof a.to !== 'string') return undefined;
+        const kind = kindOfChannel(a.channel);
+        if (kind === undefined) return undefined;
+        const d = a.param === 'COMBINED_PARAMETER' && kind === '' ? combinedDisplay(a.to) : a.param === 'SUBMIT' && kind !== '' ? submitDisplay(kind, a.to) : undefined;
         return d && displayForm(d);
     }
 
@@ -588,7 +620,8 @@
 </section>
 
 {#if picking}
-    <DevicePicker {devices} loading={devicesLoading} error={devicesError} onpick={pick} onclose={() => (picking = null)} />
+    {@const purpose = purposeOf(picking)}
+    <DevicePicker {devices} loading={devicesLoading} error={devicesError} accept={(row: PickerRow) => pickable(purpose, row, params[row.channel])} only={ONLY[purpose]()} onpick={pick} onclose={() => (picking = null)} />
 {/if}
 {#if options}
     {@const of = options}
@@ -608,7 +641,7 @@
 {/if}
 {#if showing}
     {@const of = showing}
-    <DisplayDialog channel={of.channel} name={channelLabel(of.channel)} display={of.display} {env} onsave={(display) => { of.display = display; showing = null; }} onclose={() => (showing = null)} />
+    <DisplayDialog channel={of.channel} name={channelLabel(of.channel)} display={of.display} fixed={kindOfChannel(of.channel) !== undefined} {env} onsave={(display) => { of.display = display; showing = null; }} onclose={() => (showing = null)} />
 {/if}
 {#if hooking}
     {@const of = hooking}

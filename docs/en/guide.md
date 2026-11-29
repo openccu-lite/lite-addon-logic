@@ -473,6 +473,13 @@ interface. A click on a channel chooses it; the datapoint is chosen in the list 
 offers the datapoints that can be read, an activity those that can be written. A device this system does not have (a
 program imported from another CCU) stays in the program by its address, and its datapoint is typed.
 
+The picker **lists only the channels that can do what it is opened for**, by the datapoints the devices describe: for a
+condition line the channels with a datapoint to look at, for an activity those with one to write, for
+[Several values](#values) those that take several values (a [form](#forms), or at least two writable values that are no
+button press), for a [Display](#display) only displays, for a computed value's input the channels with a number. Above
+the count it says so and how many other channels are not listed. A channel the system could not describe is listed: nothing
+is known against it.
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/10-picker-dark.png"><img alt="The device picker" src="../screenshots/en/10-picker.png"></picture>
 
 #### <a id="editor-activities"></a>Activities
@@ -574,7 +581,8 @@ named here.
 - **The sun's position** - the [system values](#system-values) `sun-azimuth` and `sun-elevation`.
 - **Several values of a channel in one command** - the activity [Several values](#values), with [forms](#forms) for
   signal lights, sounds, sirens, coloured lights and blinds with slats.
-- **A display's five lines** - the activity [Display](#display) for the HmIP-WRCD, with a preview.
+- **A display's lines** - the activity [Display](#display) for the HmIP-WRCD, the HM-Dis-WM55, the HM-Dis-EP-WM55 and
+  the homebrew e-paper displays HB-DIS-EP-42BW and HB-DIS-EP-75BW, with a preview.
 - **Calling a web address** and **waking a machine** - the activities [Webhook](#webhook) and
   [Wake-on-LAN](#wake).
 - **Running a program of the system** - the activity [Command](#command), in place of a script with `system.Exec`.
@@ -649,7 +657,12 @@ A text with a part the page does not know stays as it is.
 the devices themselves**. If a device does not do what its form says, the plain list of datapoints and the imported
 text still work as before; please report it.
 
-### <a id="display"></a>A display: the HmIP-WRCD
+### <a id="display"></a>Displays: HmIP-WRCD, HM-Dis-WM55, e-paper
+The activity **Display** sets what a display shows, in one command, for the displays a CCU program can write: the
+HmIP-WRCD (here), the HM-Dis-WM55, the HM-Dis-EP-WM55 and the homebrew HB-DIS-EP-42BW and HB-DIS-EP-75BW (see
+[Status displays and e-paper](#display-submit)). The picker offers the displays only; the composer has what the
+display chosen offers.
+
 The wall remote with a display (HmIP-WRCD) shows **five lines**, each with a text, an icon or both, and can play a
 signal tone with them. The activity **Display** composes that: choose the display's channel, then for each line the
 text, the icon from the display's own list, where the text stands (left, centred, right) and whether the line is
@@ -702,8 +715,49 @@ does differently. One thing in particular: the tones are numbered as the device 
 names *armed, at home* and *armed, away* (and their delayed forms) the other way round, so a display may play the one
 for the other.
 
+#### <a id="display-submit"></a>Status displays and e-paper
+The **HM-Dis-WM55** (status display, colour), the **HM-Dis-EP-WM55** (e-paper status display) and the homebrew e-paper
+displays **HB-DIS-EP-42BW** (and its -MAINS variant) take their content as the CCU's string of bytes in the datapoint
+`SUBMIT`. The composer offers what the CCU's own dialog for each of them offers:
+
+| Display | Lines | Characters | A line | Signal |
+| --- | --- | --- | --- | --- |
+| HM-Dis-WM55 | 6 | 12 | its own text or one of the 20 texts the device keeps, a colour (white, red, orange, yellow, green, blue), one of 12 icons | - |
+| HM-Dis-EP-WM55 | 3 | 12 | its own text or one of the 10 texts the device keeps, one of 9 icons | a tone (6), its repetitions and the pause (10 to 160 s), a flash (red, green, orange) |
+| HB-DIS-EP-42BW | 10 | 16 | its own text or one of the 20 texts the device keeps, one of 27 icons | - |
+
+The **texts the device keeps** are set in the device's own settings (`TEXTLINE_…`, with Homematic Manager); a line
+shows one by its number. A line with neither text nor icon **is empty** on these displays (they are written whole). In
+the file the display names its kind: `kind: HM-Dis-WM55` (or `HM-Dis-EP-WM55`, `HB-DIS-EP-42BW`), a line has `text`
+or `preset` (the number of a kept text), `icon` and on the HM-Dis-WM55 `color` (left out: white); the HM-Dis-EP-WM55
+has `sound` (`LONG`, `LONG_LONG`, `LONG_SHORT`, `LONG_SHORT_SHORT`, `SHORT`, `SHORT_SHORT`), `repetitions`, `interval`
+and `flash` (`RED`, `GREEN`, `ORANGE`). The icons are named `LAMP_OFF`, `LAMP_ON`, `PADLOCK_OPEN`, `PADLOCK_CLOSED`,
+`ERROR`, `EVERYTHING_OKAY`, `INFORMATION`, `NEW_MESSAGE`, `SERVICE_MESSAGE` on all of them, then `SIGNAL_GREEN`,
+`SIGNAL_YELLOW`, `SIGNAL_RED` on the HM-Dis-WM55, and `GARAGE`, `SHUTTER`, `SHUTTER_UP`, `SHUTTER_DOWN`, `UP`, `DOWN`,
+`FROST`, `WARNING`, `FAULT`, `BELL`, `CALENDAR`, `THERMOMETER`, `BATTERY`, `RADIATOR_HORIZONTAL`, `RADIATOR_VERTICAL`,
+`BATHTUB`, `WATER_TAP`, `SPRINKLER` on the HB-DIS-EP-42BW.
+
+The **HB-DIS-EP-75BW** has no dialog on the CCU either: it takes its command as the bytes it understands, typed as the
+CCU writes them (`raw: 0x02,…,0x03` in the file, comma-separated, `0x02` first and `0x03` last). The command goes out
+as it is.
+
+**The characters:** these displays show plain ASCII and `Ä Ö Ü ä ö ü ß & =`; their bytes for `[ # $ { | } ] ' _ ~`
+stand for those, so these cannot be typed - the editor says so. The command is sent like the CCU's own, with
+`setValue` on `SUBMIT`; the program's channel must take `SUBMIT`. Placeholders work as on the HmIP-WRCD, cut at the
+display's width.
+
+**From a CCU:** a program that writes such a string into `SUBMIT` is imported as it is and sent as it was; where it
+can be read whole, the editor says it in words and offers **Convert into a form**.
+
+**Not here:** the HB-RC-12-EP and HB-RC-4-Dis-TH remotes have no datapoint a program can write - their texts are
+device settings, set with Homematic Manager.
+
+**How far this is tested:** built from the CCU's dialogs and the devices' descriptions and tested on a simulated system
+(the HM-Dis-WM55 as a CCU describes it) - **not yet seen on the devices themselves**. Please report what a real display
+does differently.
+
 #### <a id="display-text"></a>What a text can hold
-The display shows **16 characters** of a line. It knows the letters, digits and signs of plain ASCII and `Ä Ö Ü ä ö ü
+The HmIP-WRCD shows **16 characters** of a line (the others: see the table above). It knows the letters, digits and signs of plain ASCII and `Ä Ö Ü ä ö ü
 ß`; a comma, an equals sign and curly brackets cannot be shown (they are the device's own separators) - the editor says
 so. In their place the device has no character for `[ ] # $ | _`: typed, they show as `Ä & Ö Ü ö ß`.
 
@@ -1575,7 +1629,7 @@ An **activity** is exactly one of:
 | `activate: key`, `deactivate: key` | switch another program on or off |
 | `script:` | an imported script, kept as text and never run |
 | `channel: Interface/ADDRESS:CHANNEL` with `values:` (datapoints with their values) | write several datapoints of a channel in one command: see [Several values in one command](#values) |
-| `display: Interface/ADDRESS:CHANNEL` with `lines:` and `sound:` | show up to five lines on a display and play a signal tone: see [A display](#display) |
+| `display: Interface/ADDRESS:CHANNEL` with `kind:`, `lines:`, `sound:` (or `raw:`) | show lines on a display and play a signal tone: see [Displays](#display) |
 | `webhook: "address"` with `method:` and, as needed, `headers:` (a list of `name:` and `value:`), `body_type:` (`json`, `form`, `text`) with `body:`, `insecure: true` | call a web address: see [Webhooks](#webhook) |
 | `wake: "AA:BB:CC:DD:EE:FF"`, with `broadcast:` for another network | Wake-on-LAN: see [Wake-on-LAN](#wake) |
 | `command:` - a list (the program, then its arguments) or, with `shell: true`, a line with `args:` - and, as needed, `timeout:`, `wait: true`, `output:`, `exit_code:` | run a program of the system: see [Commands](#command) |

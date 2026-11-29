@@ -96,18 +96,26 @@ export interface Command {
 /** One line of a display: what is left out is the default (centred, black on white). */
 export interface DisplayLine {
     text?: string;
+    /** A text the device keeps, by its number (not on the HmIP-WRCD). */
+    preset?: number;
     icon?: string;
     align?: string;
     color?: string;
     background?: string;
 }
 
-/** What a "display" activity shows on its channel: up to five lines and an optional signal tone. */
+/** What a "display" activity shows on its channel: lines and an optional signal tone (display.ts). */
 export interface Display {
+    /** The kind of display (HM-Dis-WM55 …); left out: the HmIP-WRCD. */
+    kind?: string;
     lines?: DisplayLine[];
     sound?: string;
     repetitions?: number;
     interval?: number;
+    /** The HM-Dis-EP-WM55's flash. */
+    flash?: string;
+    /** The HB-DIS-EP-75BW's command as the CCU's string of bytes. */
+    raw?: string;
 }
 
 export interface Action {

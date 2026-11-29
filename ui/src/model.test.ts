@@ -2,7 +2,7 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {addMessages, i18n} from 'occulite-ui/i18n';
 import {beforeAll, beforeEach, describe, expect, it} from 'vitest';
 
-import {DISPLAY_ICONS} from './display.js';
+import {DISPLAY_ICONS, EP_FLASHES, EP_SOUNDS, HB42_ICONS, WM55_COLORS, WM55_ICONS} from './display.js';
 import {ENTRIES} from './forms.js';
 import {HELPER_KINDS} from './helpers.js';
 import {MESSAGES} from './messages.js';
@@ -582,7 +582,10 @@ describe('the keys a value completes', () => {
         'helpernoun.': HELPER_KINDS,
         'helpertotal.': HELPER_KINDS.filter((k) => k !== 'rain-hm'),
         'entry.': ENTRIES,
-        'icon.': DISPLAY_ICONS,
+        'icon.': [...new Set([...DISPLAY_ICONS, ...WM55_ICONS, ...HB42_ICONS])],
+        'colour.': WM55_COLORS,
+        'flash.': EP_FLASHES,
+        'tone.': EP_SOUNDS,
     };
     it('all have both languages', () => {
         for (const [prefix, values] of Object.entries(dynamic)) {

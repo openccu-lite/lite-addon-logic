@@ -518,6 +518,13 @@ Schnittstelle ein. Ein Klick auf einen Kanal wählt ihn; der Datenpunkt wird in 
 nicht hat (ein von einer anderen CCU übernommenes Programm), bleibt mit seiner Adresse im Programm, und sein Datenpunkt
 wird getippt.
 
+Die Auswahl **führt nur die Kanäle auf, die können, wofür sie geöffnet wurde**, nach den Datenpunkten, die die Geräte
+beschreiben: für eine Bedingungszeile die Kanäle mit einem Datenpunkt zum Prüfen, für eine Aktivität die mit einem zum
+Schreiben, für [Mehrere Werte](#values) die, die mehrere Werte nehmen (ein [Formular](#forms) oder mindestens zwei
+schreibbare Werte, die kein Tastendruck sind), für eine [Anzeige](#display) nur Anzeigen, für den Eingang eines
+berechneten Werts die Kanäle mit einer Zahl. Über der Anzahl sagt sie das und wie viele weitere Kanäle nicht aufgeführt
+sind. Ein Kanal, den das System nicht beschreiben konnte, wird aufgeführt: Es ist nichts gegen ihn bekannt.
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/10-picker-dark.png"><img alt="Die Geräteauswahl" src="../screenshots/de/10-picker.png"></picture>
 
 #### <a id="editor-activities"></a>Aktivitäten
@@ -627,7 +634,8 @@ darunter, was gesetzt ist – und im Formular einer Zeitsteuerung; in der Datei 
 - **Der Sonnenstand** - die [Systemwerte](#system-values) `sun-azimuth` und `sun-elevation`.
 - **Mehrere Werte eines Kanals in einem Befehl** - die Aktivität [Mehrere Werte](#values), mit [Formularen](#forms)
   für Signalleuchten, Töne, Sirenen, Farblichter und Jalousien mit Lamellen.
-- **Die fünf Zeilen einer Anzeige** - die Aktivität [Anzeige](#display) für den HmIP-WRCD, mit Vorschau.
+- **Die Zeilen einer Anzeige** - die Aktivität [Anzeige](#display) für den HmIP-WRCD, das HM-Dis-WM55, das
+  HM-Dis-EP-WM55 und die Homebrew-E-Paper-Anzeigen HB-DIS-EP-42BW und HB-DIS-EP-75BW, mit Vorschau.
 - **Eine Web-Adresse aufrufen** und **ein Gerät aufwecken** - die Aktivitäten [Webhook](#webhook) und
   [Wake-on-LAN](#wake).
 - **Ein Programm des Systems ausführen** - die Aktivität [Befehl](#command), anstelle eines Scripts mit
@@ -705,7 +713,12 @@ das Verhalten Nummer 1 mit seinem Namen). Ein Text mit einem Teil, den die Seite
 System - **an den Geräten selbst noch nicht gesehen**. Wenn ein Gerät nicht tut, was sein Formular sagt, funktionieren
 die einfache Liste der Datenpunkte und der übernommene Text weiter wie bisher; bitte melden.
 
-### <a id="display"></a>Eine Anzeige: der HmIP-WRCD
+### <a id="display"></a>Anzeigen: HmIP-WRCD, HM-Dis-WM55, E-Paper
+Die Aktivität **Anzeige** setzt in einem Befehl, was eine Anzeige zeigt, für die Anzeigen, die ein CCU-Programm
+beschreiben kann: den HmIP-WRCD (hier), das HM-Dis-WM55, das HM-Dis-EP-WM55 und die Homebrew-Geräte HB-DIS-EP-42BW und
+HB-DIS-EP-75BW (siehe [Statusanzeigen und E-Paper](#display-submit)). Die Auswahl bietet nur Anzeigen an; der Editor hat,
+was die gewählte Anzeige bietet.
+
 Der Wandtaster mit Anzeige (HmIP-WRCD) zeigt **fünf Zeilen**, jede mit einem Text, einem Symbol oder beidem, und kann
 dazu einen Signalton spielen. Die Aktivität **Anzeige** gestaltet das: den Kanal der Anzeige wählen, dann für jede
 Zeile den Text, das Symbol aus der Liste der Anzeige, wo der Text steht (links, zentriert, rechts) und ob die Zeile
@@ -759,8 +772,50 @@ was eine echte Anzeige anders macht. Eines besonders: Die Töne sind nummeriert,
 der CCU selbst nennt *intern scharf* und *extern scharf* (und ihre verzögerten Formen) andersherum, eine Anzeige kann
 also den einen für den anderen spielen.
 
+#### <a id="display-submit"></a>Statusanzeigen und E-Paper
+Das **HM-Dis-WM55** (Statusanzeige, farbig), das **HM-Dis-EP-WM55** (E-Paper-Statusanzeige) und die Homebrew-E-Paper-Anzeige
+**HB-DIS-EP-42BW** (und ihre Variante -MAINS) nehmen ihren Inhalt als die Byte-Folge der CCU im Datenpunkt `SUBMIT`. Der
+Editor bietet, was der Dialog der CCU für jede von ihnen bietet:
+
+| Anzeige | Zeilen | Zeichen | Eine Zeile | Signal |
+| --- | --- | --- | --- | --- |
+| HM-Dis-WM55 | 6 | 12 | ein eigener Text oder einer der 20 Texte, die das Gerät gespeichert hat, eine Farbe (Weiß, Rot, Orange, Gelb, Grün, Blau), eines von 12 Symbolen | - |
+| HM-Dis-EP-WM55 | 3 | 12 | ein eigener Text oder einer der 10 Texte, die das Gerät gespeichert hat, eines von 9 Symbolen | ein Ton (6), seine Wiederholungen und die Pause (10 bis 160 s), ein Blitzen (rot, grün, orange) |
+| HB-DIS-EP-42BW | 10 | 16 | ein eigener Text oder einer der 20 Texte, die das Gerät gespeichert hat, eines von 27 Symbolen | - |
+
+Die **Texte des Geräts** werden in den Einstellungen des Geräts gesetzt (`TEXTLINE_…`, mit Homematic Manager); eine Zeile
+zeigt einen mit seiner Nummer. Eine Zeile ohne Text und Symbol **ist leer** auf diesen Anzeigen (sie werden ganz
+geschrieben). In der Datei nennt die Anzeige ihre Art: `kind: HM-Dis-WM55` (oder `HM-Dis-EP-WM55`, `HB-DIS-EP-42BW`),
+eine Zeile hat `text` oder `preset` (die Nummer eines gespeicherten Texts), `icon` und beim HM-Dis-WM55 `color`
+(weggelassen: Weiß); das HM-Dis-EP-WM55 hat `sound` (`LONG`, `LONG_LONG`, `LONG_SHORT`, `LONG_SHORT_SHORT`, `SHORT`,
+`SHORT_SHORT`), `repetitions`, `interval` und `flash` (`RED`, `GREEN`, `ORANGE`). Die Symbole heißen bei allen
+`LAMP_OFF`, `LAMP_ON`, `PADLOCK_OPEN`, `PADLOCK_CLOSED`, `ERROR`, `EVERYTHING_OKAY`, `INFORMATION`, `NEW_MESSAGE`,
+`SERVICE_MESSAGE`, dann beim HM-Dis-WM55 `SIGNAL_GREEN`, `SIGNAL_YELLOW`, `SIGNAL_RED` und beim HB-DIS-EP-42BW
+`GARAGE`, `SHUTTER`, `SHUTTER_UP`, `SHUTTER_DOWN`, `UP`, `DOWN`, `FROST`, `WARNING`, `FAULT`, `BELL`, `CALENDAR`,
+`THERMOMETER`, `BATTERY`, `RADIATOR_HORIZONTAL`, `RADIATOR_VERTICAL`, `BATHTUB`, `WATER_TAP`, `SPRINKLER`.
+
+Das **HB-DIS-EP-75BW** hat auch auf der CCU keinen Dialog: Es nimmt seinen Befehl als die Bytes, die es versteht, getippt
+so, wie die CCU sie schreibt (`raw: 0x02,…,0x03` in der Datei, durch Kommas getrennt, `0x02` zuerst und `0x03`
+zuletzt). Der Befehl geht hinaus, wie er ist.
+
+**Die Zeichen:** Diese Anzeigen zeigen einfaches ASCII und `Ä Ö Ü ä ö ü ß & =`; ihre Bytes für `[ # $ { | } ] ' _ ~`
+stehen für jene, diese lassen sich also nicht tippen - der Editor sagt es. Der Befehl wird wie der der CCU gesendet, mit
+`setValue` auf `SUBMIT`; der Kanal des Programms muss `SUBMIT` nehmen. Platzhalter funktionieren wie beim HmIP-WRCD,
+gekürzt auf die Breite der Anzeige.
+
+**Von einer CCU:** Ein Programm, das eine solche Byte-Folge in `SUBMIT` schreibt, wird übernommen, wie es ist, und
+gesendet, wie es war; wo sie sich ganz lesen lässt, sagt der Editor sie in Worten und bietet **In Formular umwandeln**
+an.
+
+**Nicht hier:** Die Fernbedienungen HB-RC-12-EP und HB-RC-4-Dis-TH haben keinen Datenpunkt, den ein Programm schreiben
+kann - ihre Texte sind Einstellungen des Geräts, gesetzt mit Homematic Manager.
+
+**Wie weit das geprüft ist:** gebaut nach den Dialogen der CCU und den Beschreibungen der Geräte und getestet auf einem
+simulierten System (das HM-Dis-WM55, wie eine CCU es beschreibt) - **an den Geräten selbst noch nicht gesehen**. Bitte
+melden, was eine echte Anzeige anders macht.
+
 #### <a id="display-text"></a>Was ein Text enthalten kann
-Die Anzeige zeigt **16 Zeichen** einer Zeile. Sie kennt die Buchstaben, Ziffern und Zeichen des einfachen ASCII und `Ä
+Der HmIP-WRCD zeigt **16 Zeichen** einer Zeile (die anderen: siehe die Tabelle oben). Sie kennt die Buchstaben, Ziffern und Zeichen des einfachen ASCII und `Ä
 Ö Ü ä ö ü ß`; ein Komma, ein Gleichheitszeichen und geschweifte Klammern lassen sich nicht zeigen (sie sind die
 Trennzeichen des Geräts) - der Editor sagt es. An ihrer Stelle hat das Gerät kein Zeichen für `[ ] # $ | _`: Getippt
 erscheinen sie als `Ä & Ö Ü ö ß`.
@@ -1683,7 +1738,7 @@ Eine **Aktivität** ist genau eines von:
 | `activate: schlüssel`, `deactivate: schlüssel` | ein anderes Programm aktivieren oder deaktivieren |
 | `script:` | ein übernommenes Script, als Text aufbewahrt und nie ausgeführt |
 | `channel: Interface/ADRESSE:KANAL` mit `values:` (Datenpunkte mit ihren Werten) | mehrere Datenpunkte eines Kanals in einem Befehl schreiben: siehe [Mehrere Werte in einem Befehl](#values) |
-| `display: Interface/ADRESSE:KANAL` mit `lines:` und `sound:` | bis zu fünf Zeilen auf einer Anzeige zeigen und einen Signalton spielen: siehe [Eine Anzeige](#display) |
+| `display: Interface/ADRESSE:KANAL` mit `kind:`, `lines:`, `sound:` (oder `raw:`) | Zeilen auf einer Anzeige zeigen und einen Signalton spielen: siehe [Anzeigen](#display) |
 | `webhook: "Adresse"` mit `method:` und nach Bedarf `headers:` (eine Liste aus `name:` und `value:`), `body_type:` (`json`, `form`, `text`) mit `body:`, `insecure: true` | eine Web-Adresse aufrufen: siehe [Webhooks](#webhook) |
 | `wake: "AA:BB:CC:DD:EE:FF"`, mit `broadcast:` für ein anderes Netz | Wake-on-LAN: siehe [Wake-on-LAN](#wake) |
 | `command:` - eine Liste (das Programm, dann seine Argumente) oder, mit `shell: true`, eine Zeile mit `args:` - und nach Bedarf `timeout:`, `wait: true`, `output:`, `exit_code:` | ein Programm des Systems ausführen: siehe [Befehle](#command) |

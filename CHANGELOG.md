@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- **More displays for the activity *Display*:** besides the HmIP-WRCD it now composes the HM-Dis-WM55 (six lines with
+  a colour each), the HM-Dis-EP-WM55 (three lines, a signal tone and a flash) and the homebrew e-paper display
+  HB-DIS-EP-42BW (ten lines) - each line its own text or one the device keeps, with an icon - and takes the
+  HB-DIS-EP-75BW's command as the CCU writes it. The command goes out as the bytes the CCU's own dialogs write
+  (`SUBMIT`), with the CCU's character table; a CCU program's string for such a display can be converted into the
+  composer's lines. Built from the CCU's dialogs and the devices' descriptions, not yet seen on the devices themselves.
+- **The device picker lists only what fits:** opened for a condition, it lists the channels with a datapoint to look
+  at; for an activity those with one to write; for *Several values* those that take several values; for a display
+  only displays; for a computed value's input the channels with a number - and says how many others it leaves out.
+
 ## [1.0.0-beta.5] - 2026-11-29
 
 The sixth pre-release, for openccu-lite 2.0.0-rc.1 and later. **Far fewer writes to the memory card, lists that sort

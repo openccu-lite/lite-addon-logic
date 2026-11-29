@@ -100,6 +100,25 @@ func TestDevicesAndDatapoints(t *testing.T) {
 	if len(devs) != 1 || devs[0].(map[string]any)["channels"].([]any)[0].(map[string]any)["rooms"].([]any)[0] != "Bad" {
 		t.Errorf("devices: %v", out)
 	}
+	if _, ok := out["datapoints"]; ok {
+		t.Errorf("datapoints not asked for: %v", out)
+	}
+	// with the datapoints of every channel, each list once
+	e.sys.devices = append(e.sys.devices, system.Device{Interface: "HmIP-RF", Address: "B", Type: "HmIP-BROLL", Channels: []system.Channel{{Address: "B:1", Type: "SHUTTER"}, {Address: "B:2", Type: "X"}}})
+	e.sys.params["HmIP-RF/B:1"] = e.sys.params["HmIP-RF/A:1"]
+	out = e.want(http.StatusOK, "", "GET", "devices?lang=de&datapoints=1", nil)
+	dp := out["datapoints"].(map[string]any)
+	if len(dp["sets"].([]any)) != 1 || fmt.Sprint(dp["channels"]) != "map[HmIP-RF/A:1:0 HmIP-RF/B:1:0]" || dp["error"] != nil {
+		t.Errorf("datapoints: %v", dp)
+	}
+	e.sys.paramsFail = errors.New("no descriptions")
+	out = e.want(http.StatusOK, "", "GET", "devices?datapoints=1", nil)
+	if dp := out["datapoints"].(map[string]any); dp["error"] != "no descriptions" || len(out["devices"].([]any)) != 2 {
+		t.Errorf("datapoints failed: %v", out)
+	}
+	e.sys.paramsFail = nil
+	e.sys.devices = e.sys.devices[:1]
+	delete(e.sys.params, "HmIP-RF/B:1")
 	out = e.want(http.StatusOK, "", "GET", "datapoints?channel=HmIP-RF/A:1&channel=HmIP-RF/B:1", nil)
 	chs := out["channels"].(map[string]any)
 	if len(chs) != 1 || chs["HmIP-RF/A:1"].([]any)[0].(map[string]any)["unit"] != "100%" {
@@ -334,6 +353,15 @@ func TestDisplayIsCheckedAtSave(t *testing.T) {
 	// a display whose description has no lists, a channel nobody knows, a system that does not answer: taken
 	e.want(http.StatusOK, "", "PUT", "programs/anzeige", body("HmIP-RF/W:4", line("a", "CLOCK")))
 	e.want(http.StatusOK, "", "PUT", "programs/anzeige", body("HmIP-RF/NEW:3", line("a", "CLOCK")))
+	// a display that takes SUBMIT: the channel must take it; its icons are the CCU dialog's
+	e.sys.params["BidCos-RF/D:1"] = []system.Param{{ID: "SUBMIT", Type: "STRING", Write: true}, {ID: "PRESS_SHORT", Type: "ACTION", Write: true}}
+	wm55 := map[string]any{"kind": "HM-Dis-WM55", "lines": []any{map[string]any{"text": "a", "icon": "SIGNAL_RED", "color": "RED"}}}
+	out := e.want(http.StatusUnprocessableEntity, "invalid", "PUT", "programs/anzeige", body("HmIP-RF/W:3", wm55))
+	if out["message"] != "rule 1: HmIP-RF/W:3: this channel is no display (the channel has no datapoint SUBMIT)" {
+		t.Errorf("SUBMIT on a WRCD: %v", out["message"])
+	}
+	e.want(http.StatusOK, "", "PUT", "programs/anzeige", body("BidCos-RF/D:1", wm55))
+	e.want(http.StatusUnprocessableEntity, "invalid", "PUT", "programs/anzeige", body("BidCos-RF/D:1", line("a", "")))
 	e.sys.fail = errors.New("down")
 	e.want(http.StatusOK, "", "PUT", "programs/anzeige", body("HmIP-RF/W:1", line("a", "")))
 }

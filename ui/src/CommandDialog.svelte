@@ -11,7 +11,7 @@
     import {get} from './api.js';
     import {commandProblem, DEFAULT_TIMEOUT, formatLabel, formatsFor, MAX_ARGS, MAX_TIMEOUT, newArg, paramKind, type ArgForm, type CommandForm} from './command.js';
     import DevicePicker from './DevicePicker.svelte';
-    import type {Device, Env, Param} from './editor.js';
+    import {pickable, type Device, type Env, type Param} from './editor.js';
     import HelpLink from './HelpLink.svelte';
     import {variableName} from './model.js';
 
@@ -173,5 +173,5 @@
     {/snippet}
 </Dialog>
 {#if picking}
-    <DevicePicker {devices} loading={devicesLoading} error={devicesError} onpick={pick} onclose={() => (picking = null)} />
+    <DevicePicker {devices} loading={devicesLoading} error={devicesError} accept={(row) => pickable('from', row, env.params[row.channel] ?? params[row.channel])} only={t('Only channels with a datapoint to read.')} onpick={pick} onclose={() => (picking = null)} />
 {/if}

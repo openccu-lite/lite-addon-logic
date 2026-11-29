@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -317,5 +318,56 @@ func TestDisplay(t *testing.T) {
 	runs := r.e.Runs("p")
 	if s := runs[len(runs)-1].Steps[0]; s.What != StepSkipped || s.Reason != ReasonNoWriter || s.String() != "display HmIP-RF/W:3: Wert {value} BELL | {var:text} ü | sound EVENT: dropped, nothing sends device writes" {
 		t.Errorf("no writer: %q", s.String())
+	}
+}
+
+const showingSubmit = `rules:
+  - when:
+      all:
+        - all:
+            - variable: x
+              op: gt
+              value: 10
+              trigger: value
+    then:
+      - display: BidCos-RF/D:1
+        kind: HM-Dis-WM55
+        lines:
+          - text: "{value}"
+            color: GREEN
+          - preset: 2
+            icon: SIGNAL_RED
+      - display: BidCos-RF/E:3
+        kind: HM-Dis-EP-WM55
+        flash: ORANGE
+      - display: BidCos-RF/F:9
+        kind: HB-DIS-EP-75BW
+        raw: 0x02,0x41,0x03
+`
+
+// The displays that take SUBMIT get the CCU's string of bytes there, the placeholders filled;
+// the notes name a kept text by its number and the flash.
+func TestDisplaySubmit(t *testing.T) {
+	r := newPrig(t)
+	w := &setWriter{}
+	r.e.o.Writer = w
+	r.add("p", showingSubmit)
+	r.set("x", 11.5, FromUser)
+	// as the CCU sends SUBMIT: one setValue each, not putParamset
+	want := []string{
+		"BidCos-RF/D:1/SUBMIT 0x02,0x12,0x31,0x31,0x2e,0x35,0x11,0x84,0x0A,0x12,0x81,0x11,0x80,0x13,0x8b,0x0A,0x0A,0x0A,0x0A,0x0A,0x03",
+		"BidCos-RF/E:3/SUBMIT 0x02,0x0A,0x0A,0x0A,0x0A,0x0A,0x14,0xC0,0x1C,0xD0,0x1D,0xE0,0x16,0xF3,0x03",
+		"BidCos-RF/F:9/SUBMIT 0x02,0x41,0x03",
+	}
+	var got []string
+	for _, wr := range w.writes {
+		got = append(got, fmt.Sprintf("%s %v", wr.ref, wr.value))
+	}
+	if len(w.sets) != 0 || strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("sets %v, writes\n%s", w.sets, strings.Join(got, "\n"))
+	}
+	run := r.e.Runs("p")[0]
+	if got := strings.Join(run.Notes(), "\n"); got != "1: display BidCos-RF/D:1: {value} | text 2 SIGNAL_RED\n2: display BidCos-RF/E:3: flash ORANGE\n3: display BidCos-RF/F:9: 0x02,0x41,0x03" {
+		t.Errorf("notes:\n%s", got)
 	}
 }

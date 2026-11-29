@@ -49,15 +49,17 @@ test('a program is made in the editor: device picker, values as their datapoint 
     await first.getByTestId('line-device').click();
     const picker = page.getByTestId('device-picker');
     await expect(picker.getByTestId('help-editor-devices')).toHaveAttribute('href', /#editor-devices$/);
-    await expect(picker.getByTestId('picker-count')).toHaveText('31 channels');
+    // a condition's picker: the channels with something to look at (not the displays' command channels)
+    await expect(picker.getByTestId('picker-count')).toHaveText('35 channels');
+    await expect(picker.getByTestId('picker-only')).toHaveText('Only channels with a datapoint to look at. 3 other channels are not listed.');
     await picker.getByTestId('picker-search').fill('küche');
-    await expect(picker.getByTestId('picker-count')).toHaveText('2 channels');
+    await expect(picker.getByTestId('picker-count')).toHaveText('5 channels');
     await picker.getByTestId('picker-search').fill('');
     await picker.getByTestId('picker-room').selectOption('Kitchen');
-    await expect(picker.getByTestId('picker-count')).toHaveText('1 channel');
+    await expect(picker.getByTestId('picker-count')).toHaveText('3 channels');
     await picker.getByTestId('picker-room').selectOption('');
     await picker.getByTestId('picker-interface').selectOption('BidCos-RF');
-    await expect(picker.getByTestId('picker-count')).toHaveText('2 channels');
+    await expect(picker.getByTestId('picker-count')).toHaveText('7 channels');
     await picker.getByTestId('picker-interface').selectOption('');
     await picker.getByTestId('picker-type').selectOption('HmIP-SWDO');
     await expect(picker.getByTestId('picker-count')).toHaveText('2 channels');

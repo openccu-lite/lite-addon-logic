@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"time"
@@ -115,10 +116,16 @@ func (a *pageAPI) checkValues(ctx context.Context, p *model.Program) error {
 	return problem
 }
 
-// checkDisplay says whether a channel is a display that takes what d shows.
+// checkDisplay says whether a channel is a display that takes what d shows: it must take the
+// command's datapoint (COMBINED_PARAMETER or SUBMIT) as text, and an HmIP-WRCD's lists must have
+// the icons and the sound at the numbers that are sent.
 func checkDisplay(known []system.Param, d *model.Display) error {
-	if err := system.FitAll(known, map[string]any{"COMBINED_PARAMETER": ""}); err != nil {
+	param, _ := d.Command(func(string) string { return "" })
+	if err := system.FitAll(known, map[string]any{param: ""}); err != nil {
 		return fmt.Errorf("this channel is no display (%v)", err)
+	}
+	if d.Kind != model.DisplayWRCD {
+		return nil
 	}
 	has := func(param string, table []string, entry string) bool {
 		for _, p := range known {
@@ -165,7 +172,56 @@ func (a *pageAPI) devices(w http.ResponseWriter, r *http.Request) {
 		addonkit.WriteError(w, http.StatusBadGateway, "system", "the system did not list its devices: "+err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"devices": devs})
+	out := map[string]any{"devices": devs}
+	if r.URL.Query().Get("datapoints") == "1" {
+		out["datapoints"] = a.channelDatapoints(ctx, devs)
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// Datapoints are the datapoints of every channel the devices' list has, each list once: what
+// lets the picker offer only the channels an activity or a condition can use.
+type Datapoints struct {
+	// Sets are the distinct lists; Channels names a channel's ("Interface/ADDRESS:CH") by its
+	// index in Sets. A channel the system did not describe is not there.
+	Sets     [][]system.Param `json:"sets"`
+	Channels map[string]int   `json:"channels"`
+	// Error is what the system answered when it described none of them.
+	Error string `json:"error,omitempty"`
+}
+
+func (a *pageAPI) channelDatapoints(ctx context.Context, devs []system.Device) Datapoints {
+	out := Datapoints{Sets: [][]system.Param{}, Channels: map[string]int{}}
+	var channels []string
+	for _, d := range devs {
+		for _, c := range d.Channels {
+			channels = append(channels, d.Interface+"/"+c.Address)
+		}
+	}
+	if len(channels) == 0 {
+		return out
+	}
+	params, err := a.sys.Params(ctx, channels)
+	if err != nil {
+		out.Error = err.Error()
+		return out
+	}
+	seen := map[string]int{}
+	for _, ch := range channels {
+		list, ok := params[ch]
+		if !ok {
+			continue
+		}
+		raw, _ := json.Marshal(list)
+		i, ok := seen[string(raw)]
+		if !ok {
+			i = len(out.Sets)
+			seen[string(raw)] = i
+			out.Sets = append(out.Sets, list)
+		}
+		out.Channels[ch] = i
+	}
+	return out
 }
 
 // MaxDatapointChannels bounds one question for datapoints.

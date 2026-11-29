@@ -4,7 +4,8 @@
 import {t} from 'occulite-ui/i18n';
 
 import {commandForm, commandOf, commandProblem, newCommand, type CommandForm} from './command.js';
-import {displayForm, displayOf, displayProblem, type DisplayForm} from './display.js';
+import {displayForm, displayKind, displayOf, displayProblem, type DisplayForm} from './display.js';
+import {formKind} from './forms.js';
 import {durationText, matches, type Action, type Context, type Line, type Program, type Rule, type TimeModule, type Value, type VariableDef, type Webhook} from './model.js';
 
 /** A datapoint of a channel, as the system describes it. */
@@ -930,6 +931,53 @@ export function channelTypes(devices: Device[]): Record<string, string> {
     const out: Record<string, string> = {};
     for (const r of pickerRows(devices)) out[r.channel] = r.channelType;
     return out;
+}
+
+/** The types of the devices the channels belong to (HM-Dis-WM55 …), by "Interface/ADDRESS:CH". */
+export function deviceTypes(devices: Device[]): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const r of pickerRows(devices)) out[r.channel] = r.deviceType;
+    return out;
+}
+
+/** The devices' list with the datapoints of every channel, as api/v1/devices?datapoints=1 answers it. */
+export interface DeviceList {
+    devices: Device[];
+    datapoints?: {sets: Param[][]; channels: Record<string, number>; error?: string};
+}
+
+/** The datapoints of every channel the answer describes, by "Interface/ADDRESS:CH". */
+export function listedDatapoints(list: DeviceList): Record<string, Param[]> {
+    const out: Record<string, Param[]> = {};
+    const d = list.datapoints;
+    if (!d) return out;
+    for (const [channel, i] of Object.entries(d.channels)) if (d.sets[i]) out[channel] = d.sets[i];
+    return out;
+}
+
+/**
+ * What the device picker is opened for: a condition looks at a datapoint, an activity writes one,
+ * "several values" writes some together, a display activity shows lines, a value is read from one.
+ */
+export type PickPurpose = 'condition' | 'set' | 'from' | 'values' | 'display';
+
+/**
+ * Whether a channel can do what the picker is opened for, by its types and - where the system
+ * described it - its datapoints. A channel without a description is kept where its types do not
+ * rule it out: nothing is known against it.
+ */
+export function pickable(purpose: PickPurpose, row: PickerRow, params: Param[] | undefined): boolean {
+    if (purpose === 'display') return displayKind(row.deviceType, row.channelType, params) !== undefined;
+    if (!params) return true;
+    switch (purpose) {
+        case 'condition':
+        case 'from':
+            return params.some((p) => p.read);
+        case 'set':
+            return params.some((p) => p.write);
+        case 'values':
+            return !!formKind(row.channelType, params) || params.filter((p) => p.write && p.type !== 'ACTION').length >= 2;
+    }
 }
 
 // --- a time module's form ---

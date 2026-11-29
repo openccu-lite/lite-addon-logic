@@ -34,10 +34,13 @@ func TestCatalogDevices(t *testing.T) {
 	want := []string{
 		"HmIP-RF 000A1B2C3D4E02 Fenster Küche HmIP-SWDO",
 		"HmIP-RF 000A1B2C3D4E07 Gong HmIP-MP3P",
+		"BidCos-RF JPDIS00001 Infotafel Wohnzimmer HB-DIS-EP-42BW",
 		"HmIP-RF 000A1B2C3D4E10 Jalousie Büro HmIP-BBL",
 		"HmIP-RF 000A1B2C3D4E09 Lichtband HmIP-RGBW",
 		"HmIP-RF 000A1B2C3D4E01 Rollladen Wohnzimmer HmIP-BROLL",
 		"HmIP-RF 000A1B2C3D4E08 Sirene HmIP-ASIR",
+		"BidCos-RF NEQ0000003 Statusanzeige Flur HM-Dis-EP-WM55",
+		"BidCos-RF NEQ0000002 Statusanzeige Küche HM-Dis-WM55",
 		"HmIP-RF 000A1B2C3D4E03 Steckdose Flur HmIP-PS",
 		"BidCos-RF NEQ0000001 Stehlampe HM-LC-Sw1-Pl",
 		"HmIP-RF 000A1B2C3D4E06 Taster Diele HmIP-BSL",
@@ -50,7 +53,10 @@ func TestCatalogDevices(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("devices:\n%v\nwant\n%v", got, want)
 	}
-	th := devs[9]
+	if ch := devs[2].Channels; len(ch) != 2 || ch[1].Address != "JPDIS00001:11" {
+		t.Errorf("channels numbered from 0 to 11: %+v", ch)
+	}
+	th := devs[12]
 	if len(th.Channels) != 2 || th.Channels[0].Address != "000A1B2C3D4E04:0" || th.Channels[1].Type != "HEATING_CLIMATECONTROL_TRANSCEIVER" {
 		t.Fatalf("channels: %+v", th.Channels)
 	}
@@ -58,7 +64,7 @@ func TestCatalogDevices(t *testing.T) {
 		t.Errorf("channel: %+v", ch)
 	}
 	en, _ := c.Devices(context.Background(), "en")
-	if r := en[9].Channels[1].Rooms; !reflect.DeepEqual(r, []string{"Bathroom"}) {
+	if r := en[12].Channels[1].Rooms; !reflect.DeepEqual(r, []string{"Bathroom"}) {
 		t.Errorf("rooms in English: %v", r)
 	}
 }

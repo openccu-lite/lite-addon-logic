@@ -23,6 +23,7 @@ export const TOPICS = [
     'values',
     'forms',
     'display',
+    'display-submit',
     'display-text',
     'webhook',
     'webhook-placeholders',

@@ -21,11 +21,11 @@ describe('the display as the form and as the file', () => {
         const form = displayForm(undefined);
         expect(form.lines).toHaveLength(5);
         expect(form).toMatchObject({sound: '', repetitions: 0, interval: 5});
-        expect(form.lines[0]).toEqual({text: '', icon: '', align: 'CENTER', color: 'BLACK', background: 'WHITE'});
+        expect(form.lines[0]).toEqual({text: '', preset: 0, icon: '', align: 'CENTER', color: 'BLACK', background: 'WHITE'});
         expect(displayOf(form)).toEqual({});
         const stored = {lines: [{text: 'Fenster {var:fenster}', icon: 'WINDOW_OPEN', align: 'LEFT', color: 'WHITE', background: 'BLACK'}, {}, {icon: 'BELL'}], sound: 'EVENT', repetitions: 2, interval: 10};
         const read = displayForm(stored);
-        expect(read.lines[1]).toEqual({text: '', icon: '', align: 'CENTER', color: 'BLACK', background: 'WHITE'});
+        expect(read.lines[1]).toEqual({text: '', preset: 0, icon: '', align: 'CENTER', color: 'BLACK', background: 'WHITE'});
         expect(read.lines[2]).toMatchObject({icon: 'BELL', text: ''});
         expect(displayOf(read)).toEqual(stored);
         // what an empty line carries is not stored; a sound's defaults neither; without a sound its numbers go

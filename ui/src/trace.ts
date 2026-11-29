@@ -2,7 +2,7 @@
 // what each activity did. The engine sends data; here it becomes the reader's language.
 import {t} from 'occulite-ui/i18n';
 
-import {combinedDisplay} from './display.js';
+import {combinedDisplay, submitDisplay, type DisplayKind} from './display.js';
 import {firstValue, variableKind, type ValueKind} from './editor.js';
 import {actionText, blockText, edgeText, lineText, matches, runTrigger, valueText, wallTime, type Action, type Context, type Line, type Program, type Value} from './model.js';
 
@@ -183,7 +183,8 @@ function stepView(s: TraceStep, ctx: Context, dry = false): StepView {
     }
     const def: Action = s.def ?? {kind: 'script'};
     // a display: the lines as they went out, the placeholders filled
-    const shown = def.kind === 'display' && typeof s.value === 'string' ? combinedDisplay(s.value) : undefined;
+    const kind = (def.display?.kind ?? '') as DisplayKind;
+    const shown = def.kind === 'display' && typeof s.value === 'string' ? (kind ? submitDisplay(kind, s.value) : combinedDisplay(s.value)) : undefined;
     const at = actionText(shown ? {...def, display: shown} : def, ctx);
     const target = def.kind === 'variable' ? ctx.variables[def.variable ?? ''] : undefined;
     // what was really written: the value a "from" brought, in the target's words

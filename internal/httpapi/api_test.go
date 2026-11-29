@@ -31,12 +31,17 @@ type fakeSystem struct {
 	fail     error
 	devices  []system.Device
 	params   map[string][]system.Param
+	// paramsFail fails Params alone
+	paramsFail error
 }
 
 func (f *fakeSystem) Devices(context.Context, string) ([]system.Device, error) {
 	return f.devices, f.fail
 }
 func (f *fakeSystem) Params(_ context.Context, channels []string) (map[string][]system.Param, error) {
+	if f.paramsFail != nil {
+		return nil, f.paramsFail
+	}
 	out := map[string][]system.Param{}
 	for _, ch := range channels {
 		if p, ok := f.params[ch]; ok {

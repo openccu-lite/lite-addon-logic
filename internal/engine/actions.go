@@ -260,10 +260,20 @@ func describe(a *model.Action) string {
 	case model.ActionDisplay:
 		var parts []string
 		for _, l := range a.Display.Lines {
-			parts = append(parts, strings.TrimSpace(l.Text+" "+l.Icon))
+			text := l.Text
+			if l.Preset > 0 {
+				text = fmt.Sprintf("text %d", l.Preset)
+			}
+			parts = append(parts, strings.TrimSpace(text+" "+l.Icon))
 		}
 		if a.Display.Sound != "" {
 			parts = append(parts, "sound "+a.Display.Sound)
+		}
+		if a.Display.Flash != "" {
+			parts = append(parts, "flash "+a.Display.Flash)
+		}
+		if a.Display.Raw != "" {
+			parts = append(parts, a.Display.Raw)
 		}
 		return "display " + a.Channel + ": " + strings.Join(parts, " | ")
 	case model.ActionWebhook:
@@ -311,7 +321,7 @@ func (e *Engine) do(run *Run, index int, a *model.Action) {
 	case model.ActionDisplay:
 		// the text the display takes, with the placeholders as they are now: the step keeps it
 		values := e.filled(run, a.Display.Placeholders())
-		text := a.Display.Combined(func(name string) string { return values[name] })
+		param, text := a.Display.Command(func(name string) string { return values[name] })
 		step.Value = text
 		if e.o.Writer == nil {
 			add(StepSkipped, ReasonNoWriter, "")
@@ -323,11 +333,12 @@ func (e *Engine) do(run *Run, index int, a *model.Action) {
 		}
 		ref := model.ChannelRef(a.Channel)
 		done := e.sent(run, len(run.Steps)-1, a.Channel)
-		if sw, ok := e.o.Writer.(SetWriter); ok {
-			sw.WriteSet(ref, []model.ParamValue{{Param: "COMBINED_PARAMETER", Value: text}}, done)
+		// SUBMIT goes as the CCU sends it, with setValue; the HmIP-WRCD's text as one command
+		if sw, ok := e.o.Writer.(SetWriter); ok && param != "SUBMIT" {
+			sw.WriteSet(ref, []model.ParamValue{{Param: param, Value: text}}, done)
 			return
 		}
-		e.o.Writer.Write(model.Ref{Interface: ref.Interface, Address: ref.Address, Param: "COMBINED_PARAMETER"}, text, done)
+		e.o.Writer.Write(model.Ref{Interface: ref.Interface, Address: ref.Address, Param: param}, text, done)
 		return
 	case model.ActionChannel:
 		if e.o.Writer == nil {

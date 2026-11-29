@@ -35,19 +35,17 @@ test('a display is composed with its preview, stored as lines and sent as one co
     await expect(act.getByTestId('action-display')).toHaveText('Compose the display…');
     const height = (await act.boundingBox())!.height;
 
-    // a channel that is no display is said
+    // the picker offers the displays only: the thermostat is not there
     await act.getByTestId('action-device').click();
     const picker = page.getByTestId('device-picker');
+    await expect(picker.getByTestId('picker-only')).toContainText('Only displays.');
+    await expect(picker.getByTestId('picker-count')).toHaveText('5 channels');
     await picker.getByTestId('picker-search').fill('thermostat');
-    await picker.getByTestId(`pick-${THERMOSTAT}`).getByTestId('pick').click();
+    await expect(picker.getByTestId(`pick-${THERMOSTAT}`)).toHaveCount(0);
+    await expect(picker.getByTestId('picker-count')).toHaveText('No channel matches.');
     const dialog = page.getByTestId('display-dialog');
-    await dialog.getByTestId('display-text').nth(0).fill('x');
-    await dialog.getByTestId('display-save').click();
-    await expect(dialog.getByTestId('display-error')).toHaveText('This channel is no display.');
-    await dialog.getByRole('button', {name: 'Cancel'}).click();
 
     // the display from the picker: the composer opens
-    await act.getByTestId('action-device').click();
     await picker.getByTestId('picker-search').fill('wandtaster');
     await picker.getByTestId(`pick-${DISPLAY}`).getByTestId('pick').click();
     await expect(dialog).toContainText('Display Wandtaster Flur Anzeige');
@@ -179,6 +177,184 @@ test('a CCU\'s finished text for a display is shown in words and converted into 
     expect(then[0]).toEqual({kind: 'display', channel: DISPLAY, display: {lines: [{text: 'Zeile 1'}, {text: 'Tür', icon: 'BELL', align: 'LEFT', color: 'WHITE', background: 'BLACK'}], sound: 'EVENT', repetitions: 1, interval: 10}});
     expect(then[1]).toMatchObject({kind: 'set', to: '{DDS=XXX,DDID=1,DDC=true}'});
     expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).ok()).toBeTruthy();
+});
+
+// The displays that take SUBMIT (internal/fakesys: an HM-Dis-WM55 described as a CCU dumped it,
+// an HM-Dis-EP-WM55 and an HB-DIS-EP-42BW described from their device files): the composer has what
+// the kind offers - kept texts, the WM55's colours, the EP's tone and flash, ten lines on the HB -
+// and the command goes out as the bytes the CCU's dialogs write, with setValue.
+const WM55 = 'BidCos-RF/NEQ0000002:1';
+const EP = 'BidCos-RF/NEQ0000003:3';
+const HB42 = 'BidCos-RF/JPDIS00001:11';
+
+test('an HM-Dis-WM55 and an HM-Dis-EP-WM55 are composed for their kind and sent as the CCU\'s bytes', async ({page, request}, info) => {
+    const p = info.project.name;
+    const name = `Statusanzeige ${p}`;
+    const key = `statusanzeige-${p}`;
+    const writes = async (address: string) => (((await (await request.get(FAKE + 'dev/writes')).json()) ?? []) as {address: string; param?: string; value?: unknown}[]).filter((w) => w.address === address && w.param);
+    const stored = async (k: string) => (await (await request.get('api/v1/overview')).json()).programs.find((x: {program: {key: string}}) => x.program.key === k).program;
+
+    await page.goto('./');
+    await page.getByTestId('program-new').click();
+    const editor = page.getByTestId('program-editor');
+    await editor.getByTestId('ed-name').fill(name);
+    await editor.getByTestId('action-add').click();
+    const act = editor.getByTestId('ed-action').nth(0);
+    await act.getByTestId('action-kind').selectOption('display');
+    await act.getByTestId('action-device').click();
+    const picker = page.getByTestId('device-picker');
+    // the displays only: both keys of the WM55, the EP's and the HB's display channel, the WRCD - no maintenance channel
+    for (const ch of [WM55, 'BidCos-RF/NEQ0000002:2', EP, HB42, DISPLAY]) await expect(picker.getByTestId(`pick-${ch}`)).toHaveCount(1);
+    await expect(picker.getByTestId('pick-BidCos-RF/NEQ0000002:0')).toHaveCount(0);
+    await picker.getByTestId(`pick-${WM55}`).getByTestId('pick').click();
+
+    const dialog = page.getByTestId('display-dialog');
+    await expect(dialog.getByTestId('display-intro')).toContainText('Up to 6 lines');
+    const lines = dialog.locator('[data-testid^="display-line-"]');
+    await expect(lines).toHaveCount(6);
+    await expect(dialog.getByTestId('display-align')).toHaveCount(0);
+    await expect(dialog.getByTestId('display-sound')).toHaveCount(0);
+    await expect(dialog.getByTestId('display-kind')).toHaveCount(0);
+    const one = dialog.getByTestId('display-line-1');
+    await expect(one.getByTestId('display-icon').locator('option')).toHaveCount(13);
+    await expect(one.getByTestId('display-preset').locator('option')).toHaveCount(21);
+    await one.getByTestId('display-text').fill('Tür ist offen');
+    await dialog.getByTestId('display-save').click();
+    await expect(dialog.getByTestId('display-error')).toHaveText('Line 1: the display shows 12 characters of a line.');
+    await one.getByTestId('display-text').fill('Tür offen');
+    await one.getByTestId('display-color').selectOption({label: 'Red'});
+    await one.getByTestId('display-icon').selectOption({label: 'Signal red'});
+    await expect(dialog.getByTestId('display-shown-1')).toHaveCSS('color', 'rgb(255, 90, 79)');
+    const two = dialog.getByTestId('display-line-2');
+    await two.getByTestId('display-preset').selectOption({label: 'text 3'});
+    await expect(two.getByTestId('display-text')).toBeDisabled();
+    await expect(dialog.getByTestId('display-shown-2')).toHaveText('‹text 3›');
+    const three = dialog.getByTestId('display-line-3');
+    await three.getByTestId('display-text').fill('a_b');
+    await expect(dialog.getByTestId('display-error')).toHaveText('Line 3: the display cannot show "_".');
+    await three.getByTestId('display-text').fill('Maß');
+    await expect(dialog.getByTestId('display-error')).toHaveText('');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    await dialog.getByTestId('display-save').click();
+    await expect(act.getByTestId('action-display')).toHaveText('Signal red Tür offen | text 3 | Maß');
+
+    // a second activity: the EP with its tone and flash
+    await editor.getByTestId('action-add').click();
+    const act2 = editor.getByTestId('ed-action').nth(1);
+    await act2.getByTestId('action-kind').selectOption('display');
+    await act2.getByTestId('action-device').click();
+    await picker.getByTestId(`pick-${EP}`).getByTestId('pick').click();
+    await expect(lines).toHaveCount(3);
+    await expect(dialog.getByTestId('display-color')).toHaveCount(0);
+    await dialog.getByTestId('display-line-1').getByTestId('display-text').fill('Post da');
+    await dialog.getByTestId('display-line-1').getByTestId('display-icon').selectOption({label: 'New message'});
+    await dialog.getByTestId('display-sound').selectOption({label: 'Short short'});
+    await dialog.getByTestId('display-repetitions').selectOption({label: '2 repetitions'});
+    await dialog.getByTestId('display-interval').selectOption({label: 'every 30 s'});
+    await dialog.getByTestId('display-flash').selectOption({label: 'green'});
+    await dialog.getByTestId('display-save').click();
+    await expect(act2.getByTestId('action-display')).toHaveText('New message Post da · signal tone: Short short · flash: green');
+    await editor.getByTestId('editor-save').click();
+
+    const detail = page.getByTestId('program-detail');
+    await expect(detail.getByTestId('action').nth(0)).toContainText('Signal red Tür offen | text 3 | Maß');
+    const then = (await stored(key)).rules[0].then;
+    expect(then[0]).toEqual({kind: 'display', channel: WM55, display: {kind: 'HM-Dis-WM55', lines: [{text: 'Tür offen', icon: 'SIGNAL_RED', color: 'RED'}, {preset: 3}, {text: 'Maß'}]}});
+    expect(then[1]).toEqual({kind: 'display', channel: EP, display: {kind: 'HM-Dis-EP-WM55', lines: [{text: 'Post da', icon: 'NEW_MESSAGE'}], sound: 'SHORT_SHORT', repetitions: 2, interval: 30, flash: 'GREEN'}});
+
+    // run: setValue SUBMIT with the CCU's bytes
+    const before = [(await writes('NEQ0000002:1')).length, (await writes('NEQ0000003:3')).length];
+    await detail.getByTestId('run-then').click();
+    await expect.poll(async () => (await writes('NEQ0000003:3')).length).toBe(before[1]! + 1);
+    expect((await writes('NEQ0000002:1'))[before[0]!]).toMatchObject({param: 'SUBMIT',
+        value: '0x02,0x12,0x54,0x7d,0x72,0x20,0x6f,0x66,0x66,0x65,0x6e,0x11,0x81,0x13,0x8b,0x0A,0x12,0x82,0x11,0x80,0x0A,0x12,0x4d,0x61,0x5f,0x11,0x80,0x0A,0x0A,0x0A,0x0A,0x03'});
+    expect((await writes('NEQ0000003:3'))[before[1]!]).toMatchObject({param: 'SUBMIT',
+        value: '0x02,0x0A,0x12,0x50,0x6f,0x73,0x74,0x20,0x64,0x61,0x13,0x87,0x0A,0x0A,0x0A,0x0A,0x14,0xC5,0x1C,0xD2,0x1D,0xE2,0x16,0xF2,0x03'});
+    // the history shows the lines as they went out
+    await page.getByRole('tab', {name: 'History'}).click();
+    await page.getByTestId('run-search').fill(name);
+    const runs = page.getByTestId('page-history').getByTestId('run-list').getByTestId('run');
+    await runs.nth(0).getByTestId('run-head').click();
+    await expect(runs.nth(0).getByTestId('run-step').nth(0)).toContainText('Signal red Tür offen | text 3 | Maß');
+    expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).ok()).toBeTruthy();
+});
+
+test('an HB-DIS-EP-42BW has ten lines; a CCU\'s bytes for it are converted; a display the system does not know is chosen by kind', async ({page, request}, info) => {
+    const p = info.project.name;
+    const made = await request.post('api/v1/programs', {headers: H, data: {program: {name: `Infotafel ${p}`, visible: true, operable: true, rules: [{when: {op: 'all', groups: []}, then: [
+        {kind: 'set', device: {interface: 'BidCos-RF', address: 'JPDIS00001:11', param: 'SUBMIT'}, to: '0x02,0x12,0x47,0x72,0x7c,0x7e,0x65,0x13,0x9a,0x0A,0x12,0x83,0x0A,0x0A,0x0A,0x0A,0x0A,0x0A,0x0A,0x0A,0x0A,0x03'},
+        {kind: 'display', channel: 'BidCos-RF/NEW0000001:1', display: {kind: 'HB-DIS-EP-75BW', raw: '0x02,0x41,0x03'}},
+    ]}]}}});
+    expect(made.status()).toBe(201);
+    const key = (await made.json()).program.key as string;
+    await page.goto('./');
+    await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
+    const detail = page.getByTestId('program-detail');
+    await detail.getByTestId('program-edit').click();
+    const editor = page.getByTestId('program-editor');
+    const acts = editor.getByTestId('ed-action');
+    await expect(acts.nth(0).getByTestId('action-decoded')).toHaveText('Sprinkler Größe | text 4');
+    await acts.nth(0).getByTestId('action-convert').click();
+    await expect(acts.nth(0).getByTestId('action-kind')).toHaveValue('display');
+    await acts.nth(0).getByTestId('action-display').click();
+    const dialog = page.getByTestId('display-dialog');
+    await expect(dialog.locator('[data-testid^="display-line-"]')).toHaveCount(10);
+    await expect(dialog.getByTestId('display-line-1').getByTestId('display-text')).toHaveValue('Größe');
+    await expect(dialog.getByTestId('display-line-1').getByTestId('display-icon').locator('option')).toHaveCount(28);
+    await expect(dialog.getByTestId('display-line-2').getByTestId('display-preset')).toHaveValue('4');
+    await dialog.getByRole('button', {name: 'Cancel'}).click();
+    // the device is not there: the kind is chosen in the composer
+    await expect(acts.nth(1).getByTestId('action-display')).toHaveText('0x02,0x41,0x03');
+    await acts.nth(1).getByTestId('action-display').click();
+    await expect(dialog.getByTestId('display-kind')).toHaveValue('HB-DIS-EP-75BW');
+    await dialog.getByTestId('display-raw').fill('0x02,0x41');
+    await dialog.getByTestId('display-save').click();
+    await expect(dialog.getByTestId('display-error')).toHaveText('The command is the bytes the display takes, separated by commas: 0x02 first, 0x03 last.');
+    await dialog.getByTestId('display-raw').fill('0x02,0x42,0x03');
+    await dialog.getByTestId('display-save').click();
+    await editor.getByTestId('editor-save').click();
+    await expect.poll(async () => (await (await request.get('api/v1/overview')).json()).programs.find((x: {program: {key: string}}) => x.program.key === key).program.rules[0].then).toEqual([
+        {kind: 'display', channel: HB42, display: {kind: 'HB-DIS-EP-42BW', lines: [{text: 'Größe', icon: 'SPRINKLER'}, {preset: 4}]}},
+        {kind: 'display', channel: 'BidCos-RF/NEW0000001:1', display: {kind: 'HB-DIS-EP-75BW', raw: '0x02,0x42,0x03'}},
+    ]);
+    expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).ok()).toBeTruthy();
+});
+
+// The picker offers what the line or activity can use, by the channels' datapoints.
+test('the device picker offers only the channels a line or an activity can use', async ({page}) => {
+    await page.goto('./');
+    await page.getByTestId('program-new').click();
+    const editor = page.getByTestId('program-editor');
+    const picker = page.getByTestId('device-picker');
+    const offered = async (ch: string) => (await picker.getByTestId(`pick-${ch}`).count()) === 1;
+    // a condition: something to look at - not the display channels that only take a command
+    await editor.getByTestId('group-add').click();
+    await editor.getByTestId('ed-line').nth(0).getByTestId('line-device').click();
+    await expect(picker.getByTestId('picker-only')).toContainText('Only channels with a datapoint to look at.');
+    await expect(picker.getByTestId('picker-only')).toContainText('other channels are not listed');
+    expect(await offered('HmIP-RF/000A1B2C3D4E02:1')).toBe(true);
+    expect(await offered(WM55)).toBe(true);
+    expect(await offered(EP)).toBe(false);
+    await picker.getByRole('button', {name: 'Cancel'}).click();
+    // an activity: something to write - not a window contact
+    await editor.getByTestId('action-add').click();
+    const act = editor.getByTestId('ed-action').nth(0);
+    await act.getByTestId('action-device').click();
+    await expect(picker.getByTestId('picker-only')).toContainText('Only channels with a datapoint to write.');
+    expect(await offered('HmIP-RF/000A1B2C3D4E02:1')).toBe(false);
+    expect(await offered(EP)).toBe(true);
+    await picker.getByRole('button', {name: 'Cancel'}).click();
+    // several values: a channel that takes several - the thermostat, the signal light; not a key or a display
+    await act.getByTestId('action-kind').selectOption('channel');
+    await act.getByTestId('action-device').click();
+    await expect(picker.getByTestId('picker-only')).toContainText('Only channels that take several values.');
+    expect(await offered(THERMOSTAT)).toBe(true);
+    expect(await offered('HmIP-RF/000A1B2C3D4E06:1')).toBe(true);
+    expect(await offered(WM55)).toBe(false);
+    expect(await offered('HmIP-RF/000A1B2C3D4E02:1')).toBe(false);
+    await picker.getByRole('button', {name: 'Cancel'}).click();
+    await editor.getByTestId('editor-cancel').click();
+    await page.getByTestId('confirm-discard-yes').click();
 });
 
 test.describe('in German', () => {

@@ -1,18 +1,31 @@
 <script lang="ts">
     // The device picker: every channel of the system by name, with search and filters for the
     // interface, the room and the device type - instead of the CCU's popup table. A click on a
-    // row chooses the channel.
+    // row chooses the channel. Opened for a purpose (accept), it lists only the channels that can
+    // do it, and says how many others there are.
     import {Dialog} from 'occulite-ui';
     import {t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
-    import {filterRows, pickerOptions, pickerRows, type Device} from './editor.js';
+    import {filterRows, pickerOptions, pickerRows, type Device, type PickerRow} from './editor.js';
 
-    let {devices, loading, error, onpick, onclose}: {devices: Device[]; loading: boolean; error: string; onpick: (channel: string) => void; onclose: () => void} = $props();
+    let {devices, loading, error, accept, only = '', onpick, onclose}: {
+        devices: Device[];
+        loading: boolean;
+        error: string;
+        /** Whether a channel can do what the picker is opened for; left out: every channel. */
+        accept?: (row: PickerRow) => boolean;
+        /** What the listed channels have in common, said above the count. */
+        only?: string;
+        onpick: (channel: string) => void;
+        onclose: () => void;
+    } = $props();
 
     const LIMIT = 200;
     let filter = $state({query: '', interface: '', room: '', type: ''});
-    const rows = $derived(pickerRows(devices));
+    const all = $derived(pickerRows(devices));
+    const rows = $derived(accept ? all.filter(accept) : all);
+    const hidden = $derived(all.length - rows.length);
     const options = $derived(pickerOptions(rows));
     const found = $derived(filterRows(rows, filter));
 </script>
@@ -59,9 +72,11 @@
                 </tbody>
             </table>
         </div>
+        <div class="lgc-small lgc-muted lgc-reserve lgc-cut" title={only} data-testid="picker-only">{only && hidden > 0 ? only + ' ' + t('{n} other channels are not listed.', {n: hidden}, hidden) : only}</div>
         <div class="lgc-small lgc-muted lgc-reserve" data-testid="picker-count">
             {#if loading}{t('Loading…')}
             {:else if error}<span class="lgc-error-inline">{t('The system did not list its devices: {error}', {error})}</span>
+            {:else if rows.length === 0 && accept}{t('The system has no channel for this.')}
             {:else if found.length === 0}{t('No channel matches.')}
             {:else if found.length > LIMIT}{t('{n} channels, the first {limit} shown: narrow the search.', {n: found.length, limit: LIMIT})}
             {:else}{t('{n} channels', {n: found.length}, found.length)}{/if}

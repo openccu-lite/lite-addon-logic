@@ -8,7 +8,7 @@
     import DevicePicker from './DevicePicker.svelte';
     import HelpLink from './HelpLink.svelte';
     import {get} from './api.js';
-    import {channelNames, type Device, type Param} from './editor.js';
+    import {channelNames, listedDatapoints, type Device, type DeviceList, type Param} from './editor.js';
     import {COMPUTED_FUNCTIONS, defaultValue, defOf, emptyForm, emptyInput, fitInputs, formOf, formProblems, inputCount, inputLabel, variableName, type FormInput, type Value, type VariableDef, type VariableView} from './model.js';
 
     let {
@@ -56,8 +56,12 @@
         if (devicesAsked) return;
         devicesAsked = true;
         devicesLoading = true;
-        get<{devices: Device[]}>(`api/v1/devices?lang=${i18n.language}`).then(
+        // with every channel's datapoints: the picker offers the channels with a number to read
+        get<DeviceList>(`api/v1/devices?lang=${i18n.language}&datapoints=1`).then(
             (r) => {
+                const listed = listedDatapoints(r);
+                for (const ch of Object.keys(listed)) asked.add(ch);
+                params = {...listed, ...params};
                 devices = r.devices;
                 devicesLoading = false;
             },
@@ -224,5 +228,5 @@
     {/snippet}
 </Dialog>
 {#if picking}
-    <DevicePicker {devices} loading={devicesLoading} error={devicesError} onpick={pick} onclose={() => (picking = null)} />
+    <DevicePicker {devices} loading={devicesLoading} error={devicesError} accept={(row) => !(row.channel in params) || numeric(row.channel).length > 0} only={t('Only channels with a number to read.')} onpick={pick} onclose={() => (picking = null)} />
 {/if}

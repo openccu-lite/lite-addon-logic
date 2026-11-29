@@ -75,7 +75,7 @@ Some of what needed a script on the CCU is available in Logic as an ordinary con
 | Switch on a computer, a NAS or a TV | a script with `system.Exec` and an additional program | the activity [Wake-on-LAN](docs/en/guide.md#wake) |
 | Set several values of a channel together | a script or a ready-made text in `COMBINED_PARAMETER` | the activity [Several values](docs/en/guide.md#values): one command, checked against the device's description |
 | Signal light, sound, siren, coloured light, blind with slats | a ready-made text in `COMBINED_PARAMETER` | [forms](docs/en/guide.md#forms) for these channels |
-| Texts on the HmIP-WRCD's display, also with a variable's value | a script that assembles the display's text | the activity [Display](docs/en/guide.md#display), with a preview and [placeholders](docs/en/guide.md#display-text) |
+| Texts on the display of an HmIP-WRCD, HM-Dis-WM55, HM-Dis-EP-WM55 or a homebrew e-paper display, also with a variable's value | a script that assembles the display's text | the activity [Display](docs/en/guide.md#display), with a preview and [placeholders](docs/en/guide.md#display-text) |
 | Switch on for a time, the device switches back by itself | two lines and a delay, or a script with `ON_TIME` | *on for …* on the activity ([Beyond the CCU](docs/en/guide.md#additions)) |
 | A random delay, for a presence simulation, say | a script with a random number | *at random* as an activity's time ([Beyond the CCU](docs/en/guide.md#additions)) |
 | "Window open for ten minutes": a condition that has held for a while | a delay with a counter-command, or a script with a timestamp | *holds for* on the condition line ([Beyond the CCU](docs/en/guide.md#additions)) |

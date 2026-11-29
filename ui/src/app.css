@@ -2600,6 +2600,22 @@ button.lgc-cf-all {
     width: 100%;
 }
 
+/* the displays that take SUBMIT: what the line shows (its own text or one the device keeps),
+   the text, the icon, and on the HM-Dis-WM55 the colour */
+.lgc-dsp-row.lgc-dsp-sub {
+    grid-template-columns: 1.4rem 6.5rem minmax(0, 1fr) 8.5rem;
+}
+
+.lgc-dsp-row.lgc-dsp-sub.lgc-dsp-colored {
+    grid-template-columns: 1.4rem 6.5rem minmax(0, 1fr) 8.5rem 6rem;
+}
+
+.lgc-dsp-raw {
+    box-sizing: border-box;
+    width: 100%;
+    resize: vertical;
+}
+
 .lgc-dsp-invert {
     white-space: nowrap;
 }
@@ -2634,6 +2650,13 @@ button.lgc-cf-all {
     flex: 0 0 auto;
 }
 
+/* the HM-Dis-WM55's colours stay colours */
+.lgc-dsp-preview.lgc-dsp-dark {
+    filter: none;
+    background: #111;
+    border-color: #444;
+}
+
 .lgc-dsp-sound {
     display: grid;
     grid-template-columns: 9.5rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr);
@@ -2659,6 +2682,15 @@ button.lgc-cf-all {
     }
 
     .lgc-dsp-row .lgc-dsp-align {
+        grid-column: 2;
+    }
+
+    .lgc-dsp-row.lgc-dsp-sub,
+    .lgc-dsp-row.lgc-dsp-sub.lgc-dsp-colored {
+        grid-template-columns: 1.2rem minmax(0, 0.9fr) minmax(0, 1fr);
+    }
+
+    .lgc-dsp-row.lgc-dsp-sub .lgc-dsp-icon {
         grid-column: 2;
     }
 

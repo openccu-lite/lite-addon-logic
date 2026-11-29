@@ -24,7 +24,7 @@ var (
 	programKeys  = []string{"name", "note", "active", "visible", "operable", "internal", "at_start", "rules"}
 	ruleKeys     = []string{"when", "else", "note", "cancel_pending", "then"}
 	lineKeys     = []string{"device", "variable", "time", "is", "op", "value", "from", "below", "to", "not", "for", "trigger", "note"}
-	actionKeys   = []string{"set", "variable", "run", "activate", "deactivate", "script", "webhook", "wake", "channel", "values", "display", "lines", "sound", "repetitions", "interval", "to", "from", "from_variable", "special", "on_for", "mode", "method", "headers", "body_type", "body", "insecure", "broadcast", "command", "shell", "args", "timeout", "wait", "output", "exit_code", "after", "after_up_to", "note"}
+	actionKeys   = []string{"set", "variable", "run", "activate", "deactivate", "script", "webhook", "wake", "channel", "values", "display", "kind", "lines", "sound", "repetitions", "interval", "flash", "raw", "to", "from", "from_variable", "special", "on_for", "mode", "method", "headers", "body_type", "body", "insecure", "broadcast", "command", "shell", "args", "timeout", "wait", "output", "exit_code", "after", "after_up_to", "note"}
 	timeKeys     = []string{"kind", "at", "all_day", "astro", "offset", "point", "twilight", "duration", "interval", "every", "weekdays", "day", "nth", "month", "date", "from", "until", "count"}
 	variableKeys = []string{"name", "note", "type", "labels", "entries", "unit", "min", "max", "visible", "internal", "logged", "channel", "start_value", "computed", "helper"}
 )
@@ -308,6 +308,12 @@ func (e *emitter) display(in int, a *Action, names Namer) {
 	}
 	ref := ChannelRef(a.Channel)
 	e.kv(in, true, "display", str(a.Channel)+comment(names, &ref))
+	if d.Kind != "" {
+		e.kv(in, false, "kind", str(d.Kind))
+	}
+	if d.Raw != "" {
+		e.kv(in, false, "raw", str(d.Raw))
+	}
 	if len(d.Lines) > 0 {
 		e.key(in, false, "lines")
 	}
@@ -326,6 +332,9 @@ func (e *emitter) display(in int, a *Action, names Namer) {
 		if l.Text != "" {
 			put("text", quoted(l.Text))
 		}
+		if l.Preset != 0 {
+			put("preset", strconv.Itoa(l.Preset))
+		}
 		for _, kv := range [][2]string{{"icon", l.Icon}, {"align", l.Align}, {"color", l.Color}, {"background", l.Background}} {
 			if kv[1] != "" {
 				put(kv[0], str(kv[1]))
@@ -340,6 +349,9 @@ func (e *emitter) display(in int, a *Action, names Namer) {
 		if d.Interval != 0 {
 			e.kv(in, false, "interval", strconv.Itoa(d.Interval))
 		}
+	}
+	if d.Flash != "" {
+		e.kv(in, false, "flash", str(d.Flash))
 	}
 }
 
@@ -904,7 +916,7 @@ func (d *decoder) action(n *yaml.Node) (*Action, error) {
 	if f.has("values") && a.Kind != ActionChannel {
 		return nil, d.errf(f.vals["values"], "only a \"channel\" activity has \"values\"")
 	}
-	for _, k := range []string{"lines", "sound", "repetitions", "interval"} {
+	for _, k := range []string{"kind", "lines", "sound", "repetitions", "interval", "flash", "raw"} {
 		if f.has(k) && a.Kind != ActionDisplay {
 			return nil, d.errf(f.vals[k], "only a \"display\" activity has %q", k)
 		}
@@ -1063,9 +1075,14 @@ func (d *decoder) values(f *fields) ([]ParamValue, error) {
 	return out, nil
 }
 
-// display reads what a "display" activity shows: its lines and its sound.
+// display reads what a "display" activity shows: its kind, its lines and its signal, or the
+// HB-DIS-EP-75BW's command as it is.
 func (d *decoder) display(f *fields) (*Display, error) {
 	out := &Display{}
+	var err error
+	if out.Kind, err = f.str("kind"); err != nil {
+		return nil, err
+	}
 	lines, err := f.list("lines")
 	if err != nil {
 		return nil, err
@@ -1081,18 +1098,23 @@ func (d *decoder) display(f *fields) (*Display, error) {
 				return nil, err
 			}
 		}
-		if err := lf.done("a line", "text", "icon", "align", "color", "background"); err != nil {
+		if l.Preset, err = lf.integer("preset", 1, 99); err != nil {
+			return nil, err
+		}
+		if err := lf.done("a line", "text", "preset", "icon", "align", "color", "background"); err != nil {
 			return nil, err
 		}
 		out.Lines = append(out.Lines, l)
 	}
-	if out.Sound, err = f.str("sound"); err != nil {
-		return nil, err
+	for i, to := range []*string{&out.Sound, &out.Flash, &out.Raw} {
+		if *to, err = f.str([]string{"sound", "flash", "raw"}[i]); err != nil {
+			return nil, err
+		}
 	}
 	if out.Repetitions, err = f.integer("repetitions", 0, 15); err != nil {
 		return nil, err
 	}
-	if out.Interval, err = f.integer("interval", 5, 80); err != nil {
+	if out.Interval, err = f.integer("interval", 5, 160); err != nil {
 		return nil, err
 	}
 	if msg := out.Check(); msg != "" {
