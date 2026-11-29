@@ -713,6 +713,9 @@ func TestPacer(t *testing.T) {
 // The interval of the regular write is the settings'; the pace for changes never longer.
 func TestSaveInterval(t *testing.T) {
 	s, _ := open(t, t.TempDir())
+	// (every change of the settings is an entry of the history, written in the background: the
+	// folder is not removed under its worker)
+	defer s.Close()
 	if s.every(Pace{}) != 6*time.Hour || s.gap(Pace{}) != ChangesEvery {
 		t.Errorf("defaults: %v, %v", s.every(Pace{}), s.gap(Pace{}))
 	}
