@@ -167,7 +167,10 @@ func TestRunSaverCoalesces(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	const pendingEvery, stateEvery = 40 * time.Millisecond, 150 * time.Millisecond
-	go func() { s.RunSaver(ctx, stateEvery, pendingEvery); close(done) }()
+	go func() {
+		s.RunSaver(ctx, Pace{Settle: pendingEvery, Gap: stateEvery, Every: stateEvery, Settled: pendingEvery})
+		close(done)
+	}()
 	start := time.Now()
 	changes := 0
 	for time.Since(start) < 600*time.Millisecond {
@@ -190,11 +193,14 @@ func TestRunSaverCoalesces(t *testing.T) {
 	<-done
 	// counted over the whole time the saver ran, as for the state below: under -race a slow write
 	// lets a tick fall into the waiting time after the last change
-	if most := int((elapsed+3*pendingEvery)/pendingEvery) + 1; w.PendingFiles < 3 || w.PendingFiles > most {
+	// (a turn of the state writes the delays too, when they differ)
+	if most := int((elapsed+3*pendingEvery)/pendingEvery) + int((elapsed+3*pendingEvery)/stateEvery) + 2; w.PendingFiles < 3 || w.PendingFiles > most {
 		t.Errorf("%d changes in %v: the delays' file written %d times, at most %d expected", changes, elapsed, w.PendingFiles, most)
 	}
-	if most := int((elapsed+3*pendingEvery)/stateEvery) + 1; w.StateFiles < 1 || w.StateFiles > most {
-		t.Errorf("the state written %d times in %v, at most %d expected", w.StateFiles, elapsed, most)
+	// the program runs all the time and changes nothing of the state: after the first look
+	// (storage had no state) there is nothing to write
+	if w.StateFiles != 1 || w.DeltaRecords != 0 {
+		t.Errorf("the state written %d times whole and %d times in part in %v", w.StateFiles, w.DeltaRecords, elapsed)
 	}
 	if changes < 50 {
 		t.Errorf("only %d changes", changes)
@@ -209,22 +215,115 @@ func TestRunSaverCoalesces(t *testing.T) {
 	done = make(chan struct{})
 	_ = os.Remove(s.pendingPath())
 	_ = os.Mkdir(s.pendingPath(), 0o755)
-	go func() { s.RunSaver(ctx, 20*time.Millisecond, 10*time.Millisecond); close(done) }()
+	go func() {
+		s.RunSaver(ctx, Pace{Settle: 10 * time.Millisecond, Gap: 20 * time.Millisecond, Every: time.Hour, Settled: 10 * time.Millisecond})
+		close(done)
+	}()
 	_ = s.Engine().RunProgram("spaeter", model.RunThen)
-	time.Sleep(120 * time.Millisecond)
+	time.Sleep(200 * time.Millisecond)
 	cancel()
 	<-done
 	all := strings.Join(logs, "\n")
 	if !strings.Contains(all, "the delayed activities could not be written") || !strings.Contains(all, "the state could not be written") {
 		t.Errorf("logs: %v", logs)
 	}
+	// ... and tries again, long before the next regular turn: more than once in this time
+	if n := strings.Count(all, "the state could not be written"); n < 2 {
+		t.Errorf("a failed write of the state was tried %d times", n)
+	}
+}
+
+// The saver's paces on the real clock: a change that must not be lost is written Settle after
+// it; one that should not wait long once it is settled, the next ones not before Gap has
+// passed; what can wait at the regular turn - whose interval follows the settings.
+func TestRunSaverPaces(t *testing.T) {
+	s, err := Open(Options{Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CreateVariable(&model.Variable{Name: "Zahl", Type: model.VarNumber, Visible: true}, 0.0, admin); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	const settle, gap = 20 * time.Millisecond, 400 * time.Millisecond
+	go func() { s.RunSaver(ctx, Pace{Settle: settle, Gap: gap, Settled: settle}); close(done) }()
+	writes := func() int { w := s.Written(); return w.StateFiles + w.DeltaRecords }
+	wait := func(what string, n int, within time.Duration) {
+		t.Helper()
+		for end := time.Now().Add(within); writes() < n && time.Now().Before(end); {
+			time.Sleep(5 * time.Millisecond)
+		}
+		if writes() != n {
+			t.Fatalf("%s: %d writes, %d expected", what, writes(), n)
+		}
+	}
+	// the start's look: storage has no state yet, so the whole of it
+	wait("the start", 1, 2*time.Second)
+	// a person's input: at once - which is, a moment after a write, when the shortest time
+	// between two writes has passed (here the gap; half a minute on the daemon)
+	_ = s.Engine().SetVariable("zahl", 1.0, engine.FromUser)
+	wait("a person's input", 2, 3*gap)
+	// what other software changes waits for the pace - and all of it is one write
+	at := time.Now()
+	for i := 0; i < 5; i++ {
+		_ = s.Engine().SetVariable("zahl", float64(10+i), engine.FromRPC)
+		time.Sleep(10 * time.Millisecond)
+	}
+	time.Sleep(gap / 2)
+	if writes() != 2 {
+		t.Errorf("a change right after a write was written before the pace allowed it (%v after)", time.Since(at))
+	}
+	wait("the changes, at the pace", 3, 2*gap)
+	// the same value again can wait: nothing until the regular turn - which comes when the
+	// settings' interval, a day until now, is made a minute... and the saver is told
+	_ = s.Engine().SetVariable("zahl", 14.0, engine.FromRPC)
+	time.Sleep(2 * gap)
+	if writes() != 3 {
+		t.Errorf("a write that changed no value was written before the regular turn")
+	}
+	cancel()
+	<-done
+	// the regular turn, on a saver of its own with a short interval
+	ctx, cancel = context.WithCancel(context.Background())
+	done = make(chan struct{})
+	go func() { s.RunSaver(ctx, Pace{Settle: settle, Gap: gap, Every: 50 * time.Millisecond}); close(done) }()
+	wait("the regular turn", 4, 2*time.Second)
+	// a turn with nothing to write writes nothing
+	time.Sleep(200 * time.Millisecond)
+	if writes() != 4 {
+		t.Errorf("regular turns without a change wrote %d times", writes()-4)
+	}
+	cancel()
+	<-done
+	// the interval is the settings': a saver that waits a day takes the new one when it is told
+	if err := s.SetSettings(model.Settings{SaveMinutes: 1440}, admin); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel = context.WithCancel(context.Background())
+	done = make(chan struct{})
+	go func() { s.RunSaver(ctx, Pace{Settle: settle, Gap: gap}); close(done) }()
+	time.Sleep(50 * time.Millisecond) // (it has taken the signal of the settings above)
+	if err := s.SetSettings(model.Settings{SaveMinutes: 1}, admin); err != nil {
+		t.Fatal(err)
+	}
+	for end := time.Now().Add(2 * time.Second); len(s.paceChanged) > 0 && time.Now().Before(end); {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if len(s.paceChanged) > 0 {
+		t.Error("the saver did not take the changed interval")
+	}
+	cancel()
+	<-done
+	_ = s.Close()
 }
 
 // The budget: with the soak's tree (300 programs, 800 variables, some of the programs with
-// delays) under the soak's load (two writes a second), storage gets the state twice a minute
-// and the small file of the delays when they changed, at most every five seconds - where the
-// whole state was written for every change of a delay (seen on a Raspberry Pi 3: more than a
-// megabyte a minute with the run trace).
+// delays) under the soak's load (two writes a second, every one a changed value and a program
+// that runs), storage gets the state at the pace of changes - four times an hour, and of those
+// only what differs - and the small file of the delays when they changed, at most every five
+// seconds. (Before: the whole state twice a minute; before that, for every change of a delay -
+// more than a megabyte a minute with the run trace on a Raspberry Pi 3.)
 func TestWriteBudgetUnderDelays(t *testing.T) {
 	r := newSoakRig(t, nil)
 	s, minute := r.s, func() int { return r.minute(t) }
@@ -232,32 +331,55 @@ func TestWriteBudgetUnderDelays(t *testing.T) {
 		minute() // until as many delays come due as are scheduled
 	}
 	before := s.Written()
-	asks := minute()
+	asks := 0
+	for i := 0; i < 60; i++ {
+		asks += minute()
+	}
 	w := s.Written()
-	stateFiles, stateBytes := w.StateFiles-before.StateFiles, w.StateBytes-before.StateBytes
+	whole, records := w.StateFiles-before.StateFiles, w.DeltaRecords-before.DeltaRecords
+	stateBytes := w.StateBytes - before.StateBytes + w.DeltaBytes - before.DeltaBytes
 	pendingFiles, pendingBytes := w.PendingFiles-before.PendingFiles, w.PendingBytes-before.PendingBytes
-	t.Logf("a minute: the state %d times (%d bytes), the delays %d times (%d bytes); the delays changed in %d of 120 half seconds; %d pending", stateFiles, stateBytes, pendingFiles, pendingBytes, asks, len(s.Engine().PendingActions()))
-	if asks < 4 {
-		t.Fatalf("the load does not move the delays (%d of 120): the test measures nothing", asks)
+	size := s.saver.fullSize
+	t.Logf("an hour: the state %d times whole and %d times in part (%d bytes, the whole state has %d), the delays %d times (%d bytes); the delays changed in %d of 7200 half seconds; %d pending",
+		whole, records, stateBytes, size, pendingFiles, pendingBytes, asks, len(s.Engine().PendingActions()))
+	if asks < 240 {
+		t.Fatalf("the load does not move the delays (%d of 7200): the test measures nothing", asks)
 	}
-	if stateFiles != 2 {
-		t.Errorf("the state was written %d times in a minute", stateFiles)
+	// (the tree's alarms are triggered and acknowledged by its programs all the time, and an
+	// alarm does not wait for the pace of changes: more writes than the four of that pace)
+	if n := whole + records; n < 3 || n > 20 {
+		t.Errorf("the state was written %d times in an hour of changes", n)
 	}
-	if pendingFiles < 3 || pendingFiles > 12 {
-		t.Errorf("the delays' file was written %d times in a minute", pendingFiles)
+	if pendingFiles < 180 || pendingFiles > 720 {
+		t.Errorf("the delays' file was written %d times in an hour", pendingFiles)
 	}
-	// the budget, and what it was before: the whole state for every one of those writes
-	const budget = 250 << 10
+	// the budget, and what it was before: the whole state twice a minute
+	if old := 120 * size; stateBytes > old/10 {
+		t.Errorf("%d bytes an hour for the state is not a tenth of the %d of a whole state twice a minute", stateBytes, old)
+	}
+	const budget = 2 << 20 // an hour's: what eight minutes were allowed before
 	if total := stateBytes + pendingBytes; total > budget {
-		t.Errorf("%d bytes a minute, the budget is %d", total, budget)
+		t.Errorf("%d bytes an hour, the budget is %d", total, budget)
 	}
-	if old := stateBytes / int64(stateFiles) * int64(stateFiles+pendingFiles); stateBytes+pendingBytes > old/2 {
-		t.Errorf("%d bytes a minute is no better than the %d of a whole state per change", stateBytes+pendingBytes, old)
+	if one := pendingBytes / int64(pendingFiles); one*4 > size {
+		t.Errorf("the delays' file (%d bytes) is not small beside the state (%d bytes)", one, size)
 	}
-	if one, whole := pendingBytes/int64(pendingFiles), stateBytes/int64(stateFiles); one*4 > whole {
-		t.Errorf("the delays' file (%d bytes) is not small beside the state (%d bytes)", one, whole)
-	}
+	// nothing is lost at the stop, and the state file holds it all
+	want, _ := s.Engine().Export()
 	_ = s.Close()
+	b, err := os.ReadFile(filepath.Join(r.dir, "state", "state.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := engine.UnmarshalState(b)
+	if err != nil || len(got.Variables) != 800 || len(got.Programs) != 300 {
+		t.Fatalf("the state file after the stop: %d variables, %d programs, %v", len(got.Variables), len(got.Programs), err)
+	}
+	for k, v := range want.Variables {
+		if g := got.Variables[k]; fmt.Sprint(g.Value) != fmt.Sprint(v.Value) || !g.Time.Equal(v.Time) {
+			t.Fatalf("%s after the stop: %+v, the engine had %+v", k, g, v)
+		}
+	}
 }
 
 // soakRig is the daemon with the soak's tree under the soak's load, on a clock the test moves.
@@ -268,6 +390,9 @@ type soakRig struct {
 	tree  *soak.Tree
 	rng   *rand.Rand
 	asked bool
+	// the saver's pacer and its next regular turn
+	pc      pacer
+	regular time.Time
 }
 
 // newSoakRig makes the soak's tree (300 programs, 800 variables) in a folder, lets before
@@ -322,9 +447,14 @@ func (r *soakRig) load(t *testing.T) {
 	}
 }
 
-// minute is one minute of the daemon: the load every half second, the saver's two paces. It
-// answers in how many of the half seconds the delays changed.
+// minute is one minute of the daemon: the load every half second, and every five seconds the
+// saver's look - the delays when they changed, the state as the pacer says and at the regular
+// turn. It answers in how many of the half seconds the delays changed.
 func (r *soakRig) minute(t *testing.T) (asks int) {
+	gap, settled := r.s.gap(Pace{}), traceSettle+time.Second
+	if r.regular.IsZero() {
+		r.regular = r.clock.Now().Add(r.s.every(Pace{}))
+	}
 	for half := 0; half < 120; half++ {
 		r.load(t)
 		r.clock.Advance(500 * time.Millisecond)
@@ -334,16 +464,27 @@ func (r *soakRig) minute(t *testing.T) (asks int) {
 			asks++
 		default:
 		}
-		if half%10 == 9 && r.asked {
+		if half%10 != 9 {
+			continue
+		}
+		if r.asked {
 			r.asked = false
 			if err := r.s.SavePending(); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if half%60 == 59 {
-			if err := r.s.SaveState(false); err != nil {
-				t.Fatal(err)
-			}
+		now := r.clock.Now()
+		turn := !now.Before(r.regular)
+		if !r.pc.look(r.s.Engine().Urgency(), now, gap, settled) && !r.pc.due(now) && !turn {
+			continue
+		}
+		wrote, err := r.s.save(saveChanges)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.pc.done(now, wrote, r.s.traceLeft(), gap, settled, 0)
+		if turn {
+			r.regular = now.Add(r.s.every(Pace{}))
 		}
 	}
 	return asks
@@ -401,13 +542,13 @@ func TestWriteBudgetWithFullLogs(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		r.minute(t)
 	}
-	const minutes = 10
+	const minutes = 60
 	before := s.Written()
 	for i := 0; i < minutes; i++ {
 		r.minute(t)
 	}
 	w := s.Written()
-	state := (w.StateBytes - before.StateBytes) / minutes
+	state := (w.StateBytes - before.StateBytes + w.DeltaBytes - before.DeltaBytes) / minutes
 	pending := (w.PendingBytes - before.PendingBytes) / minutes
 	logs := (w.LogBytes - before.LogBytes) / minutes
 	trace := (w.TraceBytes - before.TraceBytes) / minutes

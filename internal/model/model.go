@@ -124,6 +124,11 @@ type Duration time.Duration
 
 var durationPart = regexp.MustCompile(`^(?:(\d+)h)?(?:(\d+)min)?(?:(\d+)s)?$`)
 
+// maxDuration is the longest duration a file may name: a hundred years. (A delay has no limit
+// a person would reach - but a number of hours that no longer fits the clock's own count must
+// not come out as another duration.)
+const maxDuration = 100 * 365 * 24 * time.Hour
+
 // ParseDuration reads hours, minutes and seconds, in that order, each optional: "90s", "1h30min".
 func ParseDuration(s string) (Duration, error) {
 	m := durationPart.FindStringSubmatch(s)
@@ -136,10 +141,13 @@ func ParseDuration(s string) (Duration, error) {
 			continue
 		}
 		n, err := strconv.ParseInt(m[i+1], 10, 64)
-		if err != nil || n > 1<<31 {
+		if err != nil || n > int64(maxDuration/unit) {
 			return 0, fmt.Errorf("%q is not a duration: a part is too large", s)
 		}
 		total += time.Duration(n) * unit
+	}
+	if total > maxDuration {
+		return 0, fmt.Errorf("%q is not a duration: it is longer than a hundred years", s)
 	}
 	return Duration(total), nil
 }

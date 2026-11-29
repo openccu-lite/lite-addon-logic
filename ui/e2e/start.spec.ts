@@ -42,7 +42,14 @@ test('the settings: the pause between write commands and the loop guard', async 
     await expect(page.getByTestId('loop-runs')).toHaveValue('20');
     await expect(page.getByTestId('loop-window')).toHaveValue('10');
     await expect(page.getByTestId('loop-pause')).toHaveValue('60');
+    await expect(page.getByTestId('save-every')).toHaveValue('360');
+    await expect(page.getByTestId('save-every').locator('option:checked')).toHaveText('6 hours (default)');
+    await expect(page.getByTestId('save-every').locator('option')).toHaveText(['1 minute', '5 minutes', '15 minutes', '30 minutes', '1 hour', '3 hours', '6 hours (default)', '12 hours', '24 hours']);
+    await expect(page.getByTestId('changes-every')).toHaveValue('15');
+    await expect(page.getByTestId('changes-every').locator('option')).toHaveText(['1 minute', '5 minutes', '15 minutes (default)', '30 minutes', '1 hour']);
     await expect(page.getByTestId('reset-runtime')).toBeDisabled();
+    // what the addon wrote since its start: a line that is there from the first look
+    await expect(page.getByTestId('written')).toHaveText(/^Since the addon started \(.+\): the state written \d+ times, the delayed activities \d+ times - [\d.,]+ (bytes?|kB) with the run history and the logged values\.$/);
 
     // a figure outside its limits is refused, and the message takes the line kept for it
     const height = (await box.boundingBox())!.height;
@@ -53,20 +60,24 @@ test('the settings: the pause between write commands and the loop guard', async 
 
     await page.getByTestId('pacing').fill('500');
     await page.getByTestId('loop-runs').fill('5');
+    await page.getByTestId('save-every').selectOption('15');
+    await page.getByTestId('changes-every').selectOption('5');
     await page.getByTestId('save-runtime').click();
     await expect(page.getByTestId('runtime-message')).toHaveText('The settings were saved.');
     expect((await box.boundingBox())!.height).toBe(height);
     const stored = await (await request.get(BASE + 'api/v1/settings')).json();
-    expect(stored).toMatchObject({pacing_ms: 500, loop_guard: {runs: 5}});
+    expect(stored).toMatchObject({pacing_ms: 500, loop_guard: {runs: 5}, save_minutes: 15, changes_minutes: 5});
     // they are there after a reload, and the location's form leaves them alone
     await page.reload();
     await page.getByRole('tab', {name: 'Settings'}).click();
     await expect(page.getByTestId('pacing')).toHaveValue('500');
+    await expect(page.getByTestId('save-every')).toHaveValue('15');
+    await expect(page.getByTestId('changes-every')).toHaveValue('5');
     await page.getByTestId('latitude').fill('52.52');
     await page.getByTestId('longitude').fill('13.405');
     await page.getByTestId('save-location').click();
     await expect(page.getByTestId('settings-message')).toHaveText('The location was saved.');
-    expect(await (await request.get(BASE + 'api/v1/settings')).json()).toMatchObject({pacing_ms: 500, loop_guard: {runs: 5}, location: {latitude: 52.52}});
+    expect(await (await request.get(BASE + 'api/v1/settings')).json()).toMatchObject({pacing_ms: 500, loop_guard: {runs: 5}, save_minutes: 15, changes_minutes: 5, location: {latitude: 52.52}});
     await page.getByTestId('clear-location').click();
     await expect(page.getByTestId('settings-message')).toHaveText('The location was removed.');
 
@@ -75,11 +86,27 @@ test('the settings: the pause between write commands and the loop guard', async 
     await expect(page.getByTestId('runtime-message')).toHaveText('The settings were saved.');
     await expect(page.getByTestId('pacing')).toHaveValue('300');
     await expect(page.getByTestId('loop-runs')).toHaveValue('20');
+    await expect(page.getByTestId('save-every')).toHaveValue('360');
+    await expect(page.getByTestId('changes-every')).toHaveValue('15');
     expect(await (await request.get(BASE + 'api/v1/settings')).json()).toEqual({});
+
+    // an interval the page does not offer, set in the file's way: it is among the choices
+    expect((await request.put(BASE + 'api/v1/settings', {headers: {'X-CCU-Addon-Request': '1'}, data: {save_minutes: 45, changes_minutes: 10}})).status()).toBe(200);
+    await page.reload();
+    await page.getByRole('tab', {name: 'Settings'}).click();
+    await expect(page.getByTestId('save-every').locator('option:checked')).toHaveText('45 minutes');
+    await expect(page.getByTestId('save-every').locator('option')).toHaveCount(10);
+    await expect(page.getByTestId('changes-every').locator('option:checked')).toHaveText('10 minutes');
+    expect((await request.put(BASE + 'api/v1/settings', {headers: {'X-CCU-Addon-Request': '1'}, data: {changes_minutes: 0.5}})).status()).toBe(400);
+    expect((await request.put(BASE + 'api/v1/settings', {headers: {'X-CCU-Addon-Request': '1'}, data: {save_minutes: 2000}})).status()).toBe(422);
+    await page.getByTestId('reset-runtime').click();
+    await expect(page.getByTestId('save-every')).toHaveValue('360');
+    await expect(page.getByTestId('changes-every')).toHaveValue('15');
 
     // the ?-icons
     await expect(page.getByTestId('help-pacing')).toHaveAttribute('href', /#pacing$/);
     await expect(page.getByTestId('help-loop-guard')).toHaveAttribute('href', /#loop-guard$/);
+    await expect(page.getByTestId('help-storage')).toHaveAttribute('href', /#storage$/);
     // nothing scrolls sideways
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
@@ -95,5 +122,11 @@ test.describe('in German', () => {
         await page.getByRole('tab', {name: 'Einstellungen'}).click();
         await expect(page.getByRole('heading', {name: 'Schleifenschutz'})).toBeVisible();
         await expect(page.getByRole('heading', {name: 'Schreibbefehle'})).toBeVisible();
+        await expect(page.getByRole('heading', {name: 'Schreiben auf den Speicher'})).toBeVisible();
+        await expect(page.getByTestId('save-every').locator('option:checked')).toHaveText('6 Stunden (Vorgabe)');
+        await expect(page.getByTestId('changes-every').locator('option:checked')).toHaveText('15 Minuten (Vorgabe)');
+        await expect(page.getByText('Geänderte Werte spätestens nach')).toBeVisible();
+        await expect(page.getByText('Alles Übrige schreiben alle')).toBeVisible();
+        await expect(page.getByTestId('written')).toHaveText(/^Seit dem Start des Addons \(.+\): der Zustand \d+-mal geschrieben, die verzögerten Aktivitäten \d+-mal – [\d.,]+ (Bytes?|kB) mit dem Verlauf der Ausführungen und den protokollierten Werten\.$/);
     });
 });

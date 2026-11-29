@@ -16,18 +16,14 @@ body,
     min-height: 0;
 }
 
-.lgc-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 6px 12px 0;
-    flex-wrap: wrap;
-}
-
-.lgc-header h1 {
-    font-size: 1.05rem;
-    font-weight: 600;
-    margin: 0 4px 0 0;
+/* The bar is the kit's Header (homematic-manager's, task 60). The ?-link takes a toolbar
+   button's box in it, so it stands in line with the theme switch. */
+.hmm-header-actions .lgc-helplink {
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    border-radius: var(--hmm-radius, 3px);
+    font-size: inherit;
 }
 
 .lgc-spacer {
@@ -37,12 +33,12 @@ body,
 .lgc-page {
     flex: 1;
     min-height: 0;
-    padding: 8px 12px 24px;
+    padding: 10px 10px 24px;
     overflow: auto;
 }
 
 .lgc-banner {
-    margin: 6px 12px 0;
+    margin: 6px 10px 0;
     padding: 6px 10px;
     border: 1px solid var(--hmm-error, #c33);
     border-radius: var(--hmm-radius, 4px);
@@ -407,7 +403,7 @@ button.lgc-fixed {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 6px 12px 0;
+    margin: 6px 10px 0;
     padding: 8px 12px;
     border: 1px solid var(--hmm-error, #c33);
     border-left-width: 4px;
@@ -858,8 +854,11 @@ input.lgc-time {
     color: var(--hmm-error, #c33);
     background: transparent;
     border-radius: 999px;
-    padding: 1px 10px;
+    box-sizing: border-box;
+    height: 24px;
+    padding: 0 10px;
     min-width: 6.5rem;
+    white-space: nowrap;
     font: inherit;
     font-size: 0.85em;
     cursor: pointer;
@@ -1101,10 +1100,6 @@ ul.lgc-reasons {
     min-width: 62rem;
 }
 
-.lgc-fixed.lgc-variables {
-    min-width: 76rem;
-}
-
 .lgc-fixed th,
 .lgc-fixed td {
     box-sizing: border-box;
@@ -1172,24 +1167,6 @@ button.lgc-cut {
 /* the name takes its share of the table, the other text columns share what is left */
 .lgc-w-name { width: 26%; }
 
-/* where the page is too narrow for it the description has no column: it is in the name's tooltip
-   (a card at phone width has its line for it again) */
-@media (min-width: 40.01rem) and (max-width: 88rem) {
-    .lgc-programs .lgc-c-note {
-        display: none;
-    }
-}
-
-@media (min-width: 40.01rem) and (max-width: 96rem) {
-    .lgc-variables .lgc-c-note {
-        display: none;
-    }
-
-    .lgc-variables .lgc-w-name {
-        width: auto;
-    }
-}
-
 .lgc-fixed .lgc-value-cell {
     min-width: 0;
 }
@@ -1241,8 +1218,7 @@ button.lgc-cut {
 
 /* at phone width each row is a card of the same lines: label, then the cut text */
 @media (max-width: 40rem) {
-    .lgc-fixed,
-    .lgc-fixed.lgc-variables {
+    .lgc-fixed {
         min-width: 0;
     }
 
@@ -1303,12 +1279,6 @@ button.lgc-cut {
 
 .lgc-section-head .hmm-button {
     white-space: nowrap;
-}
-
-/* the tabs never push the page wider than the screen: they scroll in their own line */
-.lgc-header .hmm-tabs {
-    max-width: 100%;
-    overflow-x: auto;
 }
 
 @media (max-width: 40rem) {
@@ -2734,5 +2704,291 @@ button.lgc-ed-convert {
 
     .lgc-vals-range {
         display: none;
+    }
+}
+
+/* the location's two other ways (the browser's location, the map) and the map itself. The map
+   is there only while it is open; its frame has one size, whatever it shows. */
+.lgc-settings-form .lgc-location-tools {
+    margin-top: 0;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.lgc-map-chevron {
+    display: inline-block;
+    width: 1em;
+}
+
+.lgc-settings-form .lgc-location-note,
+.lgc-settings-form .lgc-location-map {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.lgc-location-map > p {
+    margin: 4px 0 0;
+}
+
+.lgc-map-frame {
+    position: relative;
+    /* Leaflet's panes carry z-indexes up to 1000: they stay inside the frame */
+    isolation: isolate;
+    border: 1px solid var(--hmm-border, #8886);
+    border-radius: var(--hmm-radius, 3px);
+    overflow: hidden;
+    background: var(--hmm-bg-sunken, #f8f8f8);
+}
+
+/* (the height is the one at which a phone's width still shows the three countries and no more) */
+.lgc-map-frame .lgc-map {
+    height: 22rem;
+    width: 100%;
+    font-family: inherit;
+    background: var(--hmm-bg-sunken, #f8f8f8);
+}
+
+.lgc-map-note {
+    position: absolute;
+    z-index: 1100;
+    left: 8px;
+    right: 8px;
+    bottom: 26px;
+    margin: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--hmm-border, #8886);
+    border-radius: var(--hmm-radius, 3px);
+    background: var(--hmm-bg, #fff);
+    color: var(--hmm-fg, inherit);
+    font-size: 0.9em;
+}
+
+.lgc-map-pin {
+    background: none;
+    border: 0;
+}
+
+.lgc-map-pin svg {
+    display: block;
+    overflow: visible;
+    filter: drop-shadow(0 1px 2px #0008);
+}
+
+.lgc-map-pin path {
+    fill: var(--hmm-accent, #0070c1);
+    stroke: #fff;
+    stroke-width: 1.5;
+}
+
+.lgc-map-pin circle {
+    fill: #fff;
+}
+
+.lgc-map-frame .lgc-map.leaflet-container a {
+    color: var(--hmm-accent, #0070c1);
+}
+
+/* (Leaflet's own sheet comes after this one, with the map: these rules outweigh it) */
+.lgc-map-frame .lgc-map .leaflet-control-attribution {
+    background: color-mix(in srgb, var(--hmm-bg, #fff) 80%, transparent);
+    color: var(--hmm-fg-muted, #666);
+}
+
+.lgc-map-frame .lgc-map .leaflet-bar a {
+    background: var(--hmm-bg, #fff);
+    color: var(--hmm-fg, #333);
+    border-bottom-color: var(--hmm-border, #ccc);
+}
+
+/* dark: the tiles are the light ones, turned dark - inverted and turned back in hue, so water
+   stays blue and woods green - instead of a second tile source */
+:root[data-theme='dark'] .lgc-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .lgc-map .leaflet-tile-pane {
+        filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.7);
+    }
+}
+
+/* the location's message may come with a link: at phone width three lines are kept for it */
+@media (max-width: 40rem) {
+    .lgc-settings-message.lgc-location-message {
+        min-height: 4.4em;
+    }
+}
+
+
+/* --- the lists of programs and system variables: the kit's DataTable (task 64) --- */
+
+/* The list takes what the window has left under the bar, at least some eight rows of it; its head
+   stays while its rows scroll. What stands above and below it keeps its own height. */
+.lgc-page:has(> .lgc-tablepage) {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 10px;
+}
+
+.lgc-page > :not(.lgc-tablepage) {
+    flex: none;
+}
+
+.lgc-tablepage {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    min-height: 0;
+    margin: 0;
+}
+
+.lgc-tablepage > * {
+    flex: none;
+}
+
+.lgc-tablepage > .lgc-tablebox {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 21rem;
+    min-width: 0;
+}
+
+.lgc-tablebox > .hmm-table {
+    flex: 1 1 0;
+    height: auto;
+}
+
+/* the band keeps all its lines at a phone's width: the rows (all of them are drawn) must not
+   squeeze it - occulite-ui 0.2.0 lets them, the kit's next version does not */
+.lgc-tablebox .hmm-table-band {
+    flex: none;
+}
+
+.lgc-tablebox .hmm-table-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.lgc-tablebox .hmm-table-actions .hmm-button {
+    white-space: nowrap;
+}
+
+.lgc-table-option {
+    white-space: nowrap;
+}
+
+.lgc-table-hint {
+    margin: 8px 0 0;
+}
+
+/* a row's cells: one line each, cut with its tooltip; a pill fills its column */
+.lgc-tablebox .hmm-td > .lgc-pill {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.lgc-tablebox .lgc-marks .lgc-pill {
+    flex: none;
+    width: 6.75rem;
+    min-width: 0;
+}
+
+.lgc-tablebox .lgc-marks .lgc-pill-more {
+    width: 2.25rem;
+    padding: 0;
+}
+
+.lgc-tablebox .lgc-muted {
+    font-size: inherit;
+}
+
+.lgc-tablebox .hmm-tr.lgc-off .hmm-td:not(:last-child) {
+    opacity: 0.55;
+}
+
+.lgc-tablebox .lgc-switch {
+    justify-content: flex-end;
+}
+
+/* the value is set in its cell: the field takes what the unit and the button leave */
+.lgc-tablebox .lgc-value-cell {
+    min-width: 0;
+}
+
+.lgc-tablebox .lgc-value-form {
+    justify-content: flex-end;
+}
+
+.lgc-tablebox .lgc-value-form input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 22px;
+}
+
+.lgc-tablebox .lgc-value-form button,
+.lgc-tablebox .lgc-cell-buttons button {
+    flex: none;
+    min-height: 22px;
+    padding: 1px 8px;
+}
+
+.lgc-tablebox .lgc-value-select {
+    height: 22px;
+    padding: 0 4px;
+}
+
+.lgc-cell-buttons {
+    display: inline-flex;
+    gap: 4px;
+    justify-content: flex-end;
+}
+
+/* The other lists of rows of one height - the alarm messages, the schedule - take the same look
+   from the same tokens: a box, labels on the header ground, the grid's type, rows of the kit's
+   height, the ground under the pointer. (At phone width they are cards, as before.) */
+@media (min-width: 40.01rem) {
+    .lgc-tablewrap:has(> .lgc-fixed) {
+        border: 1px solid var(--hmm-border);
+        border-radius: var(--hmm-radius, 3px);
+        background: var(--hmm-bg);
+    }
+
+    .lgc-tablewrap > .lgc-fixed {
+        font-size: var(--hmm-font-size-grid, 12px);
+    }
+
+    .lgc-tablewrap > .lgc-fixed th {
+        height: 26px;
+        padding: 0 6px;
+        font-size: var(--hmm-font-size-small, 11px);
+        letter-spacing: 0.02em;
+        background: var(--hmm-header-bg);
+        border-bottom: 1px solid var(--hmm-border);
+    }
+
+    .lgc-tablewrap > .lgc-fixed td {
+        height: var(--hmm-row-height, 30px);
+        padding: 0 6px;
+    }
+
+    .lgc-tablewrap > .lgc-fixed tbody tr:hover td {
+        background: var(--hmm-row-hover);
+    }
+
+    .lgc-tablewrap > .lgc-fixed tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .lgc-tablewrap > .lgc-fixed .lgc-muted {
+        font-size: inherit;
+    }
+
+    .lgc-tablewrap > .lgc-fixed td .hmm-button {
+        min-height: 22px;
+        padding: 1px 8px;
     }
 }

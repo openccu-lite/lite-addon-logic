@@ -189,3 +189,26 @@ func TestNames(t *testing.T) {
 		t.Errorf("a system that does not answer: %d calls", f.calls)
 	}
 }
+
+// The status against the fake system, through the kit's client: the interface processes do not
+// know the two calls until they are told what to answer; then the numbers arrive, and "no
+// message" is rfd's empty string.
+func TestStatusAgainstTheSystem(t *testing.T) {
+	fake := fakesys.New()
+	defer fake.Close()
+	srv := httptest.NewServer(fake.Handler())
+	defer srv.Close()
+	lite := litesource.New(srv.URL, addonkit.StaticToken("t"))
+	st := &system.Status{Lite: lite, Own: "Logic"}
+	if r, err := st.Read(context.Background()); err != nil || r != (system.Reading{}) {
+		t.Fatalf("before the processes answer: %+v %v", r, err)
+	}
+	fake.SetStatus(&fakesys.Status{Messages: 3, DutyCycle: 41.5})
+	if r, err := st.Read(context.Background()); err != nil || r != (system.Reading{Messages: 3, MessagesOK: true, DutyCycle: 41.5, DutyCycleOK: true}) {
+		t.Fatalf("with messages: %+v %v", r, err)
+	}
+	fake.SetStatus(&fakesys.Status{})
+	if r, err := st.Read(context.Background()); err != nil || r != (system.Reading{MessagesOK: true, DutyCycleOK: true}) {
+		t.Fatalf("without messages: %+v %v", r, err)
+	}
+}

@@ -27,6 +27,8 @@ const WORDS = {
 
 test('the data: a location, values from the devices, a few runs', async ({request}) => {
     expect((await request.put(BASE + 'api/v1/settings', {headers: H, data: {location: {latitude: 51.31, longitude: 9.48}}})).ok()).toBeTruthy();
+    // what the interface processes say about themselves: one service message, some duty cycle
+    expect((await request.put(FAKE + 'dev/status', {data: {messages: 1, duty_cycle: 6}})).ok()).toBeTruthy();
     const report = async (address: string, param: string, value: unknown) =>
         expect((await request.post(FAKE + 'dev/event', {data: {interface: 'HmIP-RF', address, param, value}})).ok()).toBeTruthy();
     await report('000A1B2C3D4E04:1', 'ACTUAL_TEMPERATURE', 21.4);
@@ -69,6 +71,24 @@ async function shots(browser: Browser, lang: 'de' | 'en', dark: boolean) {
         await page.screenshot({path: path(name), animations: 'disabled', caret: 'hide', clip: {x: 0, y: 0, width: 1280, height: Math.min(1600, Math.ceil(bottom + 16))}});
         await page.setViewportSize({width: 1280, height: 860});
     };
+    // a list (task 64): it takes the window's height, so the window is made as high as the list's rows need
+    const saveList = async (name: string, testid: string) => {
+        await page.mouse.move(0, 0);
+        const fit = async () => {
+            const spare = await page.getByTestId(testid).evaluate((root) => {
+                const body = root.querySelector<HTMLElement>('.hmm-table-body')!;
+                return body.clientHeight - root.querySelectorAll('.hmm-tr').length * 30;
+            });
+            const size = page.viewportSize()!;
+            await page.setViewportSize({width: 1280, height: Math.max(300, size.height - spare + 12)});
+            await page.waitForTimeout(300);
+        };
+        await page.setViewportSize({width: 1280, height: 1600});
+        await page.waitForTimeout(300);
+        await fit();
+        await page.screenshot({path: path(name), animations: 'disabled', caret: 'hide'});
+        await page.setViewportSize({width: 1280, height: 860});
+    };
     // a dialog: the page down to the dialog's lower edge
     const saveDialog = async (name: string, testid: string) => {
         await page.mouse.move(0, 0);
@@ -83,7 +103,7 @@ async function shots(browser: Browser, lang: 'de' | 'en', dark: boolean) {
 
     await page.goto('./');
     await expect(page.getByTestId('program-list')).toBeVisible();
-    await save('01-programs');
+    await saveList('01-programs', 'program-list');
 
     // a program as the CCU shows it
     await page.getByTestId('program-licht-ankunft').getByTestId('program-open').click();
@@ -111,7 +131,7 @@ async function shots(browser: Browser, lang: 'de' | 'en', dark: boolean) {
 
     await page.goto('./');
     await tab(w.variables);
-    await save('06-variables');
+    await saveList('06-variables', 'variable-list');
     await tab(w.schedule);
     await save('07-schedule');
     await tab(w.history);

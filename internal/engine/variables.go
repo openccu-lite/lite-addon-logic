@@ -143,7 +143,7 @@ func (e *Engine) SetVariables(defs map[string]*model.Variable) {
 			if old != nil && old.def.Type == def.Type {
 				st.alarm = old.alarm
 			}
-			e.dirty = true
+			e.touch(Now)
 		}
 		if def.Type != model.VarAlarm {
 			st.alarm = AlarmState{}
@@ -157,7 +157,7 @@ func (e *Engine) SetVariables(defs map[string]*model.Variable) {
 		}
 	}
 	if len(next) != len(e.vars) {
-		e.dirty = true
+		e.touch(Now)
 	}
 	e.vars = next
 	e.set.Variables = defs
@@ -176,7 +176,7 @@ func (e *Engine) RenameEntry(key, from, to string) {
 	defer e.mu.Unlock()
 	if st := e.vars[key]; st != nil && st.value == any(from) {
 		st.value = to
-		e.dirty = true
+		e.touch(Now)
 	}
 }
 
@@ -350,7 +350,7 @@ func (e *Engine) write(key string, value any, src Source, trigger string) error 
 		return nil
 	}
 	st.value = value
-	e.dirty = true
+	e.touch(urgency(def, value, src, changed, e.computing || e.helping))
 	if src == FromImport {
 		// a value an import brought along: there before anything listens, never an event
 		e.recompute("var:"+key, true)
@@ -405,12 +405,22 @@ func (e *Engine) SetSystemValue(key string, value float64) {
 
 // UpdateSun computes where the sun stands now and takes it into the two system values, to a
 // tenth of a degree: an event for programs that look at them, when a value moved. Without a
-// position, or while the clock is not set, nothing happens. The daemon calls it every few
-// minutes.
+// position the two values are not known (and read as 0, with an event when they were not 0);
+// while the clock is not set nothing happens. The daemon calls it every few minutes.
 func (e *Engine) UpdateSun() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	if !e.o.Position.Known || !e.clockReady(e.now()) {
+	if !e.o.Position.Known {
+		for _, k := range []string{model.SystemSunAzimuth, model.SystemSunElevation} {
+			if _, known := e.sys[k]; known {
+				e.setSystem(k, 0)
+				delete(e.sys, k)
+			}
+		}
+		e.drain()
+		return
+	}
+	if !e.clockReady(e.now()) {
 		return
 	}
 	az, el := schedule.SunPosition(e.now(), e.o.Position)
@@ -423,6 +433,10 @@ func (e *Engine) UpdateSun() {
 type SystemValue struct {
 	Key   string  `json:"key"`
 	Value float64 `json:"value"`
+	// Known says whether the value is one: the number of service messages and the duty cycle are
+	// not until the system answered once, the sun's position not without a location or while the
+	// clock is not set. A value that is not known reads as 0 for the programs and the interface.
+	Known bool `json:"known"`
 }
 
 // SystemValues answers the system values, in the model's order.
@@ -431,8 +445,8 @@ func (e *Engine) SystemValues() []SystemValue {
 	defer e.mu.Unlock()
 	out := make([]SystemValue, 0, len(model.SystemValues))
 	for _, k := range model.SystemValues {
-		v, _ := e.valueLocked(k)
-		out = append(out, SystemValue{Key: k, Value: v.(float64)})
+		v, known := e.sys[k]
+		out = append(out, SystemValue{Key: k, Value: v, Known: known || k == SystemAlarmMessages})
 	}
 	return out
 }
@@ -474,7 +488,7 @@ func (e *Engine) ApplyStartValues() {
 	for _, st := range e.vars {
 		if st.def.StartValue != nil && !equal(st.value, st.def.StartValue) {
 			st.value = st.def.StartValue
-			e.dirty = true
+			e.touch(Soon)
 		}
 	}
 }

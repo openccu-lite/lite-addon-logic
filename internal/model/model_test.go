@@ -283,13 +283,17 @@ func TestRefsDurationsKeys(t *testing.T) {
 	if ParseChannel("HmIP-RF/000A1B2C3D4E5F:1") != nil || ParseChannel("HmIP-RF/000A1B2C3D4E5F") == nil || ParseChannel("x") == nil {
 		t.Error("ParseChannel")
 	}
-	for s, want := range map[string]time.Duration{"30s": 30 * time.Second, "5min": 5 * time.Minute, "2h": 2 * time.Hour, "1h30min": 90 * time.Minute, "1h1min1s": 3661 * time.Second, "90s": 90 * time.Second, "25h": 25 * time.Hour, "0s": 0} {
+	for s, want := range map[string]time.Duration{"30s": 30 * time.Second, "5min": 5 * time.Minute, "2h": 2 * time.Hour, "1h30min": 90 * time.Minute, "1h1min1s": 3661 * time.Second, "90s": 90 * time.Second, "25h": 25 * time.Hour, "0s": 0,
+		"876000h": 100 * 365 * 24 * time.Hour, "8760h": 365 * 24 * time.Hour, "3153600000s": 100 * 365 * 24 * time.Hour} {
 		d, err := ParseDuration(s)
 		if err != nil || d.Std() != want {
 			t.Errorf("%s: %v %v", s, d, err)
 		}
 	}
-	for _, s := range []string{"", "5", "5m", "1.5h", "30s5min", "-5s", "5 min", "99999999999999999999s", "9999999999h"} {
+	for _, s := range []string{"", "5", "5m", "1.5h", "30s5min", "-5s", "5 min", "99999999999999999999s", "9999999999h",
+		// a number of hours that does not fit the clock's count is no other duration, and a
+		// hundred years is the longest
+		"7000000h", "2147483648h", "876001h", "876000h1s", "875999h59min61s", "52560001min", "3153600001s"} {
 		if _, err := ParseDuration(s); err == nil {
 			t.Errorf("%q is taken for a duration", s)
 		}
@@ -449,6 +453,10 @@ func TestSettings(t *testing.T) {
 		"location: [\n":                                 "settings.yaml",
 		"pacing_ms: 50\n":                               "between 100 and 10000",
 		"pacing_ms: 20000\n":                            "between 100 and 10000",
+		"save_minutes: -5\n":                            "between 1 and 1440",
+		"save_minutes: 1441\n":                          "between 1 and 1440",
+		"changes_minutes: -1\n":                         "between 1 and 1440",
+		"changes_minutes: 2000\n":                       "between 1 and 1440",
 		"loop_guard:\n  runs: 1\n":                      "runs",
 		"loop_guard:\n  window_seconds: 601\n":          "window_seconds",
 		"loop_guard:\n  pause_seconds: -1\n":            "pause_seconds",
@@ -482,8 +490,43 @@ func TestSettingsPacingAndLoopGuard(t *testing.T) {
 	if text := string(EncodeSettings(&Settings{LoopGuard: &LoopGuard{}})); strings.Contains(text, "loop_guard") {
 		t.Errorf("an empty loop guard:\n%s", text)
 	}
-	all := Settings{LoopGuard: &LoopGuard{Runs: 1000, WindowSeconds: 600, PauseSeconds: 86400}, PacingMS: 100}
+	all := Settings{LoopGuard: &LoopGuard{Runs: 1000, WindowSeconds: 600, PauseSeconds: 86400}, PacingMS: 100, SaveMinutes: 1440}
 	if err := all.Check(); err != nil {
 		t.Errorf("the limits themselves: %v", err)
+	}
+}
+
+// The interval of the regular write to storage: six hours unless set, and only in the file
+// when it is.
+func TestSettingsSaveInterval(t *testing.T) {
+	var s Settings
+	if s.SaveEvery() != 360 || strings.Contains(string(EncodeSettings(&s)), "save_minutes") {
+		t.Errorf("the default: %d\n%s", s.SaveEvery(), EncodeSettings(&s))
+	}
+	s = Settings{SaveMinutes: 30}
+	text := string(EncodeSettings(&s))
+	if s.SaveEvery() != 30 || !strings.Contains(text, "\nsave_minutes: 30\n") {
+		t.Errorf("set: %d\n%s", s.SaveEvery(), text)
+	}
+	back, err := DecodeSettings([]byte(text))
+	if err != nil || !reflect.DeepEqual(back, &s) {
+		t.Errorf("read back: %+v %v", back, err)
+	}
+	if err := (&Settings{SaveMinutes: 1}).Check(); err != nil {
+		t.Errorf("a minute: %v", err)
+	}
+	// the pace of changes that keep coming: a quarter of an hour unless set, never longer than
+	// the interval, and only in the file when it is set
+	s = Settings{}
+	if s.ChangesEvery() != 15 || strings.Contains(string(EncodeSettings(&s)), "changes_minutes") {
+		t.Errorf("the default: %d", s.ChangesEvery())
+	}
+	if (&Settings{SaveMinutes: 5}).ChangesEvery() != 5 || (&Settings{SaveMinutes: 5, ChangesMinutes: 60}).ChangesEvery() != 5 || (&Settings{ChangesMinutes: 60}).ChangesEvery() != 60 {
+		t.Error("the pace of changes against the interval")
+	}
+	s = Settings{ChangesMinutes: 5}
+	text = string(EncodeSettings(&s))
+	if back, err := DecodeSettings([]byte(text)); err != nil || !reflect.DeepEqual(back, &s) || !strings.Contains(text, "\nchanges_minutes: 5\n") {
+		t.Errorf("read back: %+v %v\n%s", back, err, text)
 	}
 }

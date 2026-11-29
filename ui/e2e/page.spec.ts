@@ -13,7 +13,7 @@ test('the page loads', async ({page}) => {
 
 test('nothing scrolls sideways', async ({page}) => {
     await page.goto('./');
-    await expect(page.getByTestId('tabs')).toBeVisible();
+    await expect(page.getByTestId('header-nav')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -73,13 +73,5 @@ test('the address names the tab: #/import opens the import, a tab change keeps t
     // a hash change (the link clicked again in the same tab) moves the page too
     await page.evaluate(() => (location.hash = '#/import'));
     await expect(page.getByTestId('page-import')).toBeVisible();
-    // a hash the page does not know: the programs; no hash: none is added
-    await page.goto('about:blank');
-    await page.goto('./#/nothing');
-    await expect(page.getByTestId('page-programs')).toBeVisible();
-    await page.goto('./');
-    await expect(page.getByTestId('page-programs')).toBeVisible();
-    await page.getByRole('tab', {name: 'Import'}).click();
-    await expect(page.getByTestId('page-import')).toBeVisible();
-    expect(new URL(page.url()).hash).toBe('');
+    // (what else the address does - back and forward, programs, what it does not know - is e2e/route.spec.ts)
 });

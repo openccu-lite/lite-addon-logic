@@ -15,7 +15,10 @@ Assistant oder ioBroker die besseren Werkzeuge.
 Wer von einer CCU kommt, beginnt mit [Umstieg von einer CCU](#from-ccu).
 
 Die Seite hat sieben Reiter: **Programme**, **Systemvariablen**, **Zeitplan**, **Auslöser**, **Verlauf**, **Import** und
-**Einstellungen**.
+**Einstellungen**. Die Adresse der Seite nennt den Reiter, der offen ist, und das Programm, das im Reiter Programme
+geöffnet oder im Reiter Verlauf gewählt ist (`…/addons/logic/#/programs/<Programm>`): beim Neuladen bleibt die Seite, wo
+sie war, ein Lesezeichen oder ein Link öffnet diese Stelle wieder, und Zurück und Vor im Browser gehen durch das, was
+gezeigt wurde.
 
 ## <a id="from-ccu"></a>Umstieg von einer CCU
 Dieses Kapitel ist für alle, die Programme und Systemvariablen auf einer CCU3 oder auf OpenCCU (RaspberryMatic) hatten
@@ -99,8 +102,8 @@ Dateien, statt alles ein zweites Mal anzulegen ([Noch einmal importieren](#impor
   weiter - ohne Sprung beim ersten Wert des Geräts.
 - **Ein ausgelöster Alarm:** die Datenbank der Zentrale speichert keinen Alarmzustand, jede Alarmvariable beginnt
   deshalb als „nie ausgelöst“.
-- **Die Zahl der Servicemeldungen und der DutyCycle** sind als [Systemwerte](#system-values) vorhanden, damit
-  übernommene Programme, die sie prüfen, gültig bleiben - diese Version füllt sie aber noch nicht; sie stehen auf 0.
+- **Die Zahl der Servicemeldungen und der DutyCycle** sind als [Systemwerte](#system-values) vorhanden und werden
+  einmal in der Minute vom System gespeist: übernommene Programme, die sie prüfen, arbeiten weiter.
 - **Was ein Programm nur tat, weil es beschädigt war.** Auf der Zentrale konnte sich ein Programm seltsam verhalten,
   nachdem es in zwei Browser-Tabs bearbeitet oder kopiert worden war, und man hat gelernt, „das Programm neu
   anzulegen“. Der Import liest das Programm so, wie es geschrieben steht; hat es sich auf einen solchen Schaden
@@ -260,18 +263,19 @@ enthalten, verhalten sich hier wie dort – mit den Eigenheiten, an die sich bes
 wenigen, unten genannten Korrekturen.
 
 ### <a id="program-list"></a>Die Programmliste und ein Programm
-Der Reiter **Programme** listet alle Programme: Zustand (*aktiv*, *inaktiv*, *fehlerhaft*, *pausiert*), Name, wodurch
-das Programm ausgelöst wird, und die letzte Ausführung mit dem Block, der lief (*Dann*, *Sonst, wenn …*, *Sonst*). Die
-Suche findet Programme nach Name, Beschreibung und Auslöser. Systeminterne Programme sind ausgeblendet und lassen sich
-einblenden.
+Der Reiter **Programme** listet alle Programme: Zustand (*aktiv*, *inaktiv*, *fehlerhaft*, *pausiert*), Name und
+Beschreibung, die [Hinweise](#program-marks), wodurch das Programm [ausgelöst](#triggers) wird, die letzte Ausführung
+mit dem Block, der lief (*Dann*, *Sonst, wenn …*, *Sonst*), und die [nächste Zeit](#time-next), zu der ein Zeitmodul
+es auslöst. Die Liste lässt sich [sortieren, durchsuchen und filtern](#lists). Systeminterne Programme sind
+ausgeblendet und lassen sich einblenden (*die systeminternen Programme anzeigen*, neben *Neues Programm*).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/01-programs-dark.png"><img alt="Die Programmliste" src="../screenshots/de/01-programs.png"></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/02-program-dark.png"><img alt="Ein Programm" src="../screenshots/de/02-program.png"></picture>
 
-- Der Schalter **aktiv** schaltet ein Programm ein oder aus. Ein Programm mit einem Script oder mit einem Fehler
+- Der Schalter **aktiv** am Ende einer Zeile schaltet ein Programm ein oder aus. Ein Programm mit einem Script oder mit einem Fehler
   (eine Variable oder ein Programm, auf das es sich bezieht, gibt es nicht mehr) lässt sich nicht einschalten.
-- Ein Klick auf den Namen öffnet das Programm in der Darstellung der CCU: *Bedingung: Wenn…*, *Sonst, wenn…*,
+- Ein Klick auf den Namen - oder ein Doppelklick irgendwo in der Zeile - öffnet das Programm in der Darstellung der CCU: *Bedingung: Wenn…*, *Sonst, wenn…*,
   *Sonst…*, darunter jeweils die Bedingungszeilen mit ihrem Auslöser und *Aktivität: Dann…* mit den Aktivitäten
   (*sofort* oder *verzögert um*). Zeilen, die das Programm auslösen, sind mit ⚡ markiert. Ein Gerät, das es auf
   diesem System nicht gibt, steht mit seiner Adresse da.
@@ -284,6 +288,34 @@ einblenden.
 Alle Zeilen der Liste sind gleich hoch. Ein Text, der nicht in seine Spalte passt – Name, Beschreibung, Auslöser –,
 wird mit „…“ gekürzt; der ganze Text erscheint, wenn der Mauszeiger darauf steht. Auf einem Telefon ist jedes Programm
 eine Karte mit denselben Zeilen.
+
+### <a id="lists"></a>Die Listen sortieren, durchsuchen und filtern
+Die Listen der Programme und der Systemvariablen sind Tabellen von der Art des Homematic Managers: in der Zeile oben
+die Schaltflächen der Liste, ihre Suche und die Zahl ihrer Zeilen, darunter die Spaltentitel, eine Zeile mit Filtern,
+dann die Zeilen. Titel und Filter bleiben stehen, während die Zeilen rollen. Alle Zeilen sind gleich hoch; ein Text,
+der nicht in seine Spalte passt, wird gekürzt und steht ganz im Text am Mauszeiger.
+
+- **Sortieren:** Ein Klick auf einen Spaltentitel sortiert nach dieser Spalte (▲), der nächste Klick andersherum (▼),
+  der dritte zeigt die Liste wieder, wie sie kommt. Text wird deutsch sortiert - Umlaute bei ihren Grundbuchstaben,
+  Zahlen in einem Namen nach ihrem Wert (*Kanal 2* vor *Kanal 10*) -, Zeitpunkte nach der Zeit, Werte nach der Zahl,
+  wo sie Zahlen sind, der Zustand mit dem zuerst, was Aufmerksamkeit braucht (*fehlerhaft*, *pausiert*, *aktiv*,
+  *inaktiv*). Zeilen, die in der sortierten Spalte gleich sind, behalten ihre Reihenfolge. Eine Zelle ohne Wert (keine
+  Beschreibung, keine letzte Ausführung, ein Wert, der nicht bekannt ist) steht in beiden Richtungen am Ende.
+- **Suchen:** Das Feld in der Zeile oben findet die Zeilen, in denen jedes seiner Wörter irgendwo vorkommt - im Namen,
+  in der Beschreibung, in den Hinweisen, den Auslösern, einem Wert. *regen markise* findet das Programm „Markise“, das
+  die Variable „Regen“ auslöst.
+- **Nach Spalten filtern:** Jedes Feld der Filterzeile schränkt die Liste über seine Spalte ein („enthält“). Der
+  **Zustand** der Programme und der **Typ** der Variablen sind Auswahllisten. Suche und Filter wirken zusammen; die
+  Zahl rechts sagt dann, wie viele der Zeilen zu sehen sind (*3 von 12 Programmen*). Bleibt nichts übrig, sagt die
+  Liste das, und **Filter löschen** leert die Suche und alle Felder.
+- **Spaltenbreiten:** Der rechte Rand einer Spalte lässt sich in der Titelzeile ziehen; ein Doppelklick darauf passt
+  die Spalte an ihren Inhalt an. Die Spalten bleiben an ihrem Platz, wenn die Liste sortiert oder gefiltert wird.
+- **In einem schmalen Fenster** (einem Telefon) behält die Liste ihre Spalten und rollt in ihrem Rahmen seitwärts; die
+  Titel folgen.
+- **Die Adresse merkt es sich:** Sortierung, Suche und Filter stehen in der Adresse der Seite
+  (`#/variables?sort=-value&q=regen&f.type=number`). Ein Neuladen zeigt dieselben Zeilen in derselben Reihenfolge, ein
+  Lesezeichen oder Link öffnet die Liste so, und „Zurück“ im Browser kehrt aus einem Programm zu ihr zurück. Jede der
+  beiden Listen merkt sich ihre eigene, solange die Seite offen ist.
 
 ### <a id="program-marks"></a>Hinweise in der Liste
 Die Spalte **Hinweise** sagt, was an einem Programm zu beachten ist:
@@ -365,7 +397,8 @@ Oben wählen Sie ein Programm, zeigen nur Einträge, bei denen etwas lief, oder 
 Aktivität. Derselbe Verlauf, nur für ein Programm, steht am Ende der Ansicht des Programms.
 
 Das Addon merkt sich die letzten 5000 Einträge aller Programme zusammen; sie überstehen einen Neustart des Addons und
-des Systems und liegen neben dem Zustand des Addons, nicht bei den Programmdateien. Solange es läuft, behält das Addon
+des Systems und liegen neben dem Zustand des Addons, nicht bei den Programmdateien ([wann sie geschrieben
+werden](#storage)). Solange es läuft, behält das Addon
 außerdem von jedem Programm dessen letzte 20 Einträge, gleich wie oft die anderen Programme seitdem gelaufen sind – ein
 Programm, das einmal am Tag läuft, zeigt seine letzten Läufe weiterhin.
 
@@ -1048,6 +1081,31 @@ Nord und Ost positiv (Berlin: 52,52 und 13,405). Der Reiter **Einstellungen** h�
 Standort der Zentrale, wenn noch keiner eingetragen ist. **Ohne Standort löst ein Astro-Zeitmodul nie aus** – das
 Programm trägt dann die Marke *kein Standort*.
 
+#### <a id="time-location-map"></a>Der Standort des Browsers und die Karte
+Die beiden Zahlen müssen nicht von Hand eingetragen werden:
+
+- **Standort des Browsers übernehmen** fragt den Browser nach seinem Standort und trägt ihn in die Felder ein. Der
+  Browser fragt vorher um Erlaubnis. Er gibt seinen Standort nur an eine Seite, die über **HTTPS** geöffnet ist; ist
+  die Seite über HTTP geöffnet, sagt sie das und bietet, wo es geht, den Link zur selben Seite über HTTPS an.
+  Innerhalb der Seite des Systems lässt sich der Standort nicht abfragen (das System erlaubt es den Seiten, die es
+  einbettet, nicht): die Seite bietet dann an, Logic in einem eigenen Tab zu öffnen. Wird die Erlaubnis verweigert,
+  antwortet der Browser nicht rechtzeitig oder kann er seinen Standort nicht ermitteln, sagt die Seite, was davon es
+  war.
+- **Auf einer Karte setzen** klappt eine Karte auf: ein Klick setzt den Punkt, die Markierung lässt sich ziehen, und
+  Felder und Markierung folgen einander. Ohne Standort zeigt die Karte Deutschland, Österreich und die Schweiz, mit
+  einem den Ort.
+
+In beiden Fällen wird der Standort erst mit **Speichern** übernommen. Die Felder zeigen fünf Nachkommastellen, etwa
+einen Meter.
+
+**Die Karte lädt Kartenkacheln von `tile.openstreetmap.org`**, dem Kachelserver von
+[OpenStreetMap](https://www.openstreetmap.org/copyright): der Browser ruft sie dort ab, sobald die Karte aufgeklappt
+wird, und nicht vorher. Der Server sieht dabei die Adresse, von der der Browser kommt, den Kartenausschnitt und die
+Adresse, unter der die Seite geöffnet ist (ohne Pfad). Das Addon selbst ruft nichts ab, und wer die Karte nicht
+aufklappt, kontaktiert niemanden. Ohne Verbindung ins Internet bleibt die Karte grau; die Felder und der Standort des
+Browsers funktionieren ohne sie. Die Karte selbst ([Leaflet](https://leafletjs.com), BSD-2-Clause) ist Teil der Seite
+und wird von nirgends nachgeladen.
+
 ### <a id="time-clock"></a>Die Uhr des Systems
 - **Nach dem Start** wartet das Addon, bis die Uhr des Systems gestellt ist (ein System ohne Uhrenbatterie startet mit
   einer alten Zeit, bis das Netzwerk da ist): bis dahin feuert kein Zeitmodul und keines ist wahr, das Programm trägt
@@ -1120,7 +1178,8 @@ wird sie verworfen und nicht nachgeholt (siehe [Was anders ist als auf der CCU](
 
 ## <a id="settings"></a>Einstellungen
 Der Reiter **Einstellungen** hält den [Standort](#time-location), die Pause zwischen Schreibbefehlen, den
-Schleifenschutz und die [Geheimnisse](#secrets) der Webhooks und zeigt die Zeit, nach der das Addon geht. Die Einstellungen stehen in der Datei `settings.yaml`
+Schleifenschutz, wie oft das Addon [auf den Speicher schreibt](#storage), und die [Geheimnisse](#secrets) der Webhooks
+und zeigt die Zeit, nach der das Addon geht. Die Einstellungen stehen in der Datei `settings.yaml`
 neben den Programmen und Variablen und sind Teil des Verlaufs; was dort nicht steht, hat seine Vorgabe.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/18-settings-dark.png"><img alt="Die Einstellungen" src="../screenshots/de/18-settings.png"></picture>
@@ -1139,6 +1198,43 @@ Ausführungen sagen es, und nach der Pause läuft es wieder. Die drei Zahlen las
 Ausführungen, 1 bis 600 Sekunden, eine Pause von 1 bis 86400 Sekunden; `loop_guard` mit `runs`, `window_seconds`,
 `pause_seconds` in der Datei). Ein Programm, das immer wieder pausiert wird, hat einen Fehler in seiner Logik – die
 Pause bewahrt nur das System davor, überflutet zu werden.
+
+### <a id="storage"></a>Schreiben auf den Speicher
+Die meisten Systeme halten ihre Daten auf einer Speicherkarte, und eine Karte nutzt sich mit jedem Schreibvorgang ab –
+so klein er auch ist: Das Dateisystem legt zu jedem seine eigene Buchführung dazu. Das Addon schreibt deshalb selten,
+und schnell nur, was nicht verloren gehen darf:
+
+| Was | Auf dem Speicher | Ein Stromausfall kostet |
+| --- | --- | --- |
+| Eine [Verzögerung](#schedule-delays), die gesetzt, abgebrochen oder ausgeführt wurde | innerhalb von 5 Sekunden | die letzten Sekunden |
+| Was Sie auf der Seite eingeben; ein [Alarm](#alarms), der ausgelöst oder bestätigt wird; eine Bearbeitung, ein Import | innerhalb von 5 Sekunden – innerhalb einer halben Minute, wenn eines auf das andere folgt | die letzten Sekunden |
+| Ein Wert, den ein Programm oder andere Software geändert hat; ein Programm, das lief, mit seinem Eintrag im [Verlauf](#trace); was eine Zeile mit *bei Änderung auslösen* zuletzt sah; eine Änderung einer [protokollierten](#variable-page) Variable; der Tageswechsel eines [Gerätehelfers](#helpers) | innerhalb von 20 Sekunden; kommen solche Änderungen laufend, im **Takt der Änderungen**: alle 15 Minuten, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag, nie länger als der Abstand; `changes_minutes` in der Datei) | höchstens dieser Takt: 15 Minuten |
+| Was von selbst wiederkommt: das Zählen der Gerätehelfer, [berechnete Werte](#computed), der Zeitpunkt eines Schreibens, das keinen Wert geändert hat | im **Abstand**: alle 6 Stunden, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag; `save_minutes` in der Datei) | nichts, das verloren bleibt – siehe unten |
+
+- **Ein Beenden verliert nichts.** Wird das Addon oder das System beendet, neu gestartet oder aktualisiert, wird vorher
+  alles geschrieben.
+- **Ein Gerätehelfer nach einem Stromausfall:** Seine Mengen und der Zählerstand des Geräts, bis zu dem sie gezählt
+  wurden, werden zusammen gespeichert, so wie sie in einem Augenblick standen. Das Gerät zählt inzwischen weiter, und
+  seine erste Meldung nach dem Start wird vom gespeicherten Zählerstand an gezählt – die Gesamtmenge und *heute*
+  stimmen wieder. Der Tageswechsel wird geschrieben, wenn er geschieht, *gestern* bleibt also richtig. Es fehlt nur,
+  was ein Gerät gezählt hat, bevor es in genau dieser Zeit selbst neu startete oder sein Zähler von vorn begann.
+- **Ein berechneter Wert** wird neu berechnet, sobald seine Eingänge melden.
+- **Ein Wert, den ein Programm** in den letzten Minuten vor einem Stromausfall **geändert hat**, kann danach der ältere
+  sein – höchstens so viele Minuten, wie *Geänderte Werte spätestens nach* sagt, und nur, wenn Programme laufend
+  Werte ändern: Eine Änderung nach einer ruhigen Zeit wird innerhalb von 20 Sekunden geschrieben, was auch
+  eingestellt ist. Programme mit [beim Systemstart prüfen](#start) werden dann wie auf der Zentrale erneut
+  ausgewertet. Ein kürzerer Takt bedeutet mehr Schreibvorgänge für ein System, dessen Werte nie ruhen (bei einer
+  Minute etwa so viele wie vor dieser Einstellung), ein längerer weniger.
+- Wann immer etwas geschrieben wird, geht alles mit, was sich in diesem Augenblick unterscheidet: auch die Zähler, so
+  wie sie stehen.
+- Geschrieben wird nur, was sich geändert hat. Die Änderungen werden an eine kleine Datei angehängt
+  (`state/state.delta` im Datenordner des Addons), neben dem ganzen Zustand (`state/state.json`, der vorige als
+  `state.json.1`); der ganze Zustand wird beim Beenden geschrieben und wenn die Änderungen groß geworden sind. Eine
+  Zeile, die ein Stromausfall mittendrin beendet hat, wird erkannt und ausgelassen; alles davor zählt. Eine Sicherung
+  des Systems nimmt diese Dateien, wie sie sind.
+- Mit einem Abstand von wenigen Minuten schreibt das Addon etwa so oft, wie es das ohne diese Einstellung täte: Auf
+  einer Speicherkarte lassen Sie ihn bei Stunden. Die Zeile unter der Einstellung sagt, wie oft das Addon seit seinem
+  Start geschrieben hat.
 
 ### <a id="secrets"></a>Geheimnisse
 Ein Token oder ein Passwort, das ein [Webhook](#webhook) oder ein [Befehl](#command) braucht, wird nicht ins Programm
@@ -1181,8 +1277,9 @@ kann. Die Variablen gehören diesem Addon; ihre Werte bleiben über einen Neusta
 ### <a id="variable-page"></a>Variablen auf der Seite
 Der Reiter **Systemvariablen** listet alle Variablen: Name, Beschreibung, Typ, Hinweise (*Systemwert*,
 *systemintern*, *protokolliert*), die Zahl der Programme, die sie verwenden, den Wert und den Zeitpunkt des letzten
-Schreibens. Alle Zeilen sind gleich hoch; ein Text, der nicht in seine Spalte passt, wird gekürzt und steht ganz im
-Text am Mauszeiger.
+Schreibens. Die Liste lässt sich [sortieren, durchsuchen und filtern](#lists) - nach dem Typ etwa oder nach dem Wert.
+Systeminterne Variablen sind ausgeblendet und lassen sich einblenden (*die systeminternen Variablen anzeigen*, neben
+den Schaltflächen).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/06-variables-dark.png"><img alt="Die Systemvariablen" src="../screenshots/de/06-variables.png"></picture>
 
@@ -1222,7 +1319,8 @@ stillschweigend die Bedeutung bestehender Programmzeilen.)
 Eine als **protokolliert** markierte Variable merkt sich ihre letzten 500 Änderungen. Sie stehen in einer eigenen Datei
 im Datenordner des Addons (`state/log.jsonl`, eine Zeile je Änderung mit ihrem Zeitpunkt), und nur neue Änderungen
 werden auf den Speicher geschrieben – eine Variable, die sich oft ändert, kostet nicht mehr Schreibzugriffe, wenn ihre
-500 voll sind.
+500 voll sind. Eine Änderung ist innerhalb von 20 Sekunden [auf dem Speicher](#storage), oder im Takt der
+Änderungen (15 Minuten, wenn nichts anderes eingestellt ist), wenn laufend Änderungen kommen.
 
 ### <a id="variable-limits"></a>Grenzen einer Zahl
 Kleinster und größter Wert gelten dort, wo ein Mensch oder eine andere Software schreibt: bei der Eingabe auf der Seite
@@ -1361,10 +1459,18 @@ schreiben lassen sie sich nicht, weder von Programmen noch von der Seite noch vo
 | `sun-elevation` | wie hoch die Sonne steht, in Grad über dem Horizont; negativ, wenn sie darunter steht |
 
 `alarm-messages` führt das Addon selbst. Die beiden Werte der Sonne werden alle fünf Minuten für den
-[Standort](#time-location) berechnet, auf ein Zehntel Grad; ohne Standort stehen sie auf 0. Sie sind für die Beschattung
-gedacht: *wenn `sun-azimuth` von 135 bis kleiner 225 und `sun-elevation` größer 25 ist, die Jalousie herunterfahren*.
-`service-messages` und `duty-cycle` werden in dieser Version noch nicht gespeist und stehen auf 0; übernommene Programme,
-die sie verwenden, bleiben lesbar und gültig.
+[Standort](#time-location) berechnet, auf ein Zehntel Grad. Sie sind für die Beschattung gedacht: *wenn `sun-azimuth`
+von 135 bis kleiner 225 und `sun-elevation` größer 25 ist, die Jalousie herunterfahren*.
+
+`service-messages` und `duty-cycle` kommen vom System: einmal in der Minute fragt das Addon die Schnittstellenprozesse
+des Systems (BidCos-RF, HmIP-RF, Wired) nach ihren Servicemeldungen und zählt sie, und nach dem Duty Cycle der
+Funkmodule, von denen es den höchsten nimmt. Die Abfrage kostet keine Funkzeit. Eine Änderung erreicht ein Programm
+innerhalb einer Minute.
+
+**Ein Wert, der nicht bekannt ist, wird als Strich angezeigt**, mit dem Grund im Tooltip: die beiden Werte der Sonne,
+solange kein Standort eingetragen ist (die Liste bietet dann den Weg zu den Einstellungen an), `service-messages` und
+`duty-cycle`, bis das System nach dem Start des Addons einmal geantwortet hat. Ein Programm, das einen solchen Wert
+liest, liest 0.
 
 ### <a id="start-value"></a>Wert beim Systemstart
 Eine Variable kann nach jedem Start des Systems einen festen Wert bekommen; ohne diese Angabe behält sie ihren Wert.

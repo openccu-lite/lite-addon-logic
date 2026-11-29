@@ -129,6 +129,9 @@ type VariableView struct {
 	Users []string `json:"users"`
 	// System marks a system value: read-only, no file.
 	System bool `json:"system,omitempty"`
+	// Unknown marks a system value that is not known (yet): the system did not answer, or no
+	// location is set. Its value is left out; programs read it as 0.
+	Unknown bool `json:"unknown,omitempty"`
 }
 
 // TriggerView is one triggering line of a program, for the list.
@@ -166,11 +169,13 @@ type Overview struct {
 	// system's time zone.
 	Settings model.Settings `json:"settings"`
 	Now      time.Time      `json:"now"`
+	// Written is what the addon wrote to storage since its start: the Settings tab says it.
+	Written service.Written `json:"written"`
 }
 
 func (a *pageAPI) overview(w http.ResponseWriter, r *http.Request) {
 	eng := a.svc.Engine()
-	out := Overview{Programs: []ProgramView{}, Variables: []VariableView{}, Alarms: eng.AlarmMessages(), Names: map[string]string{}, Notices: a.svc.Notices(), Settings: a.svc.Settings(), Now: eng.Now()}
+	out := Overview{Programs: []ProgramView{}, Variables: []VariableView{}, Alarms: eng.AlarmMessages(), Names: map[string]string{}, Notices: a.svc.Notices(), Settings: a.svc.Settings(), Now: eng.Now(), Written: a.svc.Written()}
 	if out.Alarms == nil {
 		out.Alarms = []engine.VariableInfo{}
 	}
@@ -244,8 +249,12 @@ func (a *pageAPI) overview(w http.ResponseWriter, r *http.Request) {
 		if users == nil {
 			users = []string{}
 		}
-		out.Variables = append(out.Variables, VariableView{System: true, Users: users,
-			VariableInfo: engine.VariableInfo{Def: &model.Variable{Key: sv.Key, Type: model.VarNumber, Visible: true}, Value: sv.Value}})
+		view := VariableView{System: true, Users: users, Unknown: !sv.Known,
+			VariableInfo: engine.VariableInfo{Def: &model.Variable{Key: sv.Key, Type: model.VarNumber, Visible: true}}}
+		if sv.Known {
+			view.Value = sv.Value
+		}
+		out.Variables = append(out.Variables, view)
 	}
 	if len(used) > 0 && a.sys != nil {
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)

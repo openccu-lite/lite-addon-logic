@@ -281,7 +281,7 @@ func TestSunValues(t *testing.T) {
 	r.e.UpdateSun() // no position
 	r.e.SetPosition(schedule.Position{Lat: 52.5, Lon: 13.4, Known: true})
 	r.e.UpdateSun() // the clock is not set
-	if v := r.e.SystemValues(); v[3].Value != 0 || v[4].Value != 0 {
+	if v := r.e.SystemValues(); v[3].Value != 0 || v[4].Value != 0 || v[3].Known || v[4].Known {
 		t.Fatalf("values before the clock is set: %v", v)
 	}
 	ready = true
@@ -296,7 +296,20 @@ func TestSunValues(t *testing.T) {
 	r.clock.Advance(9 * time.Hour) // 22:07 CEST: the sun is down
 	r.e.UpdateSun()
 	r.expect("shade", "0")
-	if v := r.e.SystemValues(); v[4].Value > 0 || v[3].Value < 300 {
+	if v := r.e.SystemValues(); v[4].Value > 0 || v[3].Value < 300 || !v[3].Known || !v[4].Known {
 		t.Errorf("in the evening: %v", v)
 	}
+	// the location is removed at noon: the two values are not known any more and read as 0 -
+	// an event for the program, which stops shading
+	r.clock.Advance(15 * time.Hour)
+	r.e.UpdateSun()
+	r.expect("shade", "1")
+	r.e.SetPosition(schedule.Position{})
+	r.e.UpdateSun()
+	r.expect("shade", "0")
+	if v := r.e.SystemValues(); v[3].Known || v[4].Known || v[3].Value != 0 || v[4].Value != 0 {
+		t.Errorf("without a position: %v", v)
+	}
+	r.e.UpdateSun() // nothing more to forget
+	r.expect("shade", "")
 }

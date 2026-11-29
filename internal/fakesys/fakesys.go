@@ -35,6 +35,50 @@ type Server struct {
 	wakes []string
 	// gitHost is the git host of /dev/git/, made when first asked for.
 	gitHost *GitRemote
+	// status is what the interface processes answer for getServiceMessages and
+	// listBidcosInterfaces (nil: they do not know the methods).
+	status *Status
+}
+
+// Status is what the interface processes say about themselves: how many service messages
+// there are, and the radio module's duty cycle in percent.
+type Status struct {
+	Messages  int     `json:"messages"`
+	DutyCycle float64 `json:"duty_cycle"`
+}
+
+// SetStatus sets what getServiceMessages and listBidcosInterfaces answer (nil: an unknown method).
+func (s *Server) SetStatus(st *Status) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.status = st
+}
+
+// statusAnswer answers the two calls the addon reads the status with; ok is false for any other.
+// The first interface process is the one that has the radio module and the messages; the others
+// do not know the methods.
+func (s *Server) statusAnswer(iface, method string) (result any, fault map[string]any, ok bool) {
+	if method != "getServiceMessages" && method != "listBidcosInterfaces" {
+		return nil, nil, false
+	}
+	s.mu.Lock()
+	st := s.status
+	s.mu.Unlock()
+	if st == nil || len(s.Lite.Interfaces) == 0 || s.Lite.Interfaces[0] != iface {
+		return nil, map[string]any{"code": -32601, "message": method + ": unknown method"}, true
+	}
+	if method == "listBidcosInterfaces" {
+		return []map[string]any{{"ADDRESS": "FAKE0000001", "CONNECTED": true, "DEFAULT": true, "DUTY_CYCLE": st.DutyCycle, "TYPE": "CCU2"}}, nil, true
+	}
+	// (as rfd: nothing is an empty string, not an empty list)
+	if st.Messages == 0 {
+		return "", nil, true
+	}
+	list := make([][]any, st.Messages)
+	for i := range list {
+		list[i] = []any{fmt.Sprintf("FAKE%07d:0", i), "UNREACH", true}
+	}
+	return list, nil, true
 }
 
 // GitToken is the password the git host of /dev/git/ asks for.
@@ -183,9 +227,30 @@ func (s *Server) Handler() http.Handler {
 			_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": nil})
 			return
 		}
+		if result, fault, ok := s.statusAnswer(r.PathValue("interface"), req.Method); ok {
+			answer := map[string]any{"jsonrpc": "2.0", "id": req.ID}
+			if fault != nil {
+				answer["error"] = fault
+			} else {
+				answer["result"] = result
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(answer)
+			return
+		}
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		s.Lite.Config.Handler.ServeHTTP(w, r)
 	})
+	// the specs say what the interface processes answer about themselves
+	mux.HandleFunc("PUT /dev/status", func(w http.ResponseWriter, r *http.Request) {
+		var st Status
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&st); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		s.SetStatus(&st)
+	})
+	mux.HandleFunc("DELETE /dev/status", func(w http.ResponseWriter, r *http.Request) { s.SetStatus(nil) })
 	// the specs read what the addon wrote, and let a device report a value
 	mux.HandleFunc("GET /dev/writes", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

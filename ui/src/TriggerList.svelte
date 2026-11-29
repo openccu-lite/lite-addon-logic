@@ -28,7 +28,7 @@
         <div class="lgc-trg" data-testid="trigger-{g.id}">
             <div class="lgc-trg-head">
                 <span class="lgc-pill" data-testid="trigger-kind">{kindText(g.kind)}</span>
-                <span class="lgc-trg-title lgc-cut" title={g.title + (g.detail ? ' · ' + g.detail : '')} data-testid="trigger-title"><strong>{g.title}</strong>{#if g.detail} <span class="lgc-muted lgc-small lgc-mono">{g.detail}</span>{/if}</span>
+                <span class="lgc-trg-title lgc-cut" title={g.title + (g.detail ? ' · ' + g.detail : '')} data-testid="trigger-title"><strong>{g.title}</strong>{#if g.detail}{' '}<span class="lgc-muted lgc-small lgc-mono">{g.detail}</span>{/if}</span>
                 <span class="lgc-trg-last lgc-cut lgc-small" class:lgc-muted={!last} title={(g.kind === 'time' ? '' : t('last') + ': ' + (last || '–')) + (g.every ? ' · ' + g.every : '')} data-testid="trigger-last">
                     {#if g.kind !== 'time'}{t('last')}: {last || '–'}{/if}{#if g.every} · {g.every}{/if}
                 </span>

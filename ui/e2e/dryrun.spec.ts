@@ -36,7 +36,7 @@ test('a dry run and a simulated trigger show what would happen and change nothin
     ).toBe(201);
 
     await page.goto('./');
-    await page.getByTestId('program-search').fill(name);
+    await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-name')).toHaveText(name);
     await expect(page.getByTestId('help-dry-run').first()).toHaveAttribute('href', /docs\/en\/#dry-run$/);
@@ -109,7 +109,7 @@ test.describe('in German', () => {
         const key = `kurz-${info.project.name}`;
         expect((await request.post('api/v1/programs', {headers: H, data: {program: {name: `Kurz ${info.project.name}`, active: false, visible: true, operable: true, rules: [{when: {op: 'all', groups: []}, then: []}]}}})).status()).toBe(201);
         await page.goto('./');
-        await page.getByTestId('program-search').fill(`Kurz ${info.project.name}`);
+        await page.getByTestId('program-list-search').fill(`Kurz ${info.project.name}`);
         await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
         await page.getByTestId('dry-run').click();
         const dialog = page.getByTestId('dry-run-dialog');

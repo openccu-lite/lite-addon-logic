@@ -172,7 +172,7 @@ test('a command: made in its form, run with its values as single arguments, its 
     stored.rules[0].then = [{kind: 'command', command: {shell: true, line: 'date | tr a b', args: [{variable: `wert-${p}`}]}}];
     expect((await request.put(`api/v1/programs/${key}`, {headers: H, data: {program: stored}})).ok()).toBeTruthy();
     await page.reload();
-    await page.getByTestId('program-search').fill(name);
+    await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId('program-open').click();
     await page.getByTestId('program-detail').getByTestId('program-edit').click();
     await editor.getByTestId('ed-action').nth(0).getByTestId('action-command').click();

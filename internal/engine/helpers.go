@@ -135,7 +135,7 @@ func (e *Engine) count(ev event) {
 		}
 		lead := e.vars[g.Lead()]
 		before := lead.helper
-		e.dirty = true
+		e.touch(Later) // a counter's reading: the device has it again (state.go)
 		if g.Off {
 			// switched off: nothing is added, and the reading is where counting goes on from
 			lead.helper.Old, lead.helper.Seen, lead.helper.Latch = dev, true, false
@@ -170,7 +170,7 @@ func (e *Engine) count(ev event) {
 			continue
 		}
 		e.vars[g.Lead()].helper = next
-		e.dirty = true
+		e.touch(Later)
 		e.noteStep(g, step, c.dev)
 		if diff := roundHelper(step.Delta - c.step.Delta); diff != 0 {
 			e.apply(g, model.HelperStep{Delta: diff})
@@ -199,7 +199,7 @@ func (e *Engine) seedHelpers(source string, value any) {
 	for _, g := range e.counters[source] {
 		if lead := e.vars[g.Lead()]; !lead.helper.Seen {
 			lead.helper.Old, lead.helper.Seen = dev, true
-			e.dirty = true
+			e.touch(Later)
 		}
 	}
 }
@@ -244,13 +244,15 @@ func (e *Engine) rollHelpers(now time.Time) {
 			// a helper that never rolled starts at the boundary behind it; a boundary in
 			// the future was noted on a wrong clock
 			lead.helper.Rolled = b
-			e.dirty = true
+			e.touch(Later)
 		case b.After(rolled):
 			if days := int(math.Round(b.Sub(rolled).Hours() / 24)); days > 1 {
 				e.logf("helper %s on %s: %d day boundaries passed since %s: yesterday's amount holds all of them", g.Kind.Kind, g.Channel, days, rolled.Format(time.RFC3339))
 			}
 			lead.helper.Rolled = b
-			e.dirty = true
+			// the day's turn goes to storage soon: a state from before it would count what came
+			// after into the wrong day
+			e.touch(Soon)
 			e.helperWrite(g.Vars[model.RoleYesterday], e.number(today))
 			e.helperWrite(today, 0)
 		}
@@ -318,6 +320,6 @@ func (e *Engine) SetHelperState(key string, st model.HelperState) bool {
 	}
 	v.helper = st
 	delete(e.last, key)
-	e.dirty = true
+	e.touch(Now)
 	return true
 }

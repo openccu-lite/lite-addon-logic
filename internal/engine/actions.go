@@ -63,7 +63,7 @@ func (e *Engine) CancelPending(id int) bool {
 			p.timer.Stop()
 			e.ended(&p.Pending, "user")
 			e.pending = append(e.pending[:i], e.pending[i+1:]...)
-			e.dirty = true
+			e.touch(Later)
 			e.notify(Notification{Kind: "pending"})
 			return true
 		}
@@ -168,7 +168,7 @@ func (e *Engine) cancelTargets(targets map[string]bool, by string) int {
 	}
 	e.pending = kept
 	if n > 0 {
-		e.dirty = true
+		e.touch(Later)
 		e.notify(Notification{Kind: "pending"})
 	}
 	return n
@@ -188,7 +188,7 @@ func (e *Engine) schedule(p Pending) {
 		e.drain()
 	})
 	e.pending = append(e.pending, entry)
-	e.dirty = true
+	e.touch(Later)
 	e.notify(Notification{Kind: "pending"})
 }
 
@@ -200,7 +200,7 @@ func (e *Engine) fire(id int) {
 			continue
 		}
 		e.pending = append(e.pending[:i], e.pending[i+1:]...)
-		e.dirty = true
+		e.touch(Later)
 		e.notify(Notification{Kind: "pending"})
 		now := e.o.Clock.Now()
 		if s := e.findStep(&p.Pending); s != nil {

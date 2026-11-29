@@ -17,6 +17,15 @@ type Settings struct {
 	PacingMS int `json:"pacing_ms,omitempty" yaml:"pacing_ms,omitempty"`
 	// LoopGuard pauses a program that runs too often; nil: the defaults.
 	LoopGuard *LoopGuard `json:"loop_guard,omitempty" yaml:"loop_guard,omitempty"`
+	// SaveMinutes is the interval of the regular write of the state to storage, in minutes
+	// (0: the default, DefaultSaveMinutes): what waits for it is what comes back by itself
+	// after a power cut - everything else is written when it happens.
+	SaveMinutes int `json:"save_minutes,omitempty" yaml:"save_minutes,omitempty"`
+	// ChangesMinutes is the longest a value a program changed waits for storage when such
+	// changes keep coming, in minutes (0: the default, DefaultChangesMinutes) - what a power
+	// cut can cost of them. A change after a quiet time is written within seconds whatever
+	// this says.
+	ChangesMinutes int `json:"changes_minutes,omitempty" yaml:"changes_minutes,omitempty"`
 }
 
 // LoopGuard is the loop guard's setting: a program that runs more often than Runs times within
@@ -34,6 +43,11 @@ const (
 	DefaultLoopRuns   = 20
 	DefaultLoopWindow = 10
 	DefaultLoopPause  = 60
+	// six hours: storage is a card on most systems, and every write wears it
+	DefaultSaveMinutes = 360
+	MaxSaveMinutes     = 1440
+	// a quarter of an hour: four writes an hour at most for a system whose values never rest
+	DefaultChangesMinutes = 15
 )
 
 // Location is a position in degrees: north and east are positive.
@@ -58,6 +72,12 @@ func (s *Settings) Check() error {
 	if s.PacingMS != 0 && (s.PacingMS < 100 || s.PacingMS > MaxPacingMS) {
 		return fmt.Errorf("pacing_ms: the pause between write commands is between 100 and %d milliseconds", MaxPacingMS)
 	}
+	if s.SaveMinutes != 0 && (s.SaveMinutes < 1 || s.SaveMinutes > MaxSaveMinutes) {
+		return fmt.Errorf("save_minutes: the interval of the regular write is between 1 and %d minutes", MaxSaveMinutes)
+	}
+	if s.ChangesMinutes != 0 && (s.ChangesMinutes < 1 || s.ChangesMinutes > MaxSaveMinutes) {
+		return fmt.Errorf("changes_minutes: the longest a changed value waits for storage is between 1 and %d minutes", MaxSaveMinutes)
+	}
 	if g := s.LoopGuard; g != nil {
 		if g.Runs != 0 && (g.Runs < 2 || g.Runs > 1000) {
 			return fmt.Errorf("loop_guard: runs is between 2 and 1000")
@@ -79,6 +99,25 @@ func (s *Settings) Pacing() int {
 		return DefaultPacingMS
 	}
 	return s.PacingMS
+}
+
+// SaveEvery answers the interval of the regular write of the state in minutes: the setting, or
+// the default.
+func (s *Settings) SaveEvery() int {
+	if s.SaveMinutes == 0 {
+		return DefaultSaveMinutes
+	}
+	return s.SaveMinutes
+}
+
+// ChangesEvery answers the longest a changed value waits for storage in minutes: the setting or
+// the default - and never longer than the interval of the regular write.
+func (s *Settings) ChangesEvery() int {
+	m := s.ChangesMinutes
+	if m == 0 {
+		m = DefaultChangesMinutes
+	}
+	return min(m, s.SaveEvery())
 }
 
 // Guard answers the loop guard with the defaults filled in.
@@ -122,6 +161,14 @@ func EncodeSettings(s *Settings) []byte {
 				fmt.Fprintf(&b, "  %s: %d\n", f.key, f.v)
 			}
 		}
+	}
+	if s.SaveMinutes != 0 {
+		b.WriteString("# save_minutes: how often what changed of the state is written to storage (what must not be lost is written at once)\n")
+		fmt.Fprintf(&b, "save_minutes: %d\n", s.SaveMinutes)
+	}
+	if s.ChangesMinutes != 0 {
+		b.WriteString("# changes_minutes: the longest a value a program changed waits for storage when such changes keep coming\n")
+		fmt.Fprintf(&b, "changes_minutes: %d\n", s.ChangesMinutes)
 	}
 	return b.Bytes()
 }

@@ -305,6 +305,12 @@ func TestSystemValues(t *testing.T) {
 			r.refused(key, 5.0, src, "read-only")
 		}
 	}
+	// what nobody fed yet is not known; the number of alarm messages always is
+	for i, v := range r.e.SystemValues() {
+		if v.Known != (i == 0) {
+			t.Errorf("before anything was fed: %+v", v)
+		}
+	}
 	var events []string
 	r.e.handle = func(ev event) { events = append(events, ev.source) }
 	r.notes = nil
@@ -328,7 +334,7 @@ func TestSystemValues(t *testing.T) {
 	r.e.SetSystemValue(SystemDutyCycle, 40)
 	r.e.SetSystemValue(SystemAlarmMessages, 40) // the engine's own
 	r.e.SetSystemValue("regen", 1)
-	want := []SystemValue{{SystemAlarmMessages, 1}, {SystemServiceMessages, 3}, {SystemDutyCycle, 40}, {model.SystemSunAzimuth, 0}, {model.SystemSunElevation, 0}}
+	want := []SystemValue{{SystemAlarmMessages, 1, true}, {SystemServiceMessages, 3, true}, {SystemDutyCycle, 40, true}, {model.SystemSunAzimuth, 0, false}, {model.SystemSunElevation, 0, false}}
 	if !reflect.DeepEqual(r.e.SystemValues(), want) || !reflect.DeepEqual(events, []string{"var:" + SystemServiceMessages, "var:" + SystemDutyCycle}) {
 		t.Errorf("fed values: %v, %v", r.e.SystemValues(), events)
 	}

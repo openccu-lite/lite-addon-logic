@@ -24,7 +24,7 @@
                 <div class="lgc-run-line" class:lgc-run-skip={l.kind === 'skip'} data-testid="run-line">
                     <span class="lgc-line-mark" title={l.mark ? t('This line triggers the program.') : ''}>{l.mark ? '⚡' : ''}</span>
                     <span class="lgc-run-text lgc-cut" title={l.text}>{l.text}</span>
-                    <span class="lgc-run-value lgc-cut" title={l.value + (l.hint ? ' · ' + l.hint : '')}>{l.value}{#if l.hint} <span class="lgc-muted lgc-small">{l.hint}</span>{/if}</span>
+                    <span class="lgc-run-value lgc-cut" title={l.value + (l.hint ? ' · ' + l.hint : '')}>{l.value}{#if l.hint}{' '}<span class="lgc-muted lgc-small">{l.hint}</span>{/if}</span>
                     <span class="lgc-run-verdict"><span class={'lgc-pill ' + (l.kind === 'ok' ? 'ok' : '')} data-testid="run-verdict">{l.verdict}</span></span>
                 </div>
             {/each}

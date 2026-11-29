@@ -36,8 +36,12 @@ import {
     parseValue,
     programMarks,
     programState,
+    CHANGES_CHOICES,
+    intervalText,
     runtimeFormOf,
     runtimeOf,
+    saveChoices,
+    writtenText,
     refText,
     reportHasScript,
     reportTotals,
@@ -49,6 +53,8 @@ import {
     valueText,
     variableMarks,
     variableName,
+    isSunValue,
+    unknownText,
     wallTime,
     type Context,
     type Overview,
@@ -110,6 +116,18 @@ describe('the context', () => {
         expect(variableName({key: 'alarm-messages', name: '', type: 'number', visible: true})).toBe('Alarmmeldungen');
         i18n.language = 'en';
         expect(variableName({key: 'duty-cycle', name: '', type: 'number', visible: true})).toBe('Duty cycle');
+    });
+    it('says why a system value is not known', () => {
+        i18n.language = 'en';
+        const view = (key: string) => ({def: {key, name: '', type: 'number' as const, visible: true}, value: null, users: [], system: true, unknown: true});
+        expect(isSunValue('sun-azimuth') && isSunValue('sun-elevation')).toBe(true);
+        expect(isSunValue('duty-cycle')).toBe(false);
+        expect(unknownText(view('sun-azimuth'), {})).toBe('Not known: no location is set. Programs read 0.');
+        expect(unknownText(view('sun-elevation'), undefined)).toBe('Not known: no location is set. Programs read 0.');
+        expect(unknownText(view('sun-elevation'), {location: {latitude: 52.5, longitude: 13.4}})).toBe("Not known yet: the system's clock is not set.");
+        expect(unknownText(view('duty-cycle'), {})).toBe('Not known yet: the system has not answered. Programs read 0.');
+        i18n.language = 'de';
+        expect(unknownText(view('service-messages'), {})).toBe('Noch nicht bekannt: das System hat nicht geantwortet. Programme lesen 0.');
     });
 });
 
@@ -357,22 +375,58 @@ describe('a program in the list', () => {
 
 describe('the pause between write commands and the loop guard', () => {
     it('show their defaults when nothing is set, and what is set', () => {
-        expect(runtimeFormOf({})).toEqual({pacing: '300', runs: '20', window: '10', pause: '60'});
-        expect(runtimeFormOf({pacing_ms: 500, loop_guard: {runs: 5}})).toEqual({pacing: '500', runs: '5', window: '10', pause: '60'});
+        expect(runtimeFormOf({})).toEqual({pacing: '300', runs: '20', window: '10', pause: '60', save: '360', changes: '15'});
+        expect(runtimeFormOf({pacing_ms: 500, loop_guard: {runs: 5}, save_minutes: 30})).toEqual({pacing: '500', runs: '5', window: '10', pause: '60', save: '30', changes: '15'});
         expect(runtimeFormOf({loop_guard: {window_seconds: 3, pause_seconds: 120}})).toMatchObject({window: '3', pause: '120'});
     });
     it('store only what differs from the default', () => {
-        expect(runtimeOf({pacing: '300', runs: '20', window: '10', pause: '60'})).toEqual({});
-        expect(runtimeOf({pacing: ' 500 ', runs: '20', window: '10', pause: '60'})).toEqual({pacing_ms: 500});
-        expect(runtimeOf({pacing: '300', runs: '5', window: '3', pause: '120'})).toEqual({loop_guard: {runs: 5, window_seconds: 3, pause_seconds: 120}});
+        expect(runtimeOf({pacing: '300', runs: '20', window: '10', pause: '60', save: '360', changes: '15'})).toEqual({});
+        expect(runtimeOf({pacing: ' 500 ', runs: '20', window: '10', pause: '60', save: '360', changes: '15'})).toEqual({pacing_ms: 500});
+        expect(runtimeOf({pacing: '300', runs: '5', window: '3', pause: '120', save: '360', changes: '15'})).toEqual({loop_guard: {runs: 5, window_seconds: 3, pause_seconds: 120}});
+        expect(runtimeOf({pacing: '300', runs: '20', window: '10', pause: '60', save: '15', changes: '15'})).toEqual({save_minutes: 15});
+        expect(runtimeOf({pacing: '300', runs: '20', window: '10', pause: '60', save: '360', changes: '5'})).toEqual({changes_minutes: 5});
+        expect(runtimeFormOf({changes_minutes: 60}).changes).toBe('60');
     });
     it('say what is wrong', () => {
-        const ok = {pacing: '300', runs: '20', window: '10', pause: '60'};
+        const ok = {pacing: '300', runs: '20', window: '10', pause: '60', save: '360', changes: '15'};
+        expect(runtimeOf({...ok, save: '0'}).error).toBe('Alles Übrige schreiben alle: eine ganze Zahl von 1 bis 1440.');
+        expect(runtimeOf({...ok, changes: 'x'}).error).toBe('Geänderte Werte spätestens nach: eine ganze Zahl von 1 bis 1440.');
         expect(runtimeOf({...ok, pacing: '50'}).error).toBe('Pause zwischen Schreibbefehlen: eine ganze Zahl von 100 bis 10000.');
         expect(runtimeOf({...ok, pacing: ''}).error).toContain('Pause zwischen Schreibbefehlen');
         expect(runtimeOf({...ok, runs: '1.5'}).error).toBe('Ausführungen: eine ganze Zahl von 2 bis 1000.');
         expect(runtimeOf({...ok, window: 'x'}).error).toBe('Innerhalb von: eine ganze Zahl von 1 bis 600.');
         expect(runtimeOf({...ok, pause: '100000'}).error).toBe('Pause: eine ganze Zahl von 1 bis 86400.');
+    });
+});
+
+describe('the interval of the regular write to storage', () => {
+    it('offers its choices, and the stored one when it is another', () => {
+        expect(saveChoices('360')).toEqual([1, 5, 15, 30, 60, 180, 360, 720, 1440]);
+        expect(saveChoices('45')).toEqual([1, 5, 15, 30, 45, 60, 180, 360, 720, 1440]);
+        expect(saveChoices('0')).toEqual(saveChoices(''));
+        expect(saveChoices('2000')).toHaveLength(9);
+        expect(saveChoices('15', CHANGES_CHOICES)).toEqual([1, 5, 15, 30, 60]);
+        expect(saveChoices('10', CHANGES_CHOICES)).toEqual([1, 5, 10, 15, 30, 60]);
+    });
+    it('is said in minutes or hours', () => {
+        expect(intervalText(1)).toBe('1 Minute');
+        expect(intervalText(45)).toBe('45 Minuten');
+        expect(intervalText(60)).toBe('1 Stunde');
+        expect(intervalText(360)).toBe('6 Stunden');
+        i18n.language = 'en';
+        expect(intervalText(1)).toBe('1 minute');
+        expect(intervalText(720)).toBe('12 hours');
+        i18n.language = 'de';
+    });
+    it('comes with what was written since the start', () => {
+        const w = {since: '2026-11-29T08:00:00+01:00', state_files: 1, state_bytes: 400, delta_records: 2, delta_bytes: 300, pending_files: 4, pending_bytes: 60, log_bytes: 0, trace_bytes: 0};
+        expect(writtenText(undefined, 'de')).toBe('');
+        expect(writtenText(w, 'de')).toBe(`Seit dem Start des Addons (${wallTime(w.since, 'de')}): der Zustand 3-mal geschrieben, die verzögerten Aktivitäten 4-mal – 760 Bytes mit dem Verlauf der Ausführungen und den protokollierten Werten.`);
+        expect(writtenText({...w, trace_bytes: 12345}, 'de')).toContain('– 13,1 kB mit');
+        i18n.language = 'en';
+        expect(writtenText({...w, state_bytes: 1, delta_bytes: 0, pending_bytes: 0}, 'en')).toContain('- 1 byte with the run history');
+        expect(writtenText({...w, trace_bytes: 12345}, 'en')).toContain('- 13.1 kB with');
+        i18n.language = 'de';
     });
 });
 

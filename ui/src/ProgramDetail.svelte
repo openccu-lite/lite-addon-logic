@@ -156,7 +156,7 @@
                             <div class="lgc-line" class:lgc-line-unknown={lt.unknown} data-testid="line">
                                 <span class="lgc-line-mark" title={lt.timeCheck ? t('A time module triggers the program at its times whatever its mode says - as on the CCU.') : lt.triggers ? t('This line triggers the program.') : ''} data-testid="line-mark">{lt.triggers ? '⚡' : ''}</span>
                                 <span class="lgc-line-kind">{lt.kind}</span>
-                                <span class="lgc-line-subject">{lt.subject}{#if lt.param} <span class="lgc-mono lgc-small">{lt.param}</span>{/if}</span>
+                                <span class="lgc-line-subject">{lt.subject}{#if lt.param}{' '}<span class="lgc-mono lgc-small">{lt.param}</span>{/if}</span>
                                 <span class="lgc-line-comparison">{#if lt.not}<strong>{t('not')}</strong> {/if}{lt.comparison}</span>
                                 <span class="lgc-line-mode">{lt.mode}</span>
                             </div>
@@ -189,7 +189,7 @@
                 <div class="lgc-line" class:lgc-line-unknown={at.unknown} class:lgc-line-skipped={at.skipped} data-testid="action">
                     <span class="lgc-line-mark">{ai + 1}</span>
                     <span class="lgc-line-kind">{at.kind}</span>
-                    <span class="lgc-line-subject">{at.subject}{#if at.param} <span class="lgc-mono lgc-small">{at.param}</span>{/if}</span>
+                    <span class="lgc-line-subject">{at.subject}{#if at.param}{' '}<span class="lgc-mono lgc-small">{at.param}</span>{/if}</span>
                     <span class="lgc-line-comparison">{at.what}</span>
                     <span class="lgc-line-mode">{at.timing}</span>
                 </div>

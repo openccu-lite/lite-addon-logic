@@ -155,6 +155,10 @@ type Options struct {
 	// Notify is told what happened, in order. It is called with the engine locked: it must
 	// hand the notification on and return, never call the engine.
 	Notify func(Notification)
+	// Urgent is told when the state changed in a way that should not wait for the next regular
+	// write to storage (Urgency: Soon or Now), once until the next Export. Called with the
+	// engine locked, like Notify.
+	Urgent func()
 	// Log receives a line per noteworthy event (nil: silent).
 	Log func(format string, args ...any)
 }
@@ -171,8 +175,8 @@ type Engine struct {
 	// queue is what happened and is not handled yet; draining says a loop is at it.
 	queue    []event
 	draining bool
-	// dirty says the state changed since the last Export.
-	dirty bool
+	// dirty says the state changed since the last Export, and how soon that belongs on storage.
+	dirty Urgency
 	// logNew are the logged variables' changes nobody took yet (TakeLog)
 	logNew []LogLine
 	// acknowledging says the write in hand is an alarm's acknowledge.

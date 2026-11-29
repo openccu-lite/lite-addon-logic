@@ -3,7 +3,7 @@
     // addon holds everything the tabs show; it is fetched again after every change and every
     // five seconds while the page is visible.
     import {onMount} from 'svelte';
-    import {Notices, Tabs, ThemeSwitch} from 'occulite-ui';
+    import {Header, Notices, ThemeSwitch} from 'occulite-ui';
     import {i18n, t} from 'occulite-ui/i18n';
     import {NoticesStore} from 'occulite-ui/notices';
     import {cycleTheme, theme} from 'occulite-ui/theme';
@@ -18,13 +18,24 @@
     import TriggersTab from './TriggersTab.svelte';
     import VariablesTab from './VariablesTab.svelte';
     import {ApiError, del, get, post, put, upload} from './api.js';
-    import {hashFor, tabFromHash} from './route.js';
+    import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
+    import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
     import type {Codes, Overview, Preview, Program, Report, Settings, Value, VariableDef} from './model.js';
 
     const notices = new NoticesStore();
-    // the tab ids, and the one the address names (#/import: openccu-lite's link to the import)
+    // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
+    // the import; #/programs/<key>: a program); an address the page does not know is the start
     const TAB_IDS = ['programs', 'variables', 'schedule', 'triggers', 'history', 'import', 'settings'];
-    let tab = $state(tabFromHash(location.hash, TAB_IDS) ?? 'programs');
+    const START: Route = {tab: 'programs', item: ''};
+    const first = parseRoute(location.hash, TAB_IDS) ?? START;
+    let tab = $state(first.tab);
+    // the lists of programs and variables: their sorting, search and column filters are in the
+    // address after the route's `?` (task 64) - set from it, and written back when the user changes them
+    const tableAt = (route: Route, hash: string): TableState => (isTableTab(route.tab) && !route.item ? parseTable(hash, TABLE_COLUMNS[route.tab]) : emptyTable());
+    let tables = $state<{programs: TableState; variables: TableState}>({
+        programs: first.tab === 'programs' ? tableAt(first, location.hash) : emptyTable(),
+        variables: first.tab === 'variables' ? tableAt(first, location.hash) : emptyTable(),
+    });
     let version = $state('');
     let loadError = $state('');
     let overview = $state<Overview | null>(null);
@@ -58,17 +69,19 @@
         }
     }
 
-    // the address follows the tab while it carries one, so a reload stays where it was
-    $effect(() => {
-        if (location.hash && location.hash !== hashFor(tab)) history.replaceState(history.state, '', hashFor(tab));
-    });
 
     onMount(() => {
+        // back, forward, a link clicked in the same window, a hash typed into the address
         const onHash = () => {
-            const to = tabFromHash(location.hash, TAB_IDS);
-            if (to) go(to);
+            const to = parseRoute(location.hash, TAB_IDS) ?? START;
+            // (not while the editor asks whether its changes may go: the page stays where it is)
+            if (show(to) && isTableTab(to.tab) && !to.item) {
+                const named = tableAt(to, location.hash);
+                if (!sameTable(named, tables[to.tab])) tables[to.tab] = named;
+            }
         };
         window.addEventListener('hashchange', onHash);
+        window.addEventListener('popstate', onHash);
         get<{version: string}>('api/v1/health').then(
             (h) => (version = h.version),
             (e: Error) => (loadError = e.message),
@@ -85,6 +98,7 @@
         return () => {
             clearInterval(timer);
             window.removeEventListener('hashchange', onHash);
+            window.removeEventListener('popstate', onHash);
         };
     });
 
@@ -140,26 +154,64 @@
         if (await act(() => del(`api/v1/pending/${id}`))) notices.push('info', t('The delayed activity was cancelled.'));
     };
     // the program the Programs tab shows (from another tab: its name was clicked there)
-    let openProgram = $state('');
+    let openProgram = $state(first.tab === 'programs' ? first.item : '');
     // the search of the Triggers tab (kept while the page is open)
     let triggerQuery = $state('');
     // the History tab's program and search (kept while the page is open)
-    let historyProgram = $state('');
+    let historyProgram = $state(first.tab === 'history' ? first.item : '');
     let historyQuery = $state('');
     const deleteProgram = (key: string) => act(() => del(`api/v1/programs/${key}`));
 
     // while the editor holds changes that are not saved, another tab is asked for first
     let editorDirty = $state(false);
-    let wanted = $state('');
+    let wanted = $state<Route | null>(null);
     function go(to: string) {
-        if (editorDirty && to !== tab) {
+        if (to !== tab) show({tab: to, item: to === 'history' ? historyProgram : ''});
+    }
+    // shows what a route names: a tab, and the program it has open (the Programs tab shows its
+    // list again when it is come back to; the History keeps its program)
+    function show(to: Route): boolean {
+        if (sameRoute(to, route)) return true;
+        if (editorDirty) {
             wanted = to;
+            // (asked for by the address - back, forward: it says where the page still is)
+            if (location.hash !== address) history.pushState(history.state, '', address);
+            return false;
+        }
+        openProgram = to.tab === 'programs' ? to.item : '';
+        if (to.tab === 'history') historyProgram = to.item;
+        tab = to.tab;
+        return true;
+    }
+    const openIn = (key: string) => show({tab: 'programs', item: key});
+
+    // The address follows the page: every step is an entry of the browser's history, so back and
+    // forward walk through them and a reload stays. A page opened without a hash keeps its clean
+    // address until the first step; an address the page does not know, or a program that is not
+    // there (any more), is put right in place.
+    const route = $derived<Route>({tab, item: tab === 'programs' ? openProgram : tab === 'history' ? historyProgram : ''});
+    // the whole hash: the route, and behind it what the list of that tab shows
+    const address = $derived(routeHash(route) + (isTableTab(route.tab) && !route.item ? tableQuery(tables[route.tab]) : ''));
+    let inPlace = !!location.hash && parseRoute(location.hash, TAB_IDS) === null;
+    $effect(() => {
+        if (overview && route.item && !overview.programs.some((p) => p.program.key === route.item)) {
+            inPlace = true;
+            if (tab === 'programs') openProgram = '';
+            else historyProgram = '';
             return;
         }
-        // (the Programs tab shows its list again when it is come back to)
-        if (to !== tab) openProgram = '';
-        tab = to;
-    }
+        const hash = address;
+        if (location.hash === hash || (!location.hash && hash === routeHash(START))) {
+            inPlace = false;
+            return;
+        }
+        const named = parseRoute(location.hash, TAB_IDS);
+        // (in place too: another spelling of the same route, #import for #/import - and a list
+        // sorted or filtered: every letter typed into a filter is not a step of the history)
+        if (inPlace || (named !== null && sameRoute(named, route))) history.replaceState(history.state, '', hash);
+        else history.pushState(history.state, '', hash);
+        inPlace = false;
+    });
 
     async function saveSettings(settings: Settings): Promise<string> {
         try {
@@ -223,19 +275,20 @@
 </script>
 
 <div class="lgc-app" lang={i18n.language}>
-    <header class="lgc-header">
-        <h1>Logic</h1>
-        <Tabs {tabs} bind:active={() => tab, go} label="Logic" testId="tabs" />
-        <HelpLink topic="overview" />
-        <button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
-            {t('{n} alarms', {n: alarms}, alarms)}
-        </button>
-        <span class="lgc-spacer"></span>
-        {#if version}<span class="lgc-muted lgc-small" data-testid="version">{t('Version {v}', {v: version})}</span>{/if}
-        {#if !theme.followsShell}
-            <ThemeSwitch theme={theme.choice} onclick={cycleTheme} />
-        {/if}
-    </header>
+    <!-- the bar is the kit's Header - homematic-manager's (task 60): one flat line of the kit's header height, the
+         tabs as tall as the bar, everything else in the middle of it; the page's own items stand at the right -->
+    <Header title="Logic" items={tabs} bind:active={() => tab, go} navLabel="Logic" testId="header">
+        {#snippet actions()}
+            <button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
+                {t('{n} alarms', {n: alarms}, alarms)}
+            </button>
+            {#if version}<span class="hmm-header-text" title={t('Version {v}', {v: version})} data-testid="version">{t('Version {v}', {v: version})}</span>{/if}
+            <HelpLink topic="overview" />
+            {#if !theme.followsShell}
+                <ThemeSwitch theme={theme.choice} onclick={cycleTheme} />
+            {/if}
+        {/snippet}
+    </Header>
     {#if loadError}
         <div class="lgc-banner" role="alert">{t('The page could not reach the addon: {error}', {error: loadError})}</div>
     {/if}
@@ -248,25 +301,25 @@
     <main class="lgc-page" data-testid="page-{tab}">
         {#if tab === 'import'}
             <ImportTab {system} {preview} {applied} {codes} busy={importBusy} error={importError} onread={read} onapply={apply} ondiscard={discard}
-                ondone={() => { applied = null; tab = 'programs'; }} />
+                ondone={() => { applied = null; go('programs'); }} />
         {:else if !overview}
             <p class="lgc-muted">{t('Loading…')}</p>
         {:else if tab === 'programs'}
-            <ProgramsTab {overview} bind:open={openProgram} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
+            <ProgramsTab {overview} bind:open={openProgram} bind:table={tables.programs} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
                 onsave={saveProgram} ondelete={deleteProgram} ondirty={(d) => (editorDirty = d)} onrefresh={refresh} />
         {:else if tab === 'schedule'}
-            <ScheduleTab {overview} onopen={(key) => { openProgram = key; tab = 'programs'; }} onrun={runPending} oncancel={cancelPending} />
+            <ScheduleTab {overview} onopen={openIn} onrun={runPending} oncancel={cancelPending} />
         {:else if tab === 'triggers'}
-            <TriggersTab {overview} bind:query={triggerQuery} onopen={(key) => { openProgram = key; tab = 'programs'; }} />
+            <TriggersTab {overview} bind:query={triggerQuery} onopen={openIn} />
         {:else if tab === 'history'}
-            <HistoryTab {overview} bind:program={historyProgram} bind:query={historyQuery} onopen={(key) => { openProgram = key; tab = 'programs'; }} />
+            <HistoryTab {overview} bind:program={historyProgram} bind:query={historyQuery} onopen={openIn} />
         {:else if tab === 'settings'}
             <SettingsTab {overview} onsave={saveSettings} onchanged={refresh} />
         {:else}
-            <VariablesTab {overview} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
+            <VariablesTab {overview} bind:table={tables.variables} onsettings={() => go('settings')} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
         {/if}
     </main>
-    <ConfirmDialog open={wanted !== ''} title={t('Discard the changes?')} message={t('The program was changed and is not saved yet.')} confirmLabel={t('Discard')} danger testId="confirm-leave"
-        onconfirm={() => { openProgram = ''; tab = wanted; wanted = ''; editorDirty = false; }} onclose={() => (wanted = '')} />
+    <ConfirmDialog open={wanted !== null} title={t('Discard the changes?')} message={t('The program was changed and is not saved yet.')} confirmLabel={t('Discard')} danger testId="confirm-leave"
+        onconfirm={() => { const to = wanted; wanted = null; editorDirty = false; if (to) show(to); }} onclose={() => (wanted = null)} />
     <Notices notices={notices.visible} ondismiss={(id) => notices.dismiss(id)} />
 </div>

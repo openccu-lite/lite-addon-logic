@@ -29,7 +29,7 @@ fi
 build/fakesystem -addr "127.0.0.1:$SYSTEM_PORT" -wake-port "$SYSTEM_PORT" &
 FAKE=$!
 sleep 0.5
-build/logic-dev -system "http://127.0.0.1:$SYSTEM_PORT" -no-session-check -port "$PORT" -rpc-port "$RPC_PORT" -conf-dir "$DIR" -addon-dir "$DIR/addon" -www ui/dist -token-file "$DIR/token" -dev-wake-port "$SYSTEM_PORT" ${LOGIC_DEV_CLOCK:+-dev-clock "$LOGIC_DEV_CLOCK"} &
+build/logic-dev -system "http://127.0.0.1:$SYSTEM_PORT" -no-session-check -port "$PORT" -rpc-port "$RPC_PORT" -conf-dir "$DIR" -addon-dir "$DIR/addon" -www ui/dist -token-file "$DIR/token" -dev-wake-port "$SYSTEM_PORT" -status-every "${LOGIC_STATUS_EVERY:-1s}" ${LOGIC_DEV_CLOCK:+-dev-clock "$LOGIC_DEV_CLOCK"} &
 DAEMON=$!
 trap 'kill $DAEMON $FAKE 2>/dev/null' EXIT INT TERM
 wait $DAEMON

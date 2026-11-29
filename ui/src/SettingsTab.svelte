@@ -1,14 +1,17 @@
 <script lang="ts">
     // The addon's settings: the location, for sunrise and sunset of the astro time modules; the
-    // pause between write commands and the loop guard. Each group saves the whole settings with
+    // pause between write commands, the loop guard and how often the state goes to storage. Each
+    // group saves the whole settings with
     // its own part changed.
     import {i18n, t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
+    import LocationMap from './LocationMap.svelte';
     import RemoteSection from './RemoteSection.svelte';
     import ReplaceSection from './ReplaceSection.svelte';
     import SecretsSection from './SecretsSection.svelte';
-    import {RUNTIME, runtimeFormOf, runtimeOf, wallTime, type Overview, type RuntimeForm, type Settings} from './model.js';
+    import {GEO_MESSAGES, TILE_HOST, askBrowser, fieldsOf, geoEnvironment, geoState, parseCoordinate, pointOf, standaloneLabel, standaloneUrl, type GeoFailure, type GeoState} from './location.js';
+    import {CHANGES_CHOICES, RUNTIME, intervalText, runtimeFormOf, runtimeOf, saveChoices, wallTime, writtenText, type Overview, type RuntimeForm, type Settings} from './model.js';
 
     let {overview, onsave, onchanged}: {overview: Overview; onsave: (s: Settings) => Promise<string>; onchanged: () => void} = $props();
 
@@ -27,13 +30,64 @@
             longitude = stored ? String(stored.longitude) : '';
         }
     });
-    const number = (s: string) => (s.trim() === '' ? NaN : Number(s.trim().replace(',', '.')));
+
+    // the browser's location: asked on the button, never on its own. Why it cannot be asked (a
+    // page over plain HTTP, the system's page around this one, a browser without it) is said on
+    // the button's line, with the way out where there is one
+    let asking = $state(false);
+    let geoProblem = $state<Exclude<GeoState, 'ok'> | GeoFailure | ''>('');
+    let geoFramed = $state(false);
+    const wayOutOf = $derived(geoProblem === 'insecure' ? 'insecure' : geoProblem === 'policy' || (geoProblem === 'denied' && geoFramed) ? 'policy' : null);
+    const wayOut = $derived(wayOutOf ? {href: standaloneUrl(window.location, wayOutOf), label: standaloneLabel(wayOutOf)} : null);
+
+    function take(lat: number, lon: number) {
+        const f = fieldsOf(lat, lon);
+        latitude = f.latitude;
+        longitude = f.longitude;
+        touched = true;
+        error = '';
+    }
+
+    async function useBrowser() {
+        saved = '';
+        error = '';
+        geoProblem = '';
+        const env = geoEnvironment();
+        geoFramed = env.framed;
+        const state = geoState(env);
+        if (state !== 'ok') {
+            geoProblem = state;
+            return;
+        }
+        asking = true;
+        const answer = await askBrowser(navigator.geolocation);
+        asking = false;
+        if ('failure' in answer) {
+            geoProblem = answer.failure;
+            return;
+        }
+        take(answer.point.latitude, answer.point.longitude);
+        saved = t("The browser's location is entered: Save keeps it.");
+    }
+
+    // the map: there only while it is open - its tiles come from a third party, so nothing of it
+    // is loaded before the user asks for it
+    let mapOpen = $state(false);
+    let map = $state<ReturnType<typeof LocationMap> | null>(null);
+    const point = $derived(pointOf(latitude, longitude));
+
+    function picked(lat: number, lon: number) {
+        take(lat, lon);
+        geoProblem = '';
+        saved = t('The point is entered: Save keeps it.');
+    }
 
     async function save(e: Event) {
         e.preventDefault();
         saved = '';
-        const lat = number(latitude);
-        const lon = number(longitude);
+        geoProblem = '';
+        const lat = parseCoordinate(latitude);
+        const lon = parseCoordinate(longitude);
         if (Number.isNaN(lat) || Number.isNaN(lon)) {
             error = t('Latitude and longitude are numbers, like 52.52 and 13.405.');
             return;
@@ -47,16 +101,18 @@
 
     async function clear() {
         saved = '';
+        geoProblem = '';
         error = await onsave({...overview.settings, location: undefined});
         if (!error) {
             touched = false;
             saved = t('The location was removed.');
+            map?.home();
         }
     }
 
     // the pause between write commands and the loop guard: the fields follow what is stored
     // until somebody types
-    let runtime = $state<RuntimeForm>({pacing: '', runs: '', window: '', pause: ''});
+    let runtime = $state<RuntimeForm>({pacing: '', runs: '', window: '', pause: '', save: '', changes: ''});
     let runtimeTouched = $state(false);
     let runtimeError = $state('');
     let runtimeSaved = $state('');
@@ -73,7 +129,7 @@
             runtimeError = parsed.error;
             return;
         }
-        runtimeError = await onsave({location: overview.settings.location, pacing_ms: parsed.pacing_ms, loop_guard: parsed.loop_guard});
+        runtimeError = await onsave({location: overview.settings.location, pacing_ms: parsed.pacing_ms, loop_guard: parsed.loop_guard, save_minutes: parsed.save_minutes, changes_minutes: parsed.changes_minutes});
         if (!runtimeError) {
             runtimeTouched = false;
             runtimeSaved = t('The settings were saved.');
@@ -86,7 +142,7 @@
         <h2>{t('Location')}</h2>
         <HelpLink topic="time-location" />
     </div>
-    <p class="lgc-muted">{t('Where the system stands: sunrise and sunset of the astro time modules are computed for it.')}</p>
+    <p class="lgc-muted">{t("Where the system stands: sunrise and sunset of the astro time modules and the sun's position (the system values sun azimuth and sun elevation) are computed for it.")}</p>
     <form class="lgc-settings-form" onsubmit={save}>
         <label class="lgc-field">
             <span>{t('Latitude')}</span>
@@ -98,13 +154,26 @@
             <input class="hmm-input" type="text" inputmode="decimal" bind:value={longitude} oninput={() => (touched = true)} placeholder="13.405" data-testid="longitude" />
             <span class="lgc-muted lgc-small">{t('degrees, east positive')}</span>
         </label>
+        <!-- the two other ways to the numbers; the buttons keep their words whatever happens -->
+        <div class="lgc-actions lgc-location-tools">
+            <button class="hmm-button" type="button" onclick={useBrowser} disabled={asking} data-testid="browser-location">{t("Use the browser's location")}</button>
+            <button class="hmm-button" type="button" onclick={() => (mapOpen = !mapOpen)} aria-expanded={mapOpen} aria-controls="lgc-location-map" data-testid="toggle-map"><span class="lgc-map-chevron" aria-hidden="true">{mapOpen ? '▾' : '▸'}</span> {t('Set on a map')}</button>
+            <HelpLink topic="time-location-map" />
+        </div>
+        <p class="lgc-muted lgc-small lgc-location-note" data-testid="map-note">{t('The map comes from {host}: the browser fetches its tiles there once the map is opened, and not before.', {host: TILE_HOST})}</p>
+        {#if mapOpen}
+            <div class="lgc-location-map" id="lgc-location-map">
+                <LocationMap bind:this={map} {point} onpick={picked} />
+                <p class="lgc-muted lgc-small">{t('A click on the map sets the point, the marker can be dragged. Save keeps it.')}</p>
+            </div>
+        {/if}
         <div class="lgc-actions">
             <button class="hmm-button lgc-primary" type="submit" data-testid="save-location">{t('Save')}</button>
             <button class="hmm-button" type="button" onclick={clear} disabled={!stored} data-testid="clear-location">{t('Remove the location')}</button>
         </div>
         <!-- one line that is always there: the page does not jump when a message comes -->
-        <p class="lgc-settings-message" role="status" data-testid="settings-message">
-            {#if error}<span class="lgc-bad">{error}</span>{:else if saved}{saved}{:else if !stored}{t('No location is set.')}{:else}&nbsp;{/if}
+        <p class="lgc-settings-message lgc-location-message" role="status" data-testid="settings-message">
+            {#if error}<span class="lgc-bad">{error}</span>{:else if asking}{t('The browser is asked for its location…')}{:else if geoProblem}<span class="lgc-bad" data-testid="geo-problem" data-reason={geoProblem}>{t(GEO_MESSAGES[geoProblem])}</span>{#if wayOut?.href}{' '}<a href={wayOut.href} target="_blank" rel="noopener" data-testid="geo-way-out">{t(wayOut.label)}</a>{/if}{:else if saved}{saved}{:else if !stored}{t("No location is set: the astro time modules do not trigger, and the sun's position has no value.")}{:else}&nbsp;{/if}
         </p>
     </form>
     <div class="lgc-kv lgc-kv-compact">
@@ -145,6 +214,31 @@
             <input class="hmm-input lgc-num-input" type="text" inputmode="numeric" bind:value={runtime.pause} oninput={() => (runtimeTouched = true)} placeholder={standard.pause} data-testid="loop-pause" />
             <span class="lgc-muted lgc-small">{t('seconds')} ({RUNTIME.pause.min}–{RUNTIME.pause.max})</span>
         </label>
+        <div class="lgc-section-head lgc-head-tight lgc-settings-group">
+            <h2>{t('Writing to storage')}</h2>
+            <HelpLink topic="storage" />
+        </div>
+        <p class="lgc-muted lgc-settings-group">{t('What must not be lost - a delay, an alarm, what you enter - is written within seconds, and so is a value a program changed; when programs change values all the time, they are written at the pace set here. Everything else comes back by itself after a power cut (the counting of device helpers, computed values) and is written at the interval and when the addon stops: every write wears a memory card.')}</p>
+        <label class="lgc-field">
+            <span>{t('Changed values at the latest after')}</span>
+            <select class="hmm-input lgc-save-select" bind:value={runtime.changes} onchange={() => (runtimeTouched = true)} data-testid="changes-every">
+                {#each saveChoices(runtime.changes, CHANGES_CHOICES) as minutes (minutes)}
+                    <option value={String(minutes)}>{intervalText(minutes)}{minutes === RUNTIME.changes.standard ? ` (${t('default')})` : ''}</option>
+                {/each}
+            </select>
+            <span class="lgc-muted lgc-small">{t('when programs change values all the time; never longer than the interval below')}</span>
+        </label>
+        <label class="lgc-field">
+            <span>{t('Write everything else every')}</span>
+            <select class="hmm-input lgc-save-select" bind:value={runtime.save} onchange={() => (runtimeTouched = true)} data-testid="save-every">
+                {#each saveChoices(runtime.save) as minutes (minutes)}
+                    <option value={String(minutes)}>{intervalText(minutes)}{minutes === RUNTIME.save.standard ? ` (${t('default')})` : ''}</option>
+                {/each}
+            </select>
+            <span class="lgc-muted lgc-small">{t('one minute to one day')}</span>
+        </label>
+        <!-- one line that is always there, whatever its figures are -->
+        <p class="lgc-muted lgc-small lgc-settings-group lgc-written" data-testid="written">{writtenText(overview.written, i18n.language) || '\u00a0'}</p>
         <div class="lgc-actions">
             <button class="hmm-button lgc-primary" type="submit" data-testid="save-runtime">{t('Save')}</button>
             <button class="hmm-button" type="button" onclick={() => storeRuntime(standard)} disabled={isStandard} data-testid="reset-runtime">{t('Back to the defaults')}</button>

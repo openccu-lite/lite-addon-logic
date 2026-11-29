@@ -212,22 +212,79 @@ export interface Settings {
     pacing_ms?: number;
     /** The loop guard (unset fields: 20 runs in 10 s, a pause of 60 s). */
     loop_guard?: {runs?: number; window_seconds?: number; pause_seconds?: number};
+    /** How often what changed of the state is written to storage, in minutes (unset: 360). */
+    save_minutes?: number;
+    /** The longest a value a program changed waits for storage when such changes keep coming,
+     *  in minutes (unset: 15). */
+    changes_minutes?: number;
 }
 
-/** The defaults and limits of the pause between write commands and of the loop guard. */
+/** The defaults and limits of the pause between write commands, of the loop guard and of the
+ *  interval of the regular write to storage (minutes). */
 export const RUNTIME = {
     pacing: {standard: 300, min: 100, max: 10000},
     runs: {standard: 20, min: 2, max: 1000},
     window: {standard: 10, min: 1, max: 600},
     pause: {standard: 60, min: 1, max: 86400},
+    save: {standard: 360, min: 1, max: 1440},
+    changes: {standard: 15, min: 1, max: 1440},
 } as const;
 
-/** The fields of the pause between write commands and of the loop guard, as typed. */
+/** The intervals of the regular write the page offers, in minutes. */
+export const SAVE_CHOICES = [1, 5, 15, 30, 60, 180, 360, 720, 1440] as const;
+
+/** The paces of changes that keep coming the page offers, in minutes. */
+export const CHANGES_CHOICES = [1, 5, 15, 30, 60] as const;
+
+/** The intervals to choose from: the page's, and the one that is stored when it is another
+ *  (the settings' file may hold any number of minutes). */
+export function saveChoices(stored: string, choices: readonly number[] = SAVE_CHOICES): number[] {
+    const n = Number(stored);
+    const all: number[] = [...choices];
+    if (Number.isInteger(n) && n >= RUNTIME.save.min && n <= RUNTIME.save.max && !all.includes(n)) all.push(n);
+    return all.sort((a, b) => a - b);
+}
+
+/** An interval in words: "5 minutes", "6 hours". */
+export function intervalText(minutes: number): string {
+    return minutes % 60 === 0 ? t('{n} hours', {n: minutes / 60}, minutes / 60) : t('{n} minutes', {n: minutes}, minutes);
+}
+
+/** What the addon wrote to storage since its start. */
+export interface Written {
+    since: string;
+    state_files: number;
+    state_bytes: number;
+    delta_records: number;
+    delta_bytes: number;
+    pending_files: number;
+    pending_bytes: number;
+    log_bytes: number;
+    trace_bytes: number;
+}
+
+/** The sentence of the Settings tab about what was written since the start. */
+export function writtenText(w: Written | undefined, language: string): string {
+    if (!w) return '';
+    const bytes = w.state_bytes + w.delta_bytes + w.pending_bytes + w.log_bytes + w.trace_bytes;
+    const size = bytes < 1000 ? t('{n} bytes', {n: bytes}, bytes) : t('{n} kB', {n: new Intl.NumberFormat(language, {maximumFractionDigits: 1}).format(bytes / 1000)});
+    return t('Since the addon started ({time}): the state written {state} times, the delayed activities {pending} times - {size} with the run history and the logged values.', {
+        time: wallTime(w.since, language),
+        state: w.state_files + w.delta_records,
+        pending: w.pending_files,
+        size,
+    });
+}
+
+/** The fields of the pause between write commands, of the loop guard and of the interval of the
+ *  regular write, as typed or chosen. */
 export interface RuntimeForm {
     pacing: string;
     runs: string;
     window: string;
     pause: string;
+    save: string;
+    changes: string;
 }
 
 /** The form of the settings as they are: what is not set shows its default. */
@@ -237,11 +294,13 @@ export function runtimeFormOf(s: Settings): RuntimeForm {
         runs: String(s.loop_guard?.runs ?? RUNTIME.runs.standard),
         window: String(s.loop_guard?.window_seconds ?? RUNTIME.window.standard),
         pause: String(s.loop_guard?.pause_seconds ?? RUNTIME.pause.standard),
+        save: String(s.save_minutes ?? RUNTIME.save.standard),
+        changes: String(s.changes_minutes ?? RUNTIME.changes.standard),
     };
 }
 
 /** What the form says, as settings (a default is not stored) - or what is wrong with it. */
-export function runtimeOf(f: RuntimeForm): {pacing_ms?: number; loop_guard?: {runs?: number; window_seconds?: number; pause_seconds?: number}; error?: string} {
+export function runtimeOf(f: RuntimeForm): {pacing_ms?: number; loop_guard?: {runs?: number; window_seconds?: number; pause_seconds?: number}; save_minutes?: number; changes_minutes?: number; error?: string} {
     const read = (text: string, limits: {standard: number; min: number; max: number}, name: string): number | string => {
         const n = Number(text.trim());
         if (text.trim() === '' || !Number.isInteger(n) || n < limits.min || n > limits.max) return t('{name}: a whole number from {min} to {max}.', {name, min: limits.min, max: limits.max});
@@ -251,14 +310,18 @@ export function runtimeOf(f: RuntimeForm): {pacing_ms?: number; loop_guard?: {ru
     const runs = read(f.runs, RUNTIME.runs, t('Runs'));
     const window = read(f.window, RUNTIME.window, t('Within'));
     const pause = read(f.pause, RUNTIME.pause, t('Pause'));
-    for (const v of [pacing, runs, window, pause]) if (typeof v === 'string') return {error: v};
+    const save = read(f.save, RUNTIME.save, t('Write everything else every'));
+    const changes = read(f.changes, RUNTIME.changes, t('Changed values at the latest after'));
+    for (const v of [pacing, runs, window, pause, save, changes]) if (typeof v === 'string') return {error: v};
     const guard: {runs?: number; window_seconds?: number; pause_seconds?: number} = {};
     if (runs !== RUNTIME.runs.standard) guard.runs = runs as number;
     if (window !== RUNTIME.window.standard) guard.window_seconds = window as number;
     if (pause !== RUNTIME.pause.standard) guard.pause_seconds = pause as number;
-    const out: {pacing_ms?: number; loop_guard?: typeof guard} = {};
+    const out: {pacing_ms?: number; loop_guard?: typeof guard; save_minutes?: number; changes_minutes?: number} = {};
     if (pacing !== RUNTIME.pacing.standard) out.pacing_ms = pacing as number;
     if (Object.keys(guard).length > 0) out.loop_guard = guard;
+    if (save !== RUNTIME.save.standard) out.save_minutes = save as number;
+    if (changes !== RUNTIME.changes.standard) out.changes_minutes = changes as number;
     return out;
 }
 
@@ -333,6 +396,8 @@ export interface VariableView {
     alarm?: AlarmState;
     users: string[];
     system?: boolean;
+    /** A system value that is not known (yet): it has no value, and programs read it as 0. */
+    unknown?: boolean;
 }
 
 export interface Overview {
@@ -344,6 +409,8 @@ export interface Overview {
     settings: Settings;
     /** The engine's time, with the system's own offset. */
     now: string;
+    /** What the addon wrote to storage since its start. */
+    written?: Written;
 }
 
 export interface Note {
@@ -426,6 +493,17 @@ export function context(o: Overview | null): Context {
 export function variableName(def: VariableDef): string {
     if (def.name) return def.name;
     return t('system.' + def.key);
+}
+
+/** Whether a key is one of the sun's two system values. */
+export const isSunValue = (key: string) => key === 'sun-azimuth' || key === 'sun-elevation';
+
+/** Why a system value is not known: the tooltip of the dash that stands for it. */
+export function unknownText(v: VariableView, settings: Settings | undefined): string {
+    if (isSunValue(v.def.key)) {
+        return settings?.location ? t("Not known yet: the system's clock is not set.") : t('Not known: no location is set. Programs read 0.');
+    }
+    return t('Not known yet: the system has not answered. Programs read 0.');
 }
 
 export function refText(ref: Ref): string {

@@ -19,6 +19,9 @@ type State struct {
 	// activities that were not due yet.
 	Programs map[string]ProgramState `json:"programs,omitempty"`
 	Pending  []Pending               `json:"pending,omitempty"`
+	// Generation names this writing of the file: the changes appended to the file beside it
+	// (state.delta) carry the name of the state they continue. Export never fills it.
+	Generation string `json:"generation,omitempty"`
 }
 
 // ProgramState is one program's part of the state: the truth each of its condition lines had
@@ -42,6 +45,74 @@ type VariableState struct {
 	Log []LogEntry `json:"log,omitempty"`
 	// Helper is what the device helper the variable leads remembers.
 	Helper *model.HelperState `json:"helper,omitempty"`
+}
+
+// Urgency says how soon a change of the state belongs on storage. Every write to a card costs
+// about the same, however few bytes it carries - so what matters is how often there is one, and
+// the engine says for each change how long it can wait:
+//
+//   - Later: nothing is lost with it that does not come back by itself. A device helper's
+//     counting (the device keeps its counter: the next report after a start is counted from the
+//     reading that was stored, so the amount is whole again), a computed value (calculated anew
+//     from its inputs), the time of a write that changed no value, a program that ran.
+//   - Soon: a value a program or other software changed, the truth a "when changed" line is
+//     measured against, since when a "for" line holds, a program that ran, a logged variable's
+//     change, the day's turn of a device helper. On storage within seconds - unless such changes come all the time: then at a slower pace.
+//   - Now: what must not be lost. A person's input on the page, an alarm that was triggered or
+//     acknowledged, an import, an edit of the programs or variables.
+//
+// (The delayed activities are not part of this: they have a file of their own.)
+type Urgency int8
+
+// The urgencies, in rising order.
+const (
+	Clean Urgency = iota
+	Later
+	Soon
+	Now
+)
+
+// touch notes a change of the state (with the lock held) and tells the listener when it is
+// one that should not wait for the next regular write.
+func (e *Engine) touch(u Urgency) {
+	if u <= e.dirty {
+		return
+	}
+	e.dirty = u
+	if u >= Soon && e.o.Urgent != nil {
+		e.o.Urgent()
+	}
+}
+
+// urgency answers how soon a variable's write belongs on storage; own says the write is the
+// engine's own (a computed value's, a device helper's).
+func urgency(def *model.Variable, value any, src Source, changed, own bool) Urgency {
+	switch {
+	case src == FromImport || src == FromUser:
+		return Now
+	case def.Type == model.VarAlarm:
+		// triggered, or acknowledged (a write of false to an alarm that is false never gets
+		// here); triggered again, it only counts on
+		if changed || value == false {
+			return Now
+		}
+		return Soon
+	case !changed:
+		return Later
+	case def.Logged:
+		return Soon // its change is a line of the log, which nothing brings back
+	case own:
+		return Later
+	default:
+		return Soon
+	}
+}
+
+// Urgency answers how soon what changed since the last Export belongs on storage.
+func (e *Engine) Urgency() Urgency {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.dirty
 }
 
 // Export answers the state, and whether it changed since the last Export.
@@ -81,8 +152,8 @@ func (e *Engine) Export() (State, bool) {
 	for _, p := range e.pending {
 		s.Pending = append(s.Pending, p.Pending)
 	}
-	dirty := e.dirty
-	e.dirty = false
+	dirty := e.dirty != Clean
+	e.dirty = Clean
 	return s, dirty
 }
 

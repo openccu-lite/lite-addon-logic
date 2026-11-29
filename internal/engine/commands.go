@@ -117,7 +117,7 @@ func (e *Engine) command(run *Run, step *Step, a *model.Action, then func()) boo
 		if then != nil && e.progs[key] != nil {
 			then()
 		}
-		e.dirty = true
+		e.touch(Later)
 		e.drain()
 	})
 	if !queued {

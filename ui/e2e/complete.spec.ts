@@ -101,7 +101,7 @@ test('the editor: properties, groups and their junctions, Else if and Else, rang
     await expect(own.getByTestId('run-time').last()).not.toHaveText('–');
     // an internal program is not in the list until asked for
     await page.getByTestId('program-back').click();
-    await page.getByTestId('program-search').fill(name);
+    await page.getByTestId('program-list-search').fill(name);
     await expect(page.getByTestId(`program-${key}`)).toHaveCount(0);
 
     expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).status()).toBe(200);
@@ -210,7 +210,7 @@ test('a variable\'s properties and a list entry removed; a search that finds not
     const def = (await (await request.get('api/v1/overview')).json()).variables.find((v: {def: {key: string}}) => v.def.key === key).def;
     expect([def.entries, def.visible, def.internal]).toEqual([['eins', 'drei'], false, true]);
     // an internal variable shows when asked for
-    await page.getByTestId('variable-search').fill(`Wahl ${p}`);
+    await page.getByTestId('variable-list-search').fill(`Wahl ${p}`);
     await expect(page.getByTestId(`variable-${key}`)).toHaveCount(0);
     await page.getByTestId('show-internal-variables').check();
     await expect(page.getByTestId(`variable-${key}`)).toBeVisible();
@@ -223,12 +223,12 @@ test('a variable\'s properties and a list entry removed; a search that finds not
     await dialog.getByRole('button', {name: 'Cancel'}).click();
     expect((await request.delete(`api/v1/programs/nutzt-${p}`, {headers: H})).status()).toBe(200);
     // a search that finds nothing says so, on both lists
-    await page.getByTestId('variable-search').fill('gibt es nicht xyz');
+    await page.getByTestId('variable-list-search').fill('gibt es nicht xyz');
     await expect(page.getByTestId('page-variables')).toContainText('No variable matches the search.');
     expect((await request.post('api/v1/programs', {headers: H, data: {program: {name: `Da ${p}`, active: false, visible: true, operable: true, rules: [{when: {op: 'all', groups: []}, then: []}]}}})).status()).toBe(201);
     await page.getByRole('tab', {name: 'Programs'}).click();
-    await page.getByTestId('program-search').fill('gibt es nicht xyz');
-    await expect(page.getByTestId('no-match')).toBeVisible();
+    await page.getByTestId('program-list-search').fill('gibt es nicht xyz');
+    await expect(page.getByTestId('page-programs')).toContainText('No program matches the search.');
     expect((await request.delete(`api/v1/programs/da-${p}`, {headers: H})).status()).toBe(200);
 
     expect((await request.delete(`api/v1/variables/${key}`, {headers: H})).status()).toBe(200);

@@ -135,18 +135,18 @@ test('the search, and a variable that programs use cannot be removed', async ({p
     await page.goto('./');
     await page.getByRole('tab', {name: 'System variables'}).click();
     // the import spec ran before (alphabetical order): its variables are there
-    await page.getByTestId('variable-search').fill('regen');
+    await page.getByTestId('variable-list-search').fill('regen');
     const regen = page.getByTestId('variable-regen');
     await expect(regen).toBeVisible();
     await expect(regen.getByTestId('variable-delete')).toBeDisabled();
     // the column Programs has their number, and their names at the pointer
     await expect(regen.getByTestId('variable-users')).not.toHaveText('0');
     await expect(regen.getByTestId('variable-users')).toHaveAttribute('title', /\S/);
-    await page.getByTestId('variable-search').fill('gibt es nicht');
+    await page.getByTestId('variable-list-search').fill('gibt es nicht');
     await expect(page.getByText('No variable matches the search.')).toBeVisible();
     // the CCU's counter variables are internal: hidden until asked for
-    await page.getByTestId('variable-search').fill('svenergycounter');
-    await expect(page.getByTestId('variable-list').locator('tbody tr')).toHaveCount(0);
+    await page.getByTestId('variable-list-search').fill('svenergycounter');
+    await expect(page.getByTestId('variable-list').locator('.hmm-tr')).toHaveCount(0);
     await page.getByTestId('show-internal-variables').check();
     await expect(page.getByTestId('variable-svenergycounteroldval-4711')).toBeVisible();
 });
@@ -158,7 +158,7 @@ test('every ?-icon of the page leads to a section the guide has', async ({page, 
         for (const href of await page.locator('a.lgc-helplink').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))) seen.add(href);
     };
     await collect();
-    await page.getByTestId('program-search').fill('markise regen');
+    await page.getByTestId('program-list-search').fill('markise regen');
     await page.getByTestId('program-open').click();
     await collect();
     await page.getByRole('tab', {name: 'System variables'}).click();
@@ -190,4 +190,56 @@ test.describe('in German', () => {
         await page.getByTestId('variable-dialog').getByTestId('var-save').click();
         await expect(page.getByTestId('var-name-error')).toHaveText('Eine Variable braucht einen Namen.');
     });
+});
+
+// The system values the addon does not keep itself: the number of service messages and the duty
+// cycle come from the system's interface processes, the sun's position from the location. What
+// is not known is a dash that says why - never a 0 that looks like a value (B-14). On the daemon
+// whose clock is the tests' (the sun's position waits for a clock that is set).
+test('the system values: a dash until they are known, then what the system says', async ({page, request}) => {
+    test.setTimeout(60_000);
+    const H = {'X-CCU-Addon-Request': '1'};
+    const BASE = 'http://127.0.0.1:18302/addons/logic/';
+    const SYSTEM = 'http://127.0.0.1:18082';
+    const value = (key: string) => page.getByTestId(`variable-${key}`).getByTestId('value');
+    expect((await request.delete(`${SYSTEM}/dev/status`)).ok()).toBeTruthy();
+    const settings = (await (await request.get(BASE + 'api/v1/overview')).json()).settings;
+    expect((await request.put(BASE + 'api/v1/settings', {headers: H, data: {...settings, location: undefined}})).ok()).toBeTruthy();
+
+    // the interface processes answer: two service messages, a duty cycle of 37.5 %
+    expect((await request.put(`${SYSTEM}/dev/status`, {data: {messages: 2, duty_cycle: 37.5}})).ok()).toBeTruthy();
+    await page.goto(BASE + '#/variables');
+    await expect(value('service-messages')).toHaveText('2');
+    await expect(value('duty-cycle')).toHaveText(/^37[.,]5$/);
+    await expect(value('alarm-messages')).toHaveText('0');
+    // the service messages go: the number follows (rfd answers an empty string then)
+    expect((await request.put(`${SYSTEM}/dev/status`, {data: {messages: 0, duty_cycle: 4}})).ok()).toBeTruthy();
+    await expect(value('service-messages')).toHaveText('0');
+    await expect(value('duty-cycle')).toHaveText('4');
+
+    // the sun: no location, so no value - a dash with the reason, and the way to the settings
+    for (const key of ['sun-azimuth', 'sun-elevation']) {
+        await expect(value(key)).toHaveText('–');
+        await expect(value(key)).toHaveAttribute('title', 'Not known: no location is set. Programs read 0.');
+    }
+    const box = await page.getByTestId('variable-sun-azimuth').boundingBox();
+    await expect(page.getByTestId('sun-hint')).toContainText('no location is set');
+    await page.getByTestId('sun-hint-settings').click();
+    await expect(page.getByTestId('page-settings')).toBeVisible();
+    await page.getByTestId('latitude').fill('52.52');
+    await page.getByTestId('longitude').fill('13.405');
+    await page.getByTestId('save-location').click();
+    await expect(page.getByTestId('settings-message')).toHaveText('The location was saved.');
+    await page.getByRole('tab', {name: 'System variables'}).click();
+    await expect(value('sun-azimuth')).toHaveText(/^\d+([.,]\d)?$/);
+    await expect(value('sun-elevation')).toHaveText(/^-?\d+([.,]\d)?$/);
+    await expect(page.getByTestId('sun-hint')).toHaveCount(0);
+    // the row keeps its box whether the value is known or not
+    const known = await page.getByTestId('variable-sun-azimuth').boundingBox();
+    expect([known?.width, known?.height]).toEqual([box?.width, box?.height]);
+
+    // the location is removed again: the dash is back
+    expect((await request.put(BASE + 'api/v1/settings', {headers: H, data: {...settings, location: undefined}})).ok()).toBeTruthy();
+    await expect(value('sun-azimuth')).toHaveText('–');
+    expect((await request.put(BASE + 'api/v1/settings', {headers: H, data: settings})).ok()).toBeTruthy();
 });

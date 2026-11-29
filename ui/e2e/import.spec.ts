@@ -72,8 +72,8 @@ test('a dry run shows the report and writes nothing; "Import" takes it over', as
 
 test('a program is shown as the CCU shows it, and can be switched and run', async ({page}) => {
     await page.goto('./');
-    await page.getByTestId('program-search').fill('markise regen');
-    await expect(page.getByTestId('program-list').locator('tbody tr')).toHaveCount(1);
+    await page.getByTestId('program-list-search').fill('markise regen');
+    await expect(page.getByTestId('program-list').locator('.hmm-tr')).toHaveCount(1);
     await page.getByTestId('program-open').click();
     const detail = page.getByTestId('program-detail');
     await expect(detail.getByTestId('program-name')).toHaveText('Markise bei Regen einfahren');
@@ -113,7 +113,7 @@ test('a program is shown as the CCU shows it, and can be switched and run', asyn
 
 test('a script that was one system.Exec is a command: the line as written, through the shell, its output into the variable', async ({page}) => {
     await page.goto('./');
-    await page.getByTestId('program-search').fill('wetter');
+    await page.getByTestId('program-list-search').fill('wetter');
     // (a command is no script: the program can be switched on once it was looked at)
     await expect(page.getByTestId('program-wetter-holen').getByTestId('program-active')).toBeEnabled();
     await page.getByTestId('program-open').click();
@@ -128,7 +128,7 @@ test('a script that was one system.Exec is a command: the line as written, throu
 
 test('a script is kept as text, the program cannot be switched on, and the page points to other tools', async ({page}) => {
     await page.goto('./');
-    await page.getByTestId('program-search').fill('zzL_Ia5');
+    await page.getByTestId('program-list-search').fill('zzL_Ia5');
     await expect(page.getByTestId('program-zzl-ia5').getByTestId('program-active')).toBeDisabled();
     await page.getByTestId('program-open').click();
     await expect(page.getByTestId('script-pointer')).toContainText('Node-RED (RedMatic), Home Assistant or ioBroker');
@@ -142,7 +142,7 @@ test('a script is kept as text, the program cannot be switched on, and the page 
 
 test('a time module program says when it would fire', async ({page}) => {
     await page.goto('./');
-    await page.getByTestId('program-search').fill('nachtabsenkung');
+    await page.getByTestId('program-list-search').fill('nachtabsenkung');
     await page.getByTestId('program-open').click();
     await expect(page.getByTestId('rule-0').getByTestId('line').first()).toContainText('weekly Mon, Wed, from 22:00, for 8 h');
     await expect(page.getByTestId('rule-0').getByTestId('line').first()).toContainText('trigger at the times');
@@ -264,7 +264,7 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the program reads as on the CCU', async ({page}) => {
         await page.goto('./');
-        await page.getByTestId('program-search').fill('heizperiode');
+        await page.getByTestId('program-list-search').fill('heizperiode');
         await page.getByTestId('program-heizperiode-schalten').getByTestId('program-open').click();
         const detail = page.getByTestId('program-detail');
         await expect(detail.getByTestId('rule-0')).toContainText('Bedingung: Wenn…');

@@ -45,6 +45,8 @@ test('what triggers what: sources with their last event, the listening programs 
     const device = page.getByTestId(`trigger-d:${TEMP}`);
     await expect(device.getByTestId('trigger-title')).toContainText('Thermostat Bad');
     await expect(device.getByTestId('trigger-title')).toContainText('ACTUAL_TEMPERATURE · 000A1B2C3D4E04:1');
+    // (the name and what follows it are two words, also for who reads the text and not the picture)
+    await expect(device.getByTestId('trigger-title')).toHaveText('Thermostat Bad ACTUAL_TEMPERATURE · 000A1B2C3D4E04:1');
     const listener = device.getByTestId('trigger-listener').filter({hasText: name});
     await expect(listener).toContainText('trigger when updated');
     await expect(listener).toContainText('⚠ runs at every report');
@@ -72,6 +74,8 @@ test('what triggers what: sources with their last event, the listening programs 
     await page.getByTestId('trigger-search').fill(name);
     await variable.getByTestId('trigger-program').click();
     await expect(page.getByTestId('program-name')).toHaveText(name);
+    // the device line names the device and its datapoint as two words
+    await expect(page.locator('.lgc-line-subject').first()).toHaveText('Thermostat Bad ACTUAL_TEMPERATURE');
     const own = page.getByTestId('program-triggers');
     await expect(own.locator('.lgc-trg')).toHaveCount(3);
     await expect(own.getByTestId(`trigger-d:${TEMP}`).getByTestId('trigger-listener')).toHaveCount(1);

@@ -10,7 +10,6 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -85,6 +84,8 @@ type Service struct {
 	trace      store.Ring
 	traceMu    sync.Mutex
 	traceSaved uint64
+	// traceUnsettled says the last write left entries that were too new (traceSettle)
+	traceUnsettled bool
 	// logs is the journal of the logged variables' changes (varlog.go); logWait holds lines
 	// that could not be written
 	logs    store.Journal
@@ -119,8 +120,12 @@ type Service struct {
 	onChange []func()
 	subMu    sync.Mutex
 	subs     []func(engine.Notification)
-	// saveSoon is signalled when the delayed activities changed
-	saveSoon chan struct{}
+	// saveSoon is signalled when the delayed activities changed, stateSoon when the state
+	// changed in a way that should not wait for the regular write, paceChanged when the
+	// settings' interval of that write did
+	saveSoon    chan struct{}
+	stateSoon   chan struct{}
+	paceChanged chan struct{}
 	// saver writes the state file and the file of the delayed activities (saver.go)
 	saver saver
 	// switches are programs a program's activity switched on or off: stored by a worker,
@@ -169,6 +174,10 @@ func Open(o Options) (*Service, error) {
 	s := &Service{o: o, tree: tree, state: store.StateFile{Path: filepath.Join(o.Dir, "state", "state.json")},
 		trace: store.Ring{Path: filepath.Join(o.Dir, "state", "trace.jsonl"), Max: engine.TraceKept}}
 	s.logs = newLogJournal(s.logPath())
+	s.saver.written.Since = time.Now()
+	if o.Clock != nil {
+		s.saver.written.Since = o.Clock.Now()
+	}
 	if _, err := store.Open(filepath.Join(o.Dir, "state")); err != nil {
 		return nil, err
 	}
@@ -206,8 +215,15 @@ func Open(o Options) (*Service, error) {
 	s.pushWake, s.pushDone = make(chan struct{}, 1), make(chan struct{})
 	s.loadRemote()
 	go s.pushWorker()
-	s.saveSoon = make(chan struct{}, 1)
-	s.eng = engine.New(engine.Options{Clock: o.Clock, Location: o.Location, ClockReady: o.ClockReady, Writer: o.Writer, Caller: o.Caller, Notify: s.fanOut, Log: o.Log})
+	s.saveSoon, s.stateSoon, s.paceChanged = make(chan struct{}, 1), make(chan struct{}, 1), make(chan struct{}, 1)
+	s.eng = engine.New(engine.Options{Clock: o.Clock, Location: o.Location, ClockReady: o.ClockReady, Writer: o.Writer, Caller: o.Caller, Notify: s.fanOut, Log: o.Log,
+		// the state changed in a way that should not wait for the regular write
+		Urgent: func() {
+			select {
+			case s.stateSoon <- struct{}{}:
+			default:
+			}
+		}})
 	s.loadSecrets()
 	s.switches = make(chan switchReq, 64)
 	s.switched = make(chan struct{})
@@ -218,17 +234,16 @@ func Open(o Options) (*Service, error) {
 	// the run trace first: what the state brings along (a delay that came due while the addon
 	// was stopped) is filed after it
 	s.loadTrace()
-	data, gen, damaged := s.state.Load(func(b []byte) bool { _, err := engine.UnmarshalState(b); return err == nil })
+	st, ok, fallback, damaged := s.loadState()
 	switch {
-	case data != nil:
-		st, _ := engine.UnmarshalState(data)
+	case ok:
 		// the delayed activities have a file of their own, never older than the state's
 		if list, ok := s.loadPending(); ok {
 			st.Pending = list
 		}
 		s.moveLogs(st)
 		s.eng.Import(st)
-		if gen > 0 {
+		if fallback {
 			s.stateNotice = "The state file was damaged; the one before it was used. Values written since then are lost."
 			s.logf("the state file is damaged: using the generation before")
 		}
@@ -307,6 +322,10 @@ func (s *Service) applySettings(st *model.Settings) {
 	if s.o.Pacer != nil {
 		s.o.Pacer(time.Duration(st.Pacing()) * time.Millisecond)
 	}
+	select {
+	case s.paceChanged <- struct{}{}:
+	default:
+	}
 }
 
 // Settings answers the addon's settings.
@@ -378,7 +397,7 @@ func (s *Service) Subscribe(f func(engine.Notification)) {
 
 func (s *Service) fanOut(n engine.Notification) {
 	if n.Kind == "pending" {
-		// the state file should follow soon: a delay must survive a power cut
+		// their file should follow soon: a delay must survive a power cut
 		select {
 		case s.saveSoon <- struct{}{}:
 		default:
@@ -461,29 +480,6 @@ func (s *Service) Notices() Notices {
 // within seconds instead of at its next regular turn, so that a delay survives a power cut.
 func (s *Service) SaveSoon() <-chan struct{} { return s.saveSoon }
 
-// SaveState writes the state file when the state changed, or always with force (at a stop).
-func (s *Service) SaveState(force bool) error {
-	terr := errors.Join(s.saveTrace(force), s.saveLogs())
-	st, dirty := s.eng.Export()
-	if !dirty && !force {
-		return terr
-	}
-	b, err := engine.MarshalState(st)
-	if err != nil {
-		return err
-	}
-	// the delayed activities first: their file is never the older of the two
-	perr := s.writePending(st.Pending)
-	err = s.state.Save(b)
-	if err == nil {
-		s.saver.mu.Lock()
-		s.saver.written.StateFiles++
-		s.saver.written.StateBytes += int64(len(b))
-		s.saver.mu.Unlock()
-	}
-	return errors.Join(err, perr, terr)
-}
-
 // traceSettle is how old an entry of the run trace is before it goes to disk: by then the
 // interface has answered its writes, and the entry says so.
 const traceSettle = 10 * time.Second
@@ -507,6 +503,13 @@ func (s *Service) loadTrace() {
 	s.eng.ImportTrace(runs)
 }
 
+// traceLeft says whether the last saveTrace left entries that were not settled yet.
+func (s *Service) traceLeft() bool {
+	s.traceMu.Lock()
+	defer s.traceMu.Unlock()
+	return s.traceUnsettled
+}
+
 // saveTrace appends the run trace's new entries to the ring on disk: those that are settled,
 // or all of them (at a stop).
 func (s *Service) saveTrace(all bool) error {
@@ -515,8 +518,10 @@ func (s *Service) saveTrace(all bool) error {
 	cut := s.eng.Now().Add(-traceSettle)
 	var lines [][]byte
 	last := s.traceSaved
+	s.traceUnsettled = false
 	for _, r := range s.eng.Trace(s.traceSaved) {
 		if !all && r.Time.After(cut) {
+			s.traceUnsettled = true
 			break
 		}
 		b, err := json.Marshal(r)
@@ -617,7 +622,7 @@ func (s *Service) Close() error {
 	s.Flush()
 	close(s.switches)
 	<-s.switched
-	err := s.SaveState(true)
+	_, err := s.save(saveStop)
 	s.queue.Close()
 	// a push under way to a remote that does not answer is not waited for: the next start
 	// pushes what is left

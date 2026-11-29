@@ -65,7 +65,7 @@ test('a device programs name is replaced by another one, after a look at what wo
     expect(stored.rules[0].when.groups[0].lines[0].device.address).toBe('000A1B2C3D4E03:1');
     expect(stored.rules[0].then[0].device.address).toBe('000A1B2C3D4E03:2');
     await page.getByRole('tab', {name: 'Programs'}).click();
-    await page.getByTestId('program-search').fill(name);
+    await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-detail')).toContainText('Steckdose Flur');
     await page.getByTestId('program-versions').click();

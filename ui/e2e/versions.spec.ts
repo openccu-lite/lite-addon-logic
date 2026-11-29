@@ -21,7 +21,7 @@ test('a program\'s versions: the list, the comparison line by line, a version br
     expect(await count()).toBe(3);
 
     await page.goto('./');
-    await page.getByTestId('program-search').fill(name);
+    await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-note')).toHaveText('zweite Notiz');
     await page.getByTestId('program-versions').click();
@@ -85,7 +85,7 @@ test('a variable\'s versions, from its edit dialog', async ({page, request}, inf
 
     await page.goto('./');
     await page.getByRole('tab', {name: 'System variables'}).click();
-    await page.getByTestId('variable-search').fill(`Stand ${p}`);
+    await page.getByTestId('variable-list-search').fill(`Stand ${p}`);
     await page.getByTestId(`variable-${key}`).getByTestId('variable-edit').click();
     await page.getByTestId('var-versions').click();
     const dialog = page.getByTestId('versions-dialog');
@@ -109,7 +109,7 @@ test.describe('in German', () => {
         const key = `wort-${info.project.name}`;
         expect((await request.post('api/v1/programs', {headers: H, data: {program: {name, active: false, visible: true, operable: true, rules: [{when: {op: 'all', groups: []}, then: []}]}}})).status()).toBe(201);
         await page.goto('./');
-        await page.getByTestId('program-search').fill(name);
+        await page.getByTestId('program-list-search').fill(name);
         await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
         await page.getByTestId('program-versions').click();
         const dialog = page.getByTestId('versions-dialog');

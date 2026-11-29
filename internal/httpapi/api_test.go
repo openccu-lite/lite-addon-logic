@@ -149,6 +149,21 @@ func TestVariablesAPI(t *testing.T) {
 	if sys["system"] != true || sys["def"].(map[string]any)["key"] != model.SystemAlarmMessages || sys["value"] != 0.0 || len(sys["users"].([]any)) != 0 {
 		t.Errorf("the system values: %v", sys)
 	}
+	// what the system did not say yet has no value and is marked; once it is fed it has one
+	if _, has := sys["unknown"]; has {
+		t.Errorf("the number of alarm messages is always known: %v", sys)
+	}
+	for _, v := range out["variables"].([]any)[1:] {
+		m := v.(map[string]any)
+		if m["value"] != nil || m["unknown"] != true || m["system"] != true {
+			t.Errorf("a system value nobody fed: %v", m)
+		}
+	}
+	e.svc.Engine().SetSystemValue(model.SystemDutyCycle, 37.5)
+	fed := e.want(200, "", "GET", "overview", nil)["variables"].([]any)[2].(map[string]any)
+	if _, has := fed["unknown"]; has || fed["value"] != 37.5 {
+		t.Errorf("the duty cycle once it is fed: %v", fed)
+	}
 	// create: a number with limits and a first value, an alarm, a list
 	out = e.want(201, "", "POST", "variables", map[string]any{"variable": map[string]any{"name": "Temperatur", "type": "number", "unit": "°C", "min": -40, "max": 60, "visible": true}, "value": 21.5})
 	if out["variable"].(map[string]any)["key"] != "temperatur" {

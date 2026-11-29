@@ -143,7 +143,7 @@ func (e *Engine) SetPrograms(programs map[string]*model.Program) {
 		}
 	}
 	e.pending = kept
-	e.dirty = true
+	e.touch(Now)
 	e.arm()
 }
 
@@ -316,6 +316,7 @@ func (e *Engine) SeedDevice(ref model.Ref, value any) {
 		if l.unseen {
 			truth, _ := e.truth(l)
 			l.truth, l.unseen = b2t(truth), false
+			e.touch(Soon)
 		}
 	}
 }
@@ -453,6 +454,7 @@ func (e *Engine) react(ev event) {
 			// the first value the line sees: it learns where it stands, nothing happened
 			truth, _ := e.truth(l)
 			l.truth, l.unseen = b2t(truth), false
+			e.touch(Soon)
 		}
 		if infoRank[info] > infoRank[why[lr.prog]] {
 			why[lr.prog] = info
@@ -531,10 +533,14 @@ func (e *Engine) execute(key string, ps *progState, c cause, mode string) {
 		// lines of the blocks after the one that ran, and forgets what it knew about them
 		for i, lt := range run.Lines {
 			l := ps.lines[i]
+			was, unseen := l.truth, l.unseen
 			if lt.Skipped {
 				l.truth, l.unseen = truthUnknown, false
 			} else {
 				l.truth, l.unseen = b2t(lt.Truth), lt.Unknown
+			}
+			if l.truth != was || l.unseen != unseen {
+				e.touch(Soon) // what the next "when changed" is measured against
 			}
 		}
 	}
@@ -549,8 +555,9 @@ func (e *Engine) execute(key string, ps *progState, c cause, mode string) {
 			run.Block = 0
 		}
 		e.runBlock(run, r, block)
+		e.touch(Soon) // a run belongs in the trace on storage before long
 	}
-	e.dirty = true
+	e.touch(Later)
 	if !run.None {
 		e.notify(Notification{Kind: "program", Key: key, Block: run.Block})
 	}
@@ -674,6 +681,9 @@ func (e *Engine) track(key string, i int, ls *lineState) {
 	}
 	holds, known := e.compares(ls)
 	if !holds {
+		if !ls.since.IsZero() {
+			e.touch(Soon)
+		}
 		ls.since = time.Time{}
 		if known {
 			ls.hint = time.Time{}
@@ -687,7 +697,7 @@ func (e *Engine) track(key string, i int, ls *lineState) {
 			ls.since = ls.hint // it held before the start already, the stored state says
 		}
 		ls.hint = time.Time{}
-		e.dirty = true
+		e.touch(Soon)
 	}
 	if ls.hold != nil {
 		return

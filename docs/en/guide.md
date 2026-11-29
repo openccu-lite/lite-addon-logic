@@ -14,7 +14,9 @@ ioBroker are the better tools.
 Whoever comes from a CCU starts with [Coming from a CCU](#from-ccu).
 
 The page has seven tabs: **Programs**, **System variables**, **Schedule**, **Triggers**, **History**, **Import** and
-**Settings**.
+**Settings**. The page's address names the tab that is open, and the program that is open on the Programs tab or
+chosen on the History tab (`…/addons/logic/#/programs/<program>`): a reload stays where it was, a bookmark or a link
+opens that place again, and the browser's back and forward walk through what was shown.
 
 ## <a id="from-ccu"></a>Coming from a CCU
 This chapter is for everyone who had programs and system variables on a CCU3 or on OpenCCU (RaspberryMatic) and now
@@ -92,8 +94,8 @@ second time ([Importing again](#import-again)).
   device's first report.
 - **A triggered alarm:** the CCU's database stores no alarm state, so every alarm variable starts as "never
   triggered".
-- **The numbers of service messages and the duty cycle** exist as [system values](#system-values), so imported
-  programs that check them stay valid - but this version does not feed them yet; they stand at 0.
+- **The numbers of service messages and the duty cycle** exist as [system values](#system-values), fed from the
+  system once a minute: imported programs that check them go on working.
 - **Whatever a program did only because it was damaged.** On the CCU a program could behave oddly after it had been
   edited in two browser tabs or copied, and people learned to "create the program anew". The import reads the program
   as it is written; if it relied on such damage, it behaves correctly here - which is differently.
@@ -233,17 +235,19 @@ condition lines and activities. Programs imported from a CCU that hold no script
 the quirks existing programs have grown used to, and with a few corrections named below.
 
 ### <a id="program-list"></a>The program list and one program
-The **Programs** tab lists every program: its state (*active*, *inactive*, *faulty*, *paused*), its name, what
-triggers it, and the last run with the block that ran (*Then*, *Else if …*, *Else*). The search finds programs by
-name, description and trigger. Internal programs are hidden and can be shown.
+The **Programs** tab lists every program: its state (*active*, *inactive*, *faulty*, *paused*), its name and
+description, its [marks](#program-marks), what [triggers](#triggers) it, the last run with the block that ran (*Then*,
+*Else if …*, *Else*) and the [next time](#time-next) a time module triggers it. The list can be
+[sorted, searched and filtered](#lists). Internal programs are hidden and can be shown (*show the internal programs*,
+beside *New program*).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/01-programs-dark.png"><img alt="The program list" src="../screenshots/en/01-programs.png"></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/02-program-dark.png"><img alt="A program" src="../screenshots/en/02-program.png"></picture>
 
-- The **active** switch turns a program on or off. A program with a script or with a fault (a variable or a program
+- The **active** switch at the end of a row turns a program on or off. A program with a script or with a fault (a variable or a program
   it refers to is gone) cannot be switched on.
-- A click on the name opens the program the way the CCU shows it: *Condition: If…*, *Else if…*, *Else…*, each with
+- A click on the name - or a double click anywhere on the row - opens the program the way the CCU shows it: *Condition: If…*, *Else if…*, *Else…*, each with
   its condition lines and their trigger mode, and *Activity: Then…* with the activities (*immediately* or *delayed
   by*). Lines that trigger the program are marked ⚡. A device this system does not have is shown by its address.
 - **Evaluate now** and **Run the first "Then"** start the program by hand (see below).
@@ -254,6 +258,33 @@ name, description and trigger. Internal programs are hidden and can be shown.
 Every row of the list has the same height. A text that does not fit its column - name, description, triggers - is
 cut with "…"; the whole text appears when the pointer rests on it. On a phone each program is a card with the same
 lines.
+
+### <a id="lists"></a>Sorting, searching and filtering the lists
+The lists of programs and of system variables are tables of the same kind as Homematic Manager's: the list's buttons,
+its search and the number of its rows in the line on top, the column labels, a line of filters, then the rows. The
+labels and the filters stay while the rows scroll. Every row has the same height; a text that does not fit its column
+is cut and is whole in the text at the pointer.
+
+- **Sorting:** a click on a column label sorts by that column (▲), the next click the other way round (▼), the third
+  shows the list as it comes again. Text is sorted the German way - umlauts with their base letters, numbers in a name
+  by their value (*Kanal 2* before *Kanal 10*) -, times by the time, values by the number where they are numbers, the
+  state with what needs attention first (*faulty*, *paused*, *active*, *inactive*). Rows that are equal in the sorted
+  column keep the order they had. A cell without a value (no description, no last run, a value that is not known)
+  stands last in both directions.
+- **Searching:** the field in the line on top finds the rows that have every word of it somewhere - in the name, the
+  description, the marks, the triggers, a value. *regen markise* finds the program named "Markise" that the variable
+  "Regen" triggers.
+- **Filtering by column:** each field of the filter line narrows the list by its own column ("contains"). The
+  **State** of the programs and the **Type** of the variables are lists to choose from. Search and filters work
+  together; the count at the right then says how many of the rows are shown (*3 of 12 programs*). When nothing is
+  left, the list says so and **Clear filter** empties the search and all fields.
+- **Column widths:** a column's right edge in the label line can be dragged; a double click on it fits the column to
+  its content. The columns keep their places when the list is sorted or filtered.
+- **In a narrow window** (a phone) the list keeps its columns and scrolls sideways inside its own frame; the labels follow.
+- **The address keeps it:** sorting, search and filters are part of the page's address
+  (`#/variables?sort=-value&q=regen&f.type=number`), so a reload shows the same rows in the same order, a bookmark or
+  link opens the list that way, and the browser's back returns to it from a program. Each of the two lists remembers
+  its own while the page is open.
 
 ### <a id="program-marks"></a>Marks in the list
 The column **Marks** says what to mind about a program:
@@ -331,7 +362,7 @@ activities, pauses of the loop guard, missed times), and search by program, trig
 one program only, is at the end of the program's view.
 
 The addon remembers the last 5000 entries of all programs together; they survive a restart of the addon and of the
-system, and are kept beside the addon's state, not with the program files. While it runs, the addon also keeps every
+system, and are kept beside the addon's state, not with the program files ([when they are written](#storage)). While it runs, the addon also keeps every
 program's own last 20 entries, however much the other programs have run since - a program that runs once a day still
 shows its last runs.
 
@@ -977,6 +1008,28 @@ For sunrise and sunset the addon must know where the system stands: latitude and
 positive (Berlin: 52.52 and 13.405). The **Settings** tab holds it; an import takes the CCU's location when none is
 set yet. **Without a location an astro time module never triggers** - the program then carries the mark *no location*.
 
+#### <a id="time-location-map"></a>The browser's location and the map
+The two numbers need not be typed:
+
+- **Use the browser's location** asks the browser where it is and enters that into the fields. The browser asks for
+  permission first. It gives its location only to a page opened over **HTTPS**; when the page is open over HTTP it
+  says so and, where it can, offers the link to the same page over HTTPS. Inside the system's page the location
+  cannot be asked (the system does not allow it to the pages it embeds): the page then offers to open Logic in a tab
+  of its own. When the permission is refused, the browser does not answer in time or cannot find out where it is, the
+  page says which of these it was.
+- **Set on a map** unfolds a map: a click sets the point, the marker can be dragged, and the fields and the marker
+  follow each other. Without a location the map shows Germany, Austria and Switzerland, with one the place.
+
+Either way the location is kept only with **Save**. The fields hold five decimals, about a metre.
+
+**The map loads map tiles from `tile.openstreetmap.org`**, the tile server of
+[OpenStreetMap](https://www.openstreetmap.org/copyright): the browser fetches them there once the map is unfolded,
+and not before. The server sees the address the browser comes from, the part of the map shown and the address the
+page is open at (without its path). The addon itself fetches nothing, and who does not unfold the map contacts
+nobody. Without a connection to the internet the map stays grey; the fields and the browser's location work without
+it. The map itself ([Leaflet](https://leafletjs.com), BSD-2-Clause) is part of the page and is loaded from nowhere
+else.
+
 ### <a id="time-clock"></a>The clock of the system
 - **After the start** the addon waits until the clock of the system is set (a system without a clock battery starts
   with an old time until the network is up): until then no time module fires and none is true, and the program carries
@@ -1044,8 +1097,8 @@ A delay survives a restart of the addon and of the system; one that came due whi
 dropped, not made up (see [What differs from the CCU](#differences)).
 
 ## <a id="settings"></a>Settings
-The **Settings** tab holds the [location](#time-location), the pause between write commands, the loop guard and the
-webhooks' [secrets](#secrets), and shows the time the addon goes by. The settings are in the file `settings.yaml` beside the programs and variables and
+The **Settings** tab holds the [location](#time-location), the pause between write commands, the loop guard, how often
+the addon [writes to storage](#storage) and the webhooks' [secrets](#secrets), and shows the time the addon goes by. The settings are in the file `settings.yaml` beside the programs and variables and
 are part of the history; what is not set there has its default.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/18-settings-dark.png"><img alt="The settings" src="../screenshots/en/18-settings.png"></picture>
@@ -1063,6 +1116,37 @@ seconds** is therefore **paused for 60 seconds**: it is marked *paused* in the l
 pause it runs again. The three figures can be changed (2 to 1000 runs, 1 to 600 seconds, a pause of 1 to 86400
 seconds; `loop_guard` with `runs`, `window_seconds`, `pause_seconds` in the file). A program that is paused again and
 again has a fault in its logic - the pause only keeps it from flooding the system.
+
+### <a id="storage"></a>Writing to storage
+Most systems keep their data on a memory card, and a card wears with every write - however small it is: the file
+system adds its own bookkeeping to each one. The addon therefore writes seldom, and quickly only what must not be lost:
+
+| What | On storage | A power cut costs |
+| --- | --- | --- |
+| A [delay](#schedule-delays) that was set, cancelled or carried out | within 5 seconds | the last seconds |
+| What you enter on the page; an [alarm](#alarms) that is triggered or acknowledged; an edit, an import | within 5 seconds - within half a minute when one follows the other | the last seconds |
+| A value a program or other software changed; a program that ran, with its entry in the [History](#trace); what a line with *trigger when changed* last saw; a change of a [logged](#variable-page) variable; the day's turn of a [device helper](#helpers) | within 20 seconds; when such changes keep coming, at the **pace of changes**: every 15 minutes unless set otherwise (1 minute to 1 day, never longer than the interval; `changes_minutes` in the file) | at most that pace: 15 minutes |
+| What comes back by itself: the counting of the device helpers, [computed values](#computed), the time of a write that changed no value | at the **interval**: every 6 hours unless set otherwise (1 minute to 1 day; `save_minutes` in the file) | nothing that stays lost - see below |
+
+- **A stop loses nothing.** When the addon or the system is stopped, restarted or updated, everything is written first.
+- **A device helper after a power cut:** its amounts and the device's reading they were counted up to are stored
+  together, as they stood at one moment. The device goes on counting meanwhile, and its first report after the start is
+  counted from the stored reading - the total and *today* are whole again. The day's turn is written when it happens,
+  so *yesterday* stays right. Only what a device counted before it restarted itself, or before its counter began anew,
+  in exactly that time is missing.
+- **A computed value** is calculated anew as soon as its inputs report.
+- **A value a program changed** in the last minutes before a power cut can be the older one afterwards - at most as
+  many minutes as *Changed values at the latest after* says, and only when programs change values all the time: a
+  change after a quiet time is written within 20 seconds whatever is set. Programs with
+  [check at system start](#start) are evaluated again then, as on the CCU. A shorter pace is more writes for a system
+  whose values never rest (at a minute about as many as before this setting existed), a longer one fewer.
+- Whenever something is written, everything that differs at that moment goes along: the counters too, as they stand.
+- Only what changed is written. The changes are appended to a small file (`state/state.delta` in the addon's data
+  folder) beside the whole state (`state/state.json`, with the one before it as `state.json.1`); the whole state is
+  written at a stop and when the changes have grown large. A line that a power cut ended in the middle is recognised
+  and left out; everything before it counts. A backup of the system takes these files as they are.
+- With an interval of a few minutes the addon writes about as often as it would without this setting: on a memory card
+  leave it at hours. The line under the setting says how often the addon has written since its start.
 
 ### <a id="secrets"></a>Secrets
 A token or a password a [webhook](#webhook) or a [command](#command) needs is not written into the program: it is
@@ -1103,8 +1187,9 @@ are this addon's; their values survive a restart of the addon and of the system.
 
 ### <a id="variable-page"></a>Variables on the page
 The **System variables** tab lists every variable: name, description, type, marks (*system value*, *internal*,
-*logged*), the number of programs that use it, its value and when it was last written. Every row has the same height;
-a text that does not fit its column is cut and is whole in the text at the pointer.
+*logged*), the number of programs that use it, its value and when it was last written. The list can be
+[sorted, searched and filtered](#lists) - by type, for example, or by value. Internal variables are hidden and can be
+shown (*show the internal variables*, beside the buttons).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/06-variables-dark.png"><img alt="The system variables" src="../screenshots/en/06-variables.png"></picture>
 
@@ -1141,7 +1226,8 @@ the CCU a changed list silently shifts the meaning of existing program lines.)
 
 A variable marked as **logged** remembers its last 500 changes. They are kept in a file of their own in the addon's
 data folder (`state/log.jsonl`, one line per change with its time), and only new changes are written to storage - a
-variable that changes often costs no more writes when its 500 are full.
+variable that changes often costs no more writes when its 500 are full. A change is [on storage](#storage) within 20
+seconds, or at the pace of changes (15 minutes unless set otherwise) when changes keep coming.
 
 ### <a id="variable-limits"></a>The limits of a number
 The smallest and the largest value hold where a person or other software writes: for input on the page and for writes
@@ -1274,10 +1360,16 @@ they cannot be written, neither by programs nor from the page nor by other softw
 | `sun-elevation` | how high the sun stands, in degrees above the horizon; negative when it is below |
 
 `alarm-messages` is kept by the addon itself. The sun's two values are computed for the [location](#time-location)
-every five minutes, to a tenth of a degree; without a location they stand at 0. They are meant for shading: *when
-`sun-azimuth` is from 135 to less than 225 and `sun-elevation` is greater than 25, lower the blind*. `service-messages`
-and `duty-cycle` are not fed yet in this version and stand at 0; imported programs that use them stay readable and
-valid.
+every five minutes, to a tenth of a degree. They are meant for shading: *when `sun-azimuth` is from 135 to less than 225
+and `sun-elevation` is greater than 25, lower the blind*.
+
+`service-messages` and `duty-cycle` come from the system: once a minute the addon asks the system's interface processes
+(BidCos-RF, HmIP-RF, wired) for their service messages and counts them, and for the duty cycle of the radio modules,
+of which it takes the highest. Asking costs no radio time. A change reaches a program within a minute.
+
+**A value that is not known is shown as a dash**, with the reason in its tooltip: the sun's two values while no
+location is set (the list then offers the way to the settings), `service-messages` and `duty-cycle` until the system
+has answered once after the addon's start. A program that reads such a value reads 0.
 
 ### <a id="start-value"></a>Value at system start
 A variable can get a fixed value after every start of the system; without it, it keeps its value. This is the general

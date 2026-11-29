@@ -2,6 +2,58 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] - 2026-11-29
+
+The sixth pre-release, for openccu-lite 2.0.0-rc.1 and later. **Far fewer writes to the memory card, lists that sort
+and filter, the location from a map.**
+
+- **The addon writes far less to the memory card:** it wrote its whole state within half a minute of every change -
+  on a system with device helpers that was every report of a meter, about 2 MB an hour. Now it writes only what
+  changed, and each kind of change when it has to be safe: a delay, an alarm and what you enter within seconds; a
+  value a program changed and a program's run within 20 seconds, or every 15 minutes when such changes keep coming
+  (a setting too: *Changed values at the latest after*, 1 minute to 1 hour);
+  what comes back by itself after a power cut - the counting of device helpers, computed values - every 6 hours and
+  when the addon stops. The interval is a setting (*Settings → Writing to storage*, *Write everything else every*,
+  1 minute to 1 day). A stop, a
+  restart or an update loses nothing, as before; after a power cut a device helper counts on from the stored reading
+  of its device, so its amounts are whole again with the device's next report. The guide's section *Writing to
+  storage* says what is written when; the Settings tab shows how often the addon has written since its start.
+
+- **The lists of programs and system variables look like Homematic Manager's tables and can be sorted and
+  filtered:** a click on a column label sorts by it (again: the other way round, a third time: as the list comes),
+  text the German way, times and numbers by their value. The search finds the rows with every word of it; a line of
+  filters narrows the list by column, the programs' state and the variables' type from a list of choices. The labels
+  and filters stay while the rows scroll, the columns keep their places, and in a narrow window the list scrolls
+  sideways inside itself. Sorting, search and filters are in the page's address, so a reload, a link and the browser's
+  back show the same list. The page takes its tables and its bar from the shared UI kit (occulite-ui 0.2.0).
+
+- **The location can be taken from the browser and set on a map:** on the Settings tab, *Use the browser's location*
+  asks the browser (over HTTPS; the page says why when it cannot be asked), and *Set on a map* unfolds a map to click
+  or drag the point on. Without a location the map shows Germany, Austria and Switzerland. The map's tiles come from
+  OpenStreetMap's tile server (`tile.openstreetmap.org`), fetched by the browser only once the map is unfolded; the
+  fields work without it.
+
+- **The page's address names where the page is:** the tab, and the program that is open on the Programs tab or chosen
+  on the History tab. A reload stays there, a bookmark or link opens it, and the browser's back and forward walk
+  through what was shown. An address the page does not know opens the programs.
+
+- **The system values "Servicemeldungen" and "DutyCycle" have their values:** they stood at 0. The number of service
+  messages and the duty cycle now come from the system's interface processes, once a minute.
+- **A system value that is not known is a dash, not a 0:** the sun's azimuth and elevation without a location (the
+  list says so and leads to the settings), the service messages and the duty cycle until the system has answered. The
+  tooltip says why.
+
+- **The bar on top of the page looks like Homematic Manager's:** the same height, the tabs as tall as the bar and
+  lying on its line, the alarm count, the version, the ?-link and the theme switch in one line at the right. In a
+  narrow window the bar is two lines of that height, and the tabs scroll in theirs instead of shrinking.
+
+- **A duration too long for the clock is refused:** a file that named millions of hours (`after: 7000000h`) was read
+  as some other duration. A duration is at most a hundred years now, and anything longer is an error of the file.
+
+- **A device's name and its datapoint are two words again:** a program's view read "Steckdose FlurSTATE", the
+  Triggers tab "Thermostat BadACTUAL_TEMPERATURE" and a run's value ran into its hint - also for a screen reader and
+  when the text is copied.
+
 ## [1.0.0-beta.4] - 2026-11-26
 
 The fifth pre-release, for openccu-lite 2.0.0-rc.1 and later. **openccu-lite's "Import" link opens the import.**

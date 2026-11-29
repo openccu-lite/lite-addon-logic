@@ -107,7 +107,7 @@ test('an astro time needs the location: set on the settings tab, then sunset tri
 
     await page.getByTestId('go-settings').click();
     await expect(page.getByTestId('settings')).toBeVisible();
-    await expect(page.getByTestId('settings-message')).toHaveText('No location is set.');
+    await expect(page.getByTestId('settings-message')).toHaveText("No location is set: the astro time modules do not trigger, and the sun's position has no value.");
     await expect(page.getByTestId('system-time')).toContainText('15/06/2026, 12:00');
     // the message line is there before and after: nothing jumps
     const before = await page.getByTestId('settings').boundingBox();

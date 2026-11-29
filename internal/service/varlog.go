@@ -13,13 +13,14 @@ import (
 )
 
 // The logged variables' changes: a journal beside the state file (state/log.jsonl), a line per
-// change - {"k":"<key>","t":"<time>","v":<value>} - appended at the state's pace with only the
+// change - {"k":"<key>","t":"<time>","v":<value>} - appended whenever the state has its turn, with only the
 // new lines, and rewritten with the newest engine.LogSize lines of every logged variable once
 // it holds more than twice of that. Nothing of it is kept in memory, and the state file holds
 // none of it: a system that logs twenty sensor values writes a few hundred bytes a minute for
 // them, where the state file used to carry every kept change at every write.
 //
-// A power cut costs the lines since the last write (half a minute at most) and may leave a
+// A power cut costs the lines since the last write (a logged change is one that should not
+// wait long: a quarter of an hour at most, saver.go) and may leave a
 // line cut short, which is not read; the rewrite is atomic (store.Journal).
 
 // logWaitMax is how many lines that could not be written wait for the next turn.

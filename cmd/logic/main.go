@@ -42,6 +42,7 @@ type options struct {
 	noSession             bool
 	devClock              string
 	devWakePort           int
+	statusEvery           time.Duration
 }
 
 func main() {
@@ -62,6 +63,7 @@ func main() {
 	flag.BoolVar(&o.noSession, "no-session-check", false, "serve the page without the session check (development only)")
 	flag.StringVar(&o.devClock, "dev-clock", "", "development only: run on a clock that stands still at this time (RFC 3339) and is moved through /api/v1/dev/clock")
 	flag.IntVar(&o.devWakePort, "dev-wake-port", 0, "development only: the UDP port Wake-on-LAN packets go to (9 by default)")
+	flag.DurationVar(&o.statusEvery, "status-every", time.Minute, "how often the number of service messages and the duty cycle are asked from the interface processes")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *showVersion {
@@ -149,6 +151,10 @@ func run(o options) error {
 	maxima := &system.Maxima{Params: &system.Catalog{Lite: lite, Own: rpciface.Interface}, Sink: svc.Engine(), Log: logf}
 	svc.OnChange(maxima.Kick)
 	go maxima.Run(ctx)
+	// the number of service messages and the duty cycle (the system values service-messages and
+	// duty-cycle), asked from the interface processes every minute
+	status := &system.Status{Lite: lite, Sink: svc.Engine(), Own: rpciface.Interface, Every: o.statusEvery, Log: logf}
+	go status.Run(ctx)
 	boot := bootID()
 	first := svc.SystemStart(boot)
 	if first {
@@ -171,13 +177,13 @@ func run(o options) error {
 			}
 		}
 	}()
-	// the state is written when it changed, at most every 30 s, and at the stop; the delayed
-	// activities go into a small file of their own five seconds after they changed (a delay
-	// survives a power cut, and a system full of delays does not write its whole state all the time)
+	// what goes to storage and when is the saver's (service/saver.go): the delayed activities
+	// and what must not be lost within seconds, what changed otherwise seldom, the rest at the
+	// settings' interval and at the stop
 	saved := make(chan struct{})
 	go func() {
 		defer close(saved)
-		svc.RunSaver(ctx, service.StateEvery, service.PendingEvery)
+		svc.RunSaver(ctx, service.Pace{})
 	}()
 
 	// the interface process "Logic": variables and programs as devices, on its own loopback port

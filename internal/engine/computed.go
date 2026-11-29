@@ -73,7 +73,7 @@ func (e *Engine) recompute(source string, silent bool) {
 		if silent {
 			if !equal(st.value, value) {
 				st.value = value
-				e.dirty = true
+				e.touch(Later)
 			}
 			e.recompute("var:"+key, true)
 			continue
@@ -99,7 +99,8 @@ func (e *Engine) recomputeAll() {
 		for _, k := range keys {
 			st := e.vars[k]
 			if value, ok := e.compute(st.def); ok && !equal(st.value, value) {
-				st.value, moved, e.dirty = value, true, true
+				st.value, moved = value, true
+				e.touch(Later)
 			}
 		}
 		if !moved {
