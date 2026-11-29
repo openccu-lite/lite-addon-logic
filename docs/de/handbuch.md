@@ -146,7 +146,12 @@ ausgelöst hat, was jede Zeile sah und welcher Block lief, und der [Probelauf](#
 8. **Ein Text unter „bei Änderung“ löst nur aus, wenn er anfängt oder aufhört, der Text in der Zeile zu sein** - nie
    von einem anderen Text zu einem anderen.
 9. **Eine Tastendruck-Zeile löst bei jedem Tastendruck aus,** ein langer Tastendruck bei jeder Wiederholung. Löst
-   etwas anderes das Programm aus, gilt eine Tasten-Zeile als wahr, sobald die Taste einmal gedrückt wurde.
+   etwas anderes das Programm aus, gilt eine Tasten-Zeile als wahr, sobald die Taste einmal gedrückt wurde. Logic
+   sagt dem System, welche HmIP-Tasten die Bedingungen seiner Programme verwenden (`reportValueUsage`, wie die Logik
+   der CCU): erst dann meldet eine HmIP-Fernbedienung oder ein Wandtaster ihre Tastendrücke; BidCos-Tasten melden sie
+   ohnehin. Ein System, das Addons diesen Aufruf noch nicht erlaubt, bekommt einmal eine Zeile im Protokoll und wird
+   alle 10 Minuten erneut gefragt; bis es aktualisiert ist, meldet eine Taste, die nur Logic verwendet, ihre
+   Tastendrücke womöglich nicht.
 10. **Ein Wertebereich ist „von … bis kleiner …“:** der erste Wert gehört dazu, der zweite nicht. Ein Bereich, dessen
     erster Wert über dem zweiten liegt (*von 50 bis kleiner 20*), ist nie wahr.
 

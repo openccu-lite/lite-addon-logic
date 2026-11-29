@@ -134,7 +134,11 @@ what every line saw and which block ran, and the [dry run](#dry-run) says it bef
 8. **A text under "when changed" triggers only when it starts or stops being the text in the line** - never from one
    other text to another.
 9. **A key press line triggers at every press,** a long press at every repetition. When something else triggers the
-   program, a key line counts as true once the key has been pressed.
+   program, a key line counts as true once the key has been pressed. Logic tells the system which HmIP keys its
+   programs' conditions use (`reportValueUsage`, as the CCU's logic does): an HmIP remote or wall button reports its
+   presses only then; BidCos keys report them anyway. A system that does not yet let addons make that call gets a line
+   in the log once and is asked again every 10 minutes; until it is updated, a key that only Logic uses may not
+   report its presses.
 10. **A number range is "from … to less than …":** the first value belongs to it, the second does not. A range whose
     first value is above its second (*from 50 to less than 20*) is never true.
 

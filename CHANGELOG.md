@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **HmIP keys used in programs report their presses:** an HmIP remote control or wall button reports a key press
+  only while the system has been told that the key is used - on a CCU its logic does that. The addon now tells the
+  system for every HmIP key its programs' conditions name, at its start and whenever programs are created, changed,
+  deleted or imported (and that a key is no longer used once its last program is gone). BidCos keys report anyway. A
+  system that does not yet let addons make that call gets one line in the log, and the addon asks again every 10
+  minutes.
 - **More displays for the activity *Display*:** besides the HmIP-WRCD it now composes the HM-Dis-WM55 (six lines with
   a colour each), the HM-Dis-EP-WM55 (three lines, a signal tone and a flash) and the homebrew e-paper display
   HB-DIS-EP-42BW (ten lines) - each line its own text or one the device keeps, with an icon - and takes the

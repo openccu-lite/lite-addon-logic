@@ -38,6 +38,60 @@ type Server struct {
 	// status is what the interface processes answer for getServiceMessages and
 	// listBidcosInterfaces (nil: they do not know the methods).
 	status *Status
+	// usage is what reportValueUsage set, by "interface/address/parameter" (a count of 0 is
+	// dropped); usageRefused makes lite-rpc refuse the call, as an older system does
+	usage        map[string]int
+	usageRefused bool
+}
+
+// Usage answers the counts reportValueUsage set, by "interface/address/parameter": one count per
+// datapoint, whoever sends it, as hmipserver keeps them.
+func (s *Server) Usage() map[string]int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string]int{}
+	for k, v := range s.usage {
+		out[k] = v
+	}
+	return out
+}
+
+// SetUsageRefused makes lite-rpc refuse reportValueUsage (-32601), as a system does whose
+// occulited still has it in the tier rpc:configure.
+func (s *Server) SetUsageRefused(refused bool) {
+	s.mu.Lock()
+	s.usageRefused = refused
+	s.mu.Unlock()
+}
+
+// usageAnswer answers reportValueUsage(address, parameter, count); ok is false for any other call.
+func (s *Server) usageAnswer(iface, method string, params []any) (result any, fault map[string]any, ok bool) {
+	if method != "reportValueUsage" {
+		return nil, nil, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.usageRefused {
+		return nil, map[string]any{"code": -32601, "message": "not permitted"}, true
+	}
+	var n float64
+	isNum := false
+	if len(params) == 3 {
+		n, isNum = params[2].(float64)
+	}
+	if !isNum {
+		return nil, map[string]any{"code": -1, "message": "reportValueUsage: address, parameter, count"}, true
+	}
+	if s.usage == nil {
+		s.usage = map[string]int{}
+	}
+	key := iface + "/" + fmt.Sprint(params[0]) + "/" + fmt.Sprint(params[1])
+	if n == 0 {
+		delete(s.usage, key)
+	} else {
+		s.usage[key] = int(n)
+	}
+	return true, nil, true
 }
 
 // Status is what the interface processes say about themselves: how many service messages
@@ -227,7 +281,11 @@ func (s *Server) Handler() http.Handler {
 			_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": nil})
 			return
 		}
-		if result, fault, ok := s.statusAnswer(r.PathValue("interface"), req.Method); ok {
+		result, fault, ok := s.statusAnswer(r.PathValue("interface"), req.Method)
+		if !ok {
+			result, fault, ok = s.usageAnswer(r.PathValue("interface"), req.Method, req.Params)
+		}
+		if ok {
 			answer := map[string]any{"jsonrpc": "2.0", "id": req.ID}
 			if fault != nil {
 				answer["error"] = fault
@@ -251,6 +309,11 @@ func (s *Server) Handler() http.Handler {
 		s.SetStatus(&st)
 	})
 	mux.HandleFunc("DELETE /dev/status", func(w http.ResponseWriter, r *http.Request) { s.SetStatus(nil) })
+	// the specs read which keys the addon told as used
+	mux.HandleFunc("GET /dev/usage", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(s.Usage())
+	})
 	// the specs read what the addon wrote, and let a device report a value
 	mux.HandleFunc("GET /dev/writes", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

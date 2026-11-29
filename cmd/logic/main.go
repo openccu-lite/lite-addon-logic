@@ -151,6 +151,11 @@ func run(o options) error {
 	maxima := &system.Maxima{Params: &system.Catalog{Lite: lite, Own: rpciface.Interface}, Sink: svc.Engine(), Log: logf}
 	svc.OnChange(maxima.Kick)
 	go maxima.Run(ctx)
+	// the HmIP keys the programs' conditions name are told to the system as used - their presses
+	// are reported only then (on a CCU ReGa does it)
+	usage := &system.Usage{Lite: lite, Sink: svc.Engine(), Log: logf}
+	svc.OnChange(usage.Kick)
+	go usage.Run(ctx)
 	// the number of service messages and the duty cycle (the system values service-messages and
 	// duty-cycle), asked from the interface processes every minute
 	status := &system.Status{Lite: lite, Sink: svc.Engine(), Own: rpciface.Interface, Every: o.statusEvery, Log: logf}

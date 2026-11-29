@@ -244,6 +244,23 @@ func (e *Engine) Refs() []model.Ref {
 	return out
 }
 
+// LineUses answers, for every device datapoint the programs' conditions name, how many lines
+// name it - over all programs, active or not: what the system is told is used
+// (system.Usage: a key's presses are reported only while its datapoint is said to be used).
+func (e *Engine) LineUses() map[model.Ref]int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := map[model.Ref]int{}
+	for _, ps := range e.progs {
+		ps.def.Lines(func(_ int, l *model.Line) {
+			if l.Device != nil {
+				out[*l.Device]++
+			}
+		})
+	}
+	return out
+}
+
 // Program answers a program's runtime state.
 func (e *Engine) Program(key string) (ProgramInfo, bool) {
 	e.mu.Lock()
