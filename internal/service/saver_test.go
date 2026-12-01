@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -162,8 +163,12 @@ func TestRunSaverCoalesces(t *testing.T) {
 	later(t, s)
 	// (the loop guard would stop a program that runs this often)
 	s.Engine().SetLoopGuard(engine.LoopGuard{Runs: 1 << 20, Window: time.Second, Pause: time.Second})
-	var logs []string
-	s.o.Log = func(f string, a ...any) { logs = append(logs, f) }
+	var (
+		logMu sync.Mutex
+		logs  []string
+	)
+	s.o.Log = func(f string, a ...any) { logMu.Lock(); logs = append(logs, f); logMu.Unlock() }
+	said := func() string { logMu.Lock(); defer logMu.Unlock(); return strings.Join(logs, "\n") }
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	const pendingEvery, stateEvery = 40 * time.Millisecond, 150 * time.Millisecond
@@ -210,7 +215,13 @@ func TestRunSaverCoalesces(t *testing.T) {
 	if want := len(s.Engine().PendingActions()); strings.Count(string(data), `"id":`) != want {
 		t.Errorf("the file has %d delays, the engine %d", strings.Count(string(data), `"id":`), want)
 	}
-	// a write that fails is said, and the saver goes on
+	// a write that fails is said, and the saver goes on. The saver above may have stopped
+	// before its planned write: the engine then still holds a change that should not wait, and
+	// tells nobody again (it tells only when the urgency rises) - the state is written here
+	// first, so that the run below is a change the engine tells the new saver about.
+	if _, err := s.save(saveChanges); err != nil {
+		t.Fatal(err)
+	}
 	ctx, cancel = context.WithCancel(context.Background())
 	done = make(chan struct{})
 	_ = os.Remove(s.pendingPath())
@@ -219,17 +230,21 @@ func TestRunSaverCoalesces(t *testing.T) {
 		s.RunSaver(ctx, Pace{Settle: 10 * time.Millisecond, Gap: 20 * time.Millisecond, Every: time.Hour, Settled: 10 * time.Millisecond})
 		close(done)
 	}()
+	start = time.Now()
 	_ = s.Engine().RunProgram("spaeter", model.RunThen)
-	time.Sleep(200 * time.Millisecond)
+	// ... and tries again, long before the next regular turn (an hour): twice within seconds
+	for time.Since(start) < 10*time.Second && (strings.Count(said(), "the state could not be written") < 2 || !strings.Contains(said(), "the delayed activities could not be written")) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	elapsed = time.Since(start)
 	cancel()
 	<-done
-	all := strings.Join(logs, "\n")
-	if !strings.Contains(all, "the delayed activities could not be written") || !strings.Contains(all, "the state could not be written") {
-		t.Errorf("logs: %v", logs)
+	all := said()
+	if !strings.Contains(all, "the delayed activities could not be written") {
+		t.Errorf("logs: %v", all)
 	}
-	// ... and tries again, long before the next regular turn: more than once in this time
 	if n := strings.Count(all, "the state could not be written"); n < 2 {
-		t.Errorf("a failed write of the state was tried %d times", n)
+		t.Errorf("a failed write of the state was tried %d times in %v", n, elapsed)
 	}
 }
 
