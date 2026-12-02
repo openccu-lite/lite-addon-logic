@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.6] - 2026-12-02
+
+The seventh pre-release, for openccu-lite 2.0.0-rc.1 and later. **No more stack traces in the system's journal
+every minute; HmIP keys used in programs report their presses; more displays.**
+
 - **No more stack traces in the system's journal every minute:** reading the number of service messages and the duty
   cycle, the addon also asked the virtual heating groups (VirtualDevices), which know neither question - and the HmIP
   server wrote each of those two calls a minute into the journal with a full stack trace, most of the journal on a
