@@ -36,8 +36,10 @@ type Server struct {
 	// gitHost is the git host of /dev/git/, made when first asked for.
 	gitHost *GitRemote
 	// status is what the interface processes answer for getServiceMessages and
-	// listBidcosInterfaces (nil: they do not know the methods).
-	status *Status
+	// listBidcosInterfaces (nil: the first does not answer); statusCalls counts those calls by
+	// "interface method"
+	status      *Status
+	statusCalls map[string]int
 	// usage is what reportValueUsage set, by "interface/address/parameter" (a count of 0 is
 	// dropped); usageRefused makes lite-rpc refuse the call, as an older system does
 	usage        map[string]int
@@ -101,25 +103,48 @@ type Status struct {
 	DutyCycle float64 `json:"duty_cycle"`
 }
 
-// SetStatus sets what getServiceMessages and listBidcosInterfaces answer (nil: an unknown method).
+// SetStatus sets what getServiceMessages and listBidcosInterfaces answer (nil: the process does
+// not answer them).
 func (s *Server) SetStatus(st *Status) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.status = st
 }
 
+// StatusCalls counts the getServiceMessages and listBidcosInterfaces calls by "interface method".
+func (s *Server) StatusCalls() map[string]int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string]int{}
+	for k, v := range s.statusCalls {
+		out[k] = v
+	}
+	return out
+}
+
 // statusAnswer answers the two calls the addon reads the status with; ok is false for any other.
-// The first interface process is the one that has the radio module and the messages; the others
-// do not know the methods.
+// The first interface process is the one that has the radio module and the messages - until the
+// status is set it does not answer, as lite-rpc says it for a process that is down; the others
+// do not know the methods (a fault), and VirtualDevices answers them with an empty body, as
+// hmipserver does (lite-rpc: an undecodable answer).
 func (s *Server) statusAnswer(iface, method string) (result any, fault map[string]any, ok bool) {
 	if method != "getServiceMessages" && method != "listBidcosInterfaces" {
 		return nil, nil, false
 	}
 	s.mu.Lock()
 	st := s.status
+	if s.statusCalls == nil {
+		s.statusCalls = map[string]int{}
+	}
+	s.statusCalls[iface+" "+method]++
 	s.mu.Unlock()
-	if st == nil || len(s.Lite.Interfaces) == 0 || s.Lite.Interfaces[0] != iface {
-		return nil, map[string]any{"code": -32601, "message": method + ": unknown method"}, true
+	switch {
+	case iface == "VirtualDevices":
+		return nil, map[string]any{"code": -32000, "message": "the interface process does not answer: VirtualDevices: undecodable answer: EOF"}, true
+	case len(s.Lite.Interfaces) == 0 || s.Lite.Interfaces[0] != iface:
+		return nil, map[string]any{"code": -1, "message": method + ": unknown method"}, true
+	case st == nil:
+		return nil, map[string]any{"code": -32000, "message": "the interface process does not answer: " + iface + ": connection refused"}, true
 	}
 	if method == "listBidcosInterfaces" {
 		return []map[string]any{{"ADDRESS": "FAKE0000001", "CONNECTED": true, "DEFAULT": true, "DUTY_CYCLE": st.DutyCycle, "TYPE": "CCU2"}}, nil, true

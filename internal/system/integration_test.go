@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -190,12 +191,14 @@ func TestNames(t *testing.T) {
 	}
 }
 
-// The status against the fake system, through the kit's client: the interface processes do not
-// know the two calls until they are told what to answer; then the numbers arrive, and "no
-// message" is rfd's empty string.
+// The status against the fake system, through the kit's client: the radio's process does not
+// answer the two calls until it is told what to answer; then the numbers arrive, and "no
+// message" is rfd's empty string. VirtualDevices is never asked; BidCos-Wired, which does not
+// know the calls, is asked once (B-17).
 func TestStatusAgainstTheSystem(t *testing.T) {
 	fake := fakesys.New()
 	defer fake.Close()
+	fake.Lite.Interfaces = []string{"HmIP-RF", "BidCos-Wired", "VirtualDevices", "Logic"}
 	srv := httptest.NewServer(fake.Handler())
 	defer srv.Close()
 	lite := litesource.New(srv.URL, addonkit.StaticToken("t"))
@@ -210,5 +213,9 @@ func TestStatusAgainstTheSystem(t *testing.T) {
 	fake.SetStatus(&fakesys.Status{})
 	if r, err := st.Read(context.Background()); err != nil || r != (system.Reading{MessagesOK: true, DutyCycleOK: true}) {
 		t.Fatalf("without messages: %+v %v", r, err)
+	}
+	want := map[string]int{"HmIP-RF getServiceMessages": 3, "HmIP-RF listBidcosInterfaces": 3, "BidCos-Wired getServiceMessages": 1, "BidCos-Wired listBidcosInterfaces": 1}
+	if got := fake.StatusCalls(); !reflect.DeepEqual(got, want) {
+		t.Errorf("calls: %v", got)
 	}
 }

@@ -1423,7 +1423,9 @@ and `sun-elevation` is greater than 25, lower the blind*.
 
 `service-messages` and `duty-cycle` come from the system: once a minute the addon asks the system's interface processes
 (BidCos-RF, HmIP-RF, wired) for their service messages and counts them, and for the duty cycle of the radio modules,
-of which it takes the highest. Asking costs no radio time. A change reaches a program within a minute.
+of which it takes the highest. Asking costs no radio time. A change reaches a program within a minute. The virtual
+heating groups (VirtualDevices) have neither and are not asked; a process that does not know one of the two questions
+(the wired one has no radio module) is asked it once and then left alone until it restarts.
 
 **A value that is not known is shown as a dash**, with the reason in its tooltip: the sun's two values while no
 location is set (the list then offers the way to the settings), `service-messages` and `duty-cycle` until the system

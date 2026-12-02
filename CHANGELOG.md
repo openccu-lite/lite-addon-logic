@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- **No more stack traces in the system's journal every minute:** reading the number of service messages and the duty
+  cycle, the addon also asked the virtual heating groups (VirtualDevices), which know neither question - and the HmIP
+  server wrote each of those two calls a minute into the journal with a full stack trace, most of the journal on a
+  system that runs for a while. The heating groups are no longer asked, and a process that does not know one of the
+  two questions is asked it once and then left alone until it restarts.
 - **HmIP keys used in programs report their presses:** an HmIP remote control or wall button reports a key press
   only while the system has been told that the key is used - on a CCU its logic does that. The addon now tells the
   system for every HmIP key its programs' conditions name, at its start and whenever programs are created, changed,

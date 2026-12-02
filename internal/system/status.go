@@ -3,6 +3,9 @@ package system
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource"
@@ -32,6 +35,13 @@ type StatusSink interface {
 // An interface that does not answer, or does not know the method, is left out. A value is only
 // told when at least one interface answered for it: until then it stays unknown, and after
 // that it keeps what it had.
+//
+// Two kinds of interface are not asked every minute (B-17): VirtualDevices - hmipserver's
+// heating groups, which know neither method and log every such call with a stack trace - is
+// never asked, as occulited leaves it out of its own reading of the radio modules; and a method
+// an interface answered with a fault (it does not know it: hs485d and listBidcosInterfaces, an
+// addon's interface) is not asked of that interface again until the interface was seen down or
+// gone, or after Forget. An interface that does not answer at all is asked again next time.
 type Status struct {
 	Lite StatusSource
 	Sink StatusSink
@@ -40,8 +50,99 @@ type Status struct {
 	// Every is the time between two readings (a minute when zero).
 	Every time.Duration
 	Log   func(format string, args ...any)
+	// Forget is how long a method an interface did not know is left alone before it is asked
+	// once more (six hours when zero): a process updated in place may know it then.
+	Forget time.Duration
+	// Now is the clock (time.Now when nil).
+	Now func() time.Time
 
 	failing bool
+	mu      sync.Mutex
+	// unknown holds "interface method" -> when the interface answered that it does not know it
+	unknown map[string]time.Time
+}
+
+// VirtualDevices is hmipserver's interface of the heating groups: no radio module, no service
+// messages, and every unknown call a stack trace in the journal.
+const VirtualDevices = "VirtualDevices"
+
+// skipped tells an interface the status never asks: the addon's own, one that is not running,
+// and VirtualDevices (by its name: lite-rpc does not tell the process's URL, whose /groups path
+// occulited looks at as well).
+func (s *Status) skipped(i litesource.Interface) bool {
+	return i.Name == s.Own || !i.Running || i.Name == VirtualDevices
+}
+
+// notKnown tells an error that says the interface process does not know the method: a fault
+// it answered (or lite-rpc's own refusal), or an answer that is no XML-RPC at all - hmipserver
+// answers a method it has no handler for with an empty body. An interface process that does not
+// answer, a timeout or an HTTP error is none of these: it is asked again.
+func notKnown(err error) bool {
+	var re *litesource.RPCError
+	if !errors.As(err, &re) {
+		return false
+	}
+	return re.Code != -32000 || strings.Contains(re.Message, "undecodable answer")
+}
+
+func (s *Status) now() time.Time {
+	if s.Now != nil {
+		return s.Now()
+	}
+	return time.Now()
+}
+
+// ask calls method on the interface, unless it said before that it does not know it; a fault
+// that says so is remembered.
+func (s *Status) ask(ctx context.Context, iface, method string) (json.RawMessage, bool) {
+	key := iface + " " + method
+	forget := s.Forget
+	if forget <= 0 {
+		forget = 6 * time.Hour
+	}
+	s.mu.Lock()
+	since, known := s.unknown[key]
+	if known && s.now().Sub(since) < forget {
+		s.mu.Unlock()
+		return nil, false
+	}
+	delete(s.unknown, key)
+	s.mu.Unlock()
+	raw, err := s.Lite.Call(ctx, iface, method)
+	if err == nil {
+		return raw, true
+	}
+	if notKnown(err) {
+		s.mu.Lock()
+		if s.unknown == nil {
+			s.unknown = map[string]time.Time{}
+		}
+		s.unknown[key] = s.now()
+		s.mu.Unlock()
+		if s.Log != nil {
+			s.Log("the interface %s does not know %s (%v): not asked again until it restarts", iface, method, err)
+		}
+	}
+	return nil, false
+}
+
+// restarted forgets what the interfaces did not know when they are down or gone: a process that
+// comes back may be another one.
+func (s *Status) restarted(ifs []litesource.Interface) {
+	up := map[string]bool{}
+	for _, i := range ifs {
+		if i.Running {
+			up[i.Name] = true
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key := range s.unknown {
+		name, _, _ := strings.Cut(key, " ")
+		if !up[name] {
+			delete(s.unknown, key)
+		}
+	}
 }
 
 // Reading is what one round found.
@@ -67,18 +168,19 @@ func (s *Status) Read(ctx context.Context) (Reading, error) {
 	if err != nil {
 		return r, err
 	}
+	s.restarted(ifs)
 	for _, i := range ifs {
-		if i.Name == s.Own || !i.Running {
+		if s.skipped(i) {
 			continue
 		}
 		// rfd answers an empty string when it has none; everything that is no list counts as none
-		if raw, err := s.Lite.Call(ctx, i.Name, "getServiceMessages"); err == nil {
+		if raw, ok := s.ask(ctx, i.Name, "getServiceMessages"); ok {
 			var list []json.RawMessage
 			_ = json.Unmarshal(raw, &list)
 			r.Messages += len(list)
 			r.MessagesOK = true
 		}
-		if raw, err := s.Lite.Call(ctx, i.Name, "listBidcosInterfaces"); err == nil {
+		if raw, ok := s.ask(ctx, i.Name, "listBidcosInterfaces"); ok {
 			var list []bidcosInterface
 			_ = json.Unmarshal(raw, &list)
 			for _, b := range list {

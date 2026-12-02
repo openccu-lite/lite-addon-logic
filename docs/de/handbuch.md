@@ -1525,7 +1525,9 @@ von 135 bis kleiner 225 und `sun-elevation` größer 25 ist, die Jalousie herunt
 `service-messages` und `duty-cycle` kommen vom System: einmal in der Minute fragt das Addon die Schnittstellenprozesse
 des Systems (BidCos-RF, HmIP-RF, Wired) nach ihren Servicemeldungen und zählt sie, und nach dem Duty Cycle der
 Funkmodule, von denen es den höchsten nimmt. Die Abfrage kostet keine Funkzeit. Eine Änderung erreicht ein Programm
-innerhalb einer Minute.
+innerhalb einer Minute. Die virtuellen Heizgruppen (VirtualDevices) haben beides nicht und werden nicht gefragt; ein
+Prozess, der eine der beiden Fragen nicht kennt (der für Wired hat kein Funkmodul), wird einmal gefragt und dann in Ruhe
+gelassen, bis er neu startet.
 
 **Ein Wert, der nicht bekannt ist, wird als Strich angezeigt**, mit dem Grund im Tooltip: die beiden Werte der Sonne,
 solange kein Standort eingetragen ist (die Liste bietet dann den Weg zu den Einstellungen an), `service-messages` und
