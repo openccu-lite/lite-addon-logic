@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.7] - 2026-12-05
+
+The eighth pre-release, for openccu-lite 2.0.0-rc.1 and later. **Imported system variables and programs say where
+they came from, so other software finds them again.**
+
 - **Other software finds imported variables and programs again:** a system variable or a program that was imported
   from a CCU now says in its device description on the interface "Logic" where it came from - `LOGIC_REGA_ID` (its id
   in the CCU's ReGa database), `LOGIC_REGA_SERIAL` (the serial number the CCU went by) and `LOGIC_DESCRIPTION` (its
