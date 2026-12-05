@@ -8,6 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
+	"regexp"
 	"strings"
 )
 
@@ -20,6 +22,12 @@ type Source struct {
 	Latitude  string // time.conf of the backup; the database's own gateway-config when that is empty
 	Longitude string
 	Timezone  string
+	// Serial is the serial number the CCU went by towards other software: the SGTIN of its HmIP
+	// radio module, else the radio module's serial number - what /var/board_sgtin and
+	// /var/board_serial held there. A backup names it (the HmIP server's file of its access
+	// point, else rfd's ids file); a bare database does not, and its own gateway-config holds a
+	// placeholder. Empty when the source does not say.
+	Serial string
 
 	keep bool  // read keeps root
 	root *node // the database's elements
@@ -87,15 +95,27 @@ func read(r io.Reader, tree bool) (*Source, error) {
 	return src, nil
 }
 
+// sgtin is an HmIP radio module's SGTIN, as the HmIP server names its access point's files.
+var sgtin = regexp.MustCompile(`^[0-9A-F]{24}$`)
+
 func (src *Source) readInner(r io.Reader) error {
 	gz, err := gzip.NewReader(r)
 	if err != nil {
 		return fmt.Errorf("usr_local.tar.gz: %w", err)
 	}
 	inner := tar.NewReader(gz)
+	// the serial: the one access point the HmIP server kept files of (two are a module exchange
+	// that never finished - which one the CCU went by, the backup cannot say), else rfd's
+	ids, points := "", map[string]bool{}
 	for {
 		h, err := inner.Next()
 		if err == io.EOF {
+			src.Serial = ids
+			if len(points) == 1 {
+				for p := range points {
+					src.Serial = p
+				}
+			}
 			return nil
 		}
 		if err != nil {
@@ -114,6 +134,12 @@ func (src *Source) readInner(r io.Reader) error {
 		case strings.HasSuffix(h.Name, "etc/config/time.conf"):
 			kv := keyValues(readSmall(inner))
 			src.Latitude, src.Longitude, src.Timezone = kv["LATITUDE"], kv["LONGITUDE"], kv["TIMEZONE"]
+		case strings.HasSuffix(h.Name, "etc/config/ids"):
+			ids = keyValues(readSmall(inner))["SerialNumber"]
+		case strings.HasSuffix(path.Dir(h.Name), "etc/config/crRFD/data") && strings.HasSuffix(h.Name, ".ap"):
+			if name := strings.TrimSuffix(path.Base(h.Name), ".ap"); sgtin.MatchString(name) {
+				points[name] = true
+			}
 		}
 	}
 }

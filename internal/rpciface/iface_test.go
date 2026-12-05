@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
+	"github.com/openccu-lite/lite-addon-logic/internal/importer"
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 )
 
@@ -31,6 +32,14 @@ type fake struct {
 	notify func(engine.Notification)
 	calls  []string
 	fail   error
+	// origins: what the imports' records say (none unless a test sets it)
+	origins importer.Origins
+}
+
+func (f *fake) Origins() importer.Origins {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.origins
 }
 
 func (f *fake) Variables() []engine.VariableInfo {
@@ -174,6 +183,8 @@ func newClient(t *testing.T) *client {
 				c.events = append(c.events, fmt.Sprintf("%v %v %v=%#v", p[0], p[1], p[2], p[3]))
 			}
 			res = []any{}
+		case "updateDevice":
+			c.calls = append(c.calls, fmt.Sprintf("updateDevice %v %v %v", args[0], args[1], args[2]))
 		default:
 			c.calls = append(c.calls, method)
 		}

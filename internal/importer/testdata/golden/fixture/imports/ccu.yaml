@@ -1,5 +1,4 @@
 source: ccu
-serial: "12345678"
 programs:
   1067: zzl-ia5
   1128: zzl-ib31

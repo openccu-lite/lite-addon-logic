@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -31,6 +32,32 @@ func TestFetchSystem(t *testing.T) {
 	src, err := FetchSystem(context.Background(), srv.Client(), srv.URL+"/")
 	if err != nil || src.Kind != "regadom" || len(src.DB.Programs) != 20 {
 		t.Fatalf("%+v %v", src, err)
+	}
+	// the kept database is this system's own: its serial number is the one this system says,
+	// the SGTIN before the radio module's serial number
+	if src.Serial != "" {
+		t.Errorf("a serial number where the system has no file: %q", src.Serial)
+	}
+	dir := t.TempDir()
+	defer func(was []string) { SerialFiles = was }(SerialFiles)
+	SerialFiles = []string{filepath.Join(dir, "board_sgtin"), filepath.Join(dir, "board_serial")}
+	for _, c := range []struct{ sgtin, serial, want string }{
+		{"", "", ""},
+		{"", "NEQ1234567\n", "NEQ1234567"},
+		{" \n", "NEQ1234567", "NEQ1234567"},
+		{"3014F711A0001F58A9B2C3D4\n", "58A9B2C3D4\n", "3014F711A0001F58A9B2C3D4"},
+	} {
+		for i, text := range []string{c.sgtin, c.serial} {
+			_ = os.Remove(SerialFiles[i])
+			if text != "" {
+				if err := os.WriteFile(SerialFiles[i], []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if src, err := FetchSystem(context.Background(), srv.Client(), srv.URL); err != nil || src.Serial != c.want {
+			t.Errorf("%+v: %q %v", c, src.Serial, err)
+		}
 	}
 	status = http.StatusNotFound
 	if _, err := FetchSystem(context.Background(), srv.Client(), srv.URL); !errors.Is(err, ErrNoSystemDatabase) {

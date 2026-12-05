@@ -98,7 +98,7 @@ func Import(src *regadom.Source, opt Options) *Result {
 		m.loc = time.Local
 	}
 	m.res = &Result{Values: map[string]any{},
-		Ledger: &Ledger{Source: opt.Source, Serial: src.DB.Serial, Firmware: src.Firmware, Programs: map[int]string{}, Variables: map[int]string{}},
+		Ledger: &Ledger{Source: opt.Source, Serial: src.Serial, Firmware: src.Firmware, Programs: map[int]string{}, Variables: map[int]string{}},
 		Report: &Report{Source: opt.Source, Kind: src.Kind, Firmware: src.Firmware, AllInactive: opt.AllInactive,
 			Programs: []ProgramReport{}, Variables: []VariableReport{}, Devices: []DeviceReport{}, Histogram: []Count{},
 			Location: Location{Latitude: src.Latitude, Longitude: src.Longitude, Timezone: src.Timezone}}}

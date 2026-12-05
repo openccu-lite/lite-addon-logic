@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/regadom"
@@ -36,5 +37,28 @@ func FetchSystem(ctx context.Context, client *http.Client, base string) (*regado
 	case res.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("the system's ReGa database: the system answered %s", res.Status)
 	}
-	return regadom.Read(res.Body)
+	src, err := regadom.Read(res.Body)
+	if err == nil && src.Serial == "" {
+		// the kept database is this system's own from the day of the switch: the CCU it was went
+		// by the serial number this system has
+		src.Serial = SystemSerial(SerialFiles)
+	}
+	return src, err
+}
+
+// SerialFiles are where a system says its serial number, the first that has one counts: the
+// HmIP radio module's SGTIN, else the radio module's serial number. A CCU answered other
+// software's question for its serial number from the same two files.
+var SerialFiles = []string{"/var/board_sgtin", "/var/board_serial"}
+
+// SystemSerial reads the first of the files that holds something; "" when none does.
+func SystemSerial(files []string) string {
+	for _, f := range files {
+		if b, err := os.ReadFile(f); err == nil {
+			if s := strings.TrimSpace(string(b)); s != "" {
+				return s
+			}
+		}
+	}
+	return ""
 }

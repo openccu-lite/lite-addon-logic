@@ -14,6 +14,7 @@ import (
 
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/regadom"
+	"github.com/openccu-lite/lite-addon-logic/internal/store"
 )
 
 var update = flag.Bool("update", false, "rewrite the golden files")
@@ -628,6 +629,91 @@ func TestLedger(t *testing.T) {
 	}
 	if !ValidSource("ferienhaus") || ValidSource("../x") {
 		t.Error("ValidSource")
+	}
+	// the serial number: a source that says none keeps the one an earlier import named - unless
+	// that is the placeholder of a ledger written before the backup was asked; one that says
+	// its own keeps its own
+	for _, c := range []struct{ now, before, want string }{
+		{"", "NEQ1234567", "NEQ1234567"},
+		{"", PlaceholderSerial, ""},
+		{"", "", ""},
+		{"3014F711A0001F58A9B2C3D4", "NEQ1234567", "3014F711A0001F58A9B2C3D4"},
+		{"3014F711A0001F58A9B2C3D4", PlaceholderSerial, "3014F711A0001F58A9B2C3D4"},
+	} {
+		l := &Ledger{Source: "ccu", Serial: c.now, Programs: map[int]string{}, Variables: map[int]string{}}
+		l.Merge(&Ledger{Source: "ccu", Serial: c.before})
+		if l.Serial != c.want {
+			t.Errorf("%+v: %q", c, l.Serial)
+		}
+	}
+}
+
+// The ledger takes the serial number the source says, never the database's own gateway-config
+// entry (a placeholder on a CCU3 and OpenCCU).
+func TestLedgerSerial(t *testing.T) {
+	src := source(t, "devices")
+	if src.DB.Serial == "" {
+		t.Fatal("the test database has no gateway-config entry any more")
+	}
+	if res := Import(src, Options{}); res.Ledger.Serial != "" {
+		t.Errorf("a bare database: %q", res.Ledger.Serial)
+	}
+	src.Serial = "3014F711A0001F58A9B2C3D4"
+	res := Import(src, Options{Previous: &Ledger{Source: "ccu", Serial: "NEQ1234567", Programs: map[int]string{}, Variables: map[int]string{}}})
+	if res.Ledger.Serial != "3014F711A0001F58A9B2C3D4" || !strings.Contains(string(res.Ledger.Encode()), "serial: \"3014F711A0001F58A9B2C3D4\"\n") {
+		t.Errorf("%q", res.Ledger.Serial)
+	}
+	src.Serial = ""
+	if res := Import(src, Options{Previous: res.Ledger}); res.Ledger.Serial != "3014F711A0001F58A9B2C3D4" {
+		t.Errorf("the database alone after the backup: %q", res.Ledger.Serial)
+	}
+}
+
+// What the ledgers of a tree say about where each object came from.
+func TestLoadOrigins(t *testing.T) {
+	if o := LoadOrigins(nil); len(o.Programs) != 0 || len(o.Variables) != 0 || o.Programs == nil || o.Variables == nil {
+		t.Errorf("no tree: %+v", o)
+	}
+	tree := &store.Tree{Dir: t.TempDir()}
+	if o := LoadOrigins(tree); len(o.Programs) != 0 || len(o.Variables) != 0 {
+		t.Errorf("no import yet: %+v", o)
+	}
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(tree.Dir, path)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(tree.Dir, path), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// the usual one: a CCU with its serial number; -17 is a variable the import made up, and two
+	// ids on one key (a hand's work) give the lower one
+	write("imports/ccu.yaml", string((&Ledger{Source: "ccu", Serial: "3014F711A0001F58A9B2C3D4", Firmware: "3.89.8",
+		Programs: map[int]string{2001: "licht", 2002: "markise"}, Variables: map[int]string{1234: "urlaub", 1300: "urlaub", -17: "tag", 0: "nichts"}}).Encode()))
+	// a ledger written before the serial number was asked of the backup: the placeholder is none
+	write("imports/alt.yaml", string((&Ledger{Source: "alt", Serial: PlaceholderSerial, Programs: map[int]string{55: "alt-programm", 77: "licht"}, Variables: map[int]string{66: "alt-variable", 88: "urlaub"}}).Encode()))
+	// what is no ledger: another file, a folder, a name that is no source's, a file nobody can read
+	write("imports/notes.txt", "x")
+	write("imports/ordner.yaml/x", "x")
+	write("imports/Not A Source.yaml", "source: x\n")
+	write("imports/kaputt.yaml", "source: [\n")
+	got := LoadOrigins(tree)
+	want := Origins{
+		// "licht" and "urlaub" are in both: the first ledger by its name has them, "alt"
+		Programs:  map[string]Origin{"alt-programm": {ID: 55}, "licht": {ID: 77}, "markise": {ID: 2002, Serial: "3014F711A0001F58A9B2C3D4"}},
+		Variables: map[string]Origin{"alt-variable": {ID: 66}, "urlaub": {ID: 88}},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("%+v\nwant %+v", got, want)
+	}
+	// without the older ledger the CCU's own entries count, the lower id of the two
+	if err := os.Remove(filepath.Join(tree.Dir, "imports/alt.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	got = LoadOrigins(tree)
+	if o := got.Variables["urlaub"]; o != (Origin{ID: 1234, Serial: "3014F711A0001F58A9B2C3D4"}) || len(got.Variables) != 1 || got.Programs["licht"].ID != 2001 {
+		t.Errorf("%+v", got)
 	}
 }
 

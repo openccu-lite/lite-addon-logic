@@ -7,6 +7,8 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"slices"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -453,7 +455,16 @@ func sbk(t *testing.T, inner map[string][]byte, outer map[string][]byte) []byte 
 	var in bytes.Buffer
 	gz := gzip.NewWriter(&in)
 	tw := tar.NewWriter(gz)
-	for _, name := range []string{"usr/local/etc/config/ids", "usr/local/etc/config/time.conf", "usr/local/etc/config/homematic.regadom.bak", "usr/local/etc/config/homematic.regadom"} {
+	// the files every backup has in their order, then whatever else the test gives
+	names := []string{"usr/local/etc/config/ids", "usr/local/etc/config/time.conf", "usr/local/etc/config/homematic.regadom.bak", "usr/local/etc/config/homematic.regadom"}
+	var more []string
+	for name := range inner {
+		if !slices.Contains(names, name) {
+			more = append(more, name)
+		}
+	}
+	sort.Strings(more)
+	for _, name := range append(names, more...) {
 		body, ok := inner[name]
 		if !ok {
 			continue
@@ -612,4 +623,44 @@ func FuzzParse(f *testing.F) {
 			_, _ = src.DB.Chain(p)
 		}
 	})
+}
+
+// A backup says which serial number the CCU went by: the SGTIN of the one access point the HmIP
+// server kept files of, else rfd's ids file. A bare database says none, whatever its
+// gateway-config holds.
+func TestSourceSerial(t *testing.T) {
+	body, err := os.ReadFile("testdata/devices.regadom")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const cfg = "usr/local/etc/config/"
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		want  string
+	}{
+		{"the access point's SGTIN before rfd's serial number", map[string]string{cfg + "ids": "BidCoS-Address=0x123456\nSerialNumber=58A9B2C3D4\n",
+			cfg + "crRFD/data/3014F711A0001F58A9B2C3D4.ap": "x", cfg + "crRFD/data/3014F711A0001F58A9B2C3D4.apkx": "x", cfg + "crRFD/data/3014F711A0001F58A9B2C3D4.bbkx": "x"}, "3014F711A0001F58A9B2C3D4"},
+		{"no HmIP: rfd's", map[string]string{cfg + "ids": "BidCoS-Address=0x123456\nSerialNumber=NEQ1234567\n"}, "NEQ1234567"},
+		{"two access points (an exchange that did not finish): rfd's", map[string]string{cfg + "ids": "SerialNumber=NEQ1234567\n",
+			cfg + "crRFD/data/3014F711A0001F58A9B2C3D4.ap": "x", cfg + "crRFD/data/3014F711A000000000000001.ap": "x"}, "NEQ1234567"},
+		{"two access points and no ids", map[string]string{cfg + "crRFD/data/3014F711A0001F58A9B2C3D4.ap": "x", cfg + "crRFD/data/3014F711A000000000000001.ap": "x"}, ""},
+		{"files that are no access point's", map[string]string{cfg + "crRFD/data/notes.ap": "x", cfg + "crRFD/data/3014F711A0001F58A9B2C3D4.dev": "x", cfg + "other/3014F711A0001F58A9B2C3D4.ap": "x"}, ""},
+		{"an ids file without the line", map[string]string{cfg + "ids": "BidCoS-Address=0x123456\n"}, ""},
+		{"nothing", nil, ""},
+	} {
+		inner := map[string][]byte{cfg + "homematic.regadom": body}
+		for k, v := range c.files {
+			inner[k] = []byte(v)
+		}
+		src, err := Read(bytes.NewReader(sbk(t, inner, nil)))
+		if err != nil || src.Serial != c.want {
+			t.Errorf("%s: %q %v, want %q", c.name, src.Serial, err, c.want)
+		}
+	}
+	// the database alone: its gateway-config has a serial-number entry, which is not one
+	src, err := Read(bytes.NewReader(body))
+	if err != nil || src.Serial != "" || src.DB.Serial != "NEQ7654321" {
+		t.Errorf("a bare database: %q %q %v", src.Serial, src.DB.Serial, err)
+	}
 }

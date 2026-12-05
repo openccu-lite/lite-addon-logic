@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
+	"github.com/openccu-lite/lite-addon-logic/internal/importer"
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 )
 
@@ -47,10 +48,25 @@ const (
 	opEvent = 4
 )
 
+// The fields a device's description has beside Homematic's when the object was imported from a
+// CCU: where it came from, so software that knew the object on the CCU finds it again. An object
+// made here has none of them.
+const (
+	// FieldRegaID is the object's id in the CCU's ReGa database (an integer).
+	FieldRegaID = "LOGIC_REGA_ID"
+	// FieldRegaSerial is the serial number that CCU went by; left out when the import's source
+	// did not say it.
+	FieldRegaSerial = "LOGIC_REGA_SERIAL"
+	// FieldDescription is the object's description as it is now ("" when it has none).
+	FieldDescription = "LOGIC_DESCRIPTION"
+)
+
 // Program is a program as the interface shows it.
 type Program struct {
-	Key      string
-	Name     string
+	Key  string
+	Name string
+	// Note is the description.
+	Note     string
 	Active   bool
 	Operable bool
 	// Visible and Internal are the CCU's "sichtbar" and "systemintern".
@@ -64,6 +80,8 @@ type Program struct {
 type Backend interface {
 	Variables() []engine.VariableInfo
 	Programs() []Program
+	// Origins says which variables and programs were imported from a CCU, and from where.
+	Origins() importer.Origins
 	// SetVariable is a write from outside: limits hold, system values are read-only.
 	SetVariable(key string, value any) error
 	Acknowledge(key string) error
@@ -109,6 +127,26 @@ type device struct {
 	// visible and internal are the object's flags; the value channel's FLAGS carry them.
 	visible  bool
 	internal bool
+	// origin is where an imported object came from (nil: made here), note its description.
+	origin *importer.Origin
+	note   string
+}
+
+// from notes the object's origin, when it has one. The origin is not part of the fingerprint:
+// the datapoints are the same wherever the object came from.
+func (d *device) from(origins map[string]importer.Origin, note string) {
+	if o, ok := origins[d.key]; ok {
+		d.origin, d.note = &o, note
+	}
+}
+
+// extra is what the description says beyond Homematic's fields, as one text: a change of it is
+// reported as a changed device, not as a new one.
+func (d *device) extra() string {
+	if d.origin == nil {
+		return ""
+	}
+	return fmt.Sprintf("%d|%s|%s", d.origin.ID, d.origin.Serial, d.note)
 }
 
 func (d *device) param(name string) *param {
@@ -224,6 +262,12 @@ func (d *device) channels() []string { return []string{d.address + ":0", d.addre
 func (d *device) descriptions() []any {
 	dev := map[string]any{"ADDRESS": d.address, "TYPE": d.typ, "PARENT": "", "CHILDREN": d.channels(), "PARAMSETS": []string{"MASTER"},
 		"FIRMWARE": d.firmware, "VERSION": 1, "FLAGS": 1, "INTERFACE": Interface, "RF_ADDRESS": 0, "ROAMING": 0, "RX_MODE": 0}
+	if d.origin != nil {
+		dev[FieldRegaID], dev[FieldDescription] = d.origin.ID, d.note
+		if d.origin.Serial != "" {
+			dev[FieldRegaSerial] = d.origin.Serial
+		}
+	}
 	channel := func(index int, typ string, flags int) map[string]any {
 		return map[string]any{"ADDRESS": d.address + ":" + strconv.Itoa(index), "TYPE": typ, "PARENT": d.address, "PARENT_TYPE": d.typ, "INDEX": index,
 			"PARAMSETS": []string{"MASTER", "VALUES"}, "VERSION": 1, "FLAGS": flags, "DIRECTION": 0, "AES_ACTIVE": 0,
@@ -235,15 +279,18 @@ func (d *device) descriptions() []any {
 // build makes the devices of everything the backend has, by address.
 func build(b Backend) map[string]*device {
 	out := map[string]*device{}
+	origins := b.Origins()
 	for _, v := range b.Variables() {
 		if v.Def != nil && model.ValidKey(v.Def.Key) {
 			d := variableDevice(v.Def)
+			d.from(origins.Variables, v.Def.Note)
 			out[d.address] = d
 		}
 	}
 	for _, p := range b.Programs() {
 		if model.ValidKey(p.Key) {
 			d := programDevice(p)
+			d.from(origins.Programs, p.Note)
 			out[d.address] = d
 		}
 	}

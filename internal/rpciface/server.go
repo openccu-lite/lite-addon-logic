@@ -316,7 +316,8 @@ func (s *Server) event(n engine.Notification) {
 }
 
 // sync rebuilds the devices and announces what came and went. A device whose descriptions
-// changed (another type, other limits or entries) goes and comes.
+// changed (another type, other limits or entries) goes and comes; one whose origin fields
+// changed is reported as changed.
 func (s *Server) sync() {
 	next := build(s.o.Backend)
 	s.mu.Lock()
@@ -330,9 +331,16 @@ func (s *Server) sync() {
 			gone = append(gone, d.address, d.address+":0", d.address+":1")
 		}
 	}
+	// a device that stays and says something else about where it came from (an import named the
+	// serial number, the description was edited) is a changed one: updateDevice, hint 0
+	var changed []string
 	for _, d := range sorted(next) {
-		if p := prev[d.address]; p == nil || p.firmware != d.firmware || p.channelType() != d.channelType() {
+		p := prev[d.address]
+		switch {
+		case p == nil || p.firmware != d.firmware || p.channelType() != d.channelType():
 			come = append(come, d.descriptions()...)
+		case p.extra() != d.extra():
+			changed = append(changed, d.address)
 		}
 	}
 	for _, sub := range s.snapshot() {
@@ -341,6 +349,9 @@ func (s *Server) sync() {
 		}
 		if len(come) > 0 {
 			_, _ = s.call(sub, "newDevices", sub.id, come)
+		}
+		for _, a := range changed {
+			_, _ = s.call(sub, "updateDevice", sub.id, a, 0)
 		}
 	}
 	s.names()

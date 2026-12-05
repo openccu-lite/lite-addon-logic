@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- **Other software finds imported variables and programs again:** a system variable or a program that was imported
+  from a CCU now says in its device description on the interface "Logic" where it came from - `LOGIC_REGA_ID` (its id
+  in the CCU's ReGa database), `LOGIC_REGA_SERIAL` (the serial number the CCU went by) and `LOGIC_DESCRIPTION` (its
+  description). An integration that knew the object on the CCU, Home Assistant's for one, can give it the same
+  entity again instead of a new one. Objects made on the addon's page have none of the three. The import reads the
+  serial number from a system backup, and takes the system's own for the database kept on the system; a CCU imported
+  with an earlier version gets it with one more import of its backup, which updates the same files. The guide's
+  chapter *For other software* describes the fields.
+
 ## [1.0.0-beta.6] - 2026-12-02
 
 The seventh pre-release, for openccu-lite 2.0.0-rc.1 and later. **No more stack traces in the system's journal

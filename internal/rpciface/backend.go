@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
+	"github.com/openccu-lite/lite-addon-logic/internal/importer"
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/repo"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
@@ -42,10 +43,14 @@ func (b ServiceBackend) Programs() []Program {
 	eng := b.Svc.Engine()
 	var out []Program
 	for _, p := range b.Svc.Programs() {
-		out = append(out, Program{Key: p.Program.Key, Name: p.Program.Name, Active: p.Program.Active, Operable: p.Program.Operable, Visible: p.Program.Visible, Internal: p.Program.Internal, LastRun: eng.LastRun(p.Program.Key)})
+		out = append(out, Program{Key: p.Program.Key, Name: p.Program.Name, Note: p.Program.Note, Active: p.Program.Active, Operable: p.Program.Operable, Visible: p.Program.Visible, Internal: p.Program.Internal, LastRun: eng.LastRun(p.Program.Key)})
 	}
 	return out
 }
+
+// Origins are the imports' records in the tree: read each time, so an import, a restored folder
+// and a version brought back show at the next look.
+func (b ServiceBackend) Origins() importer.Origins { return importer.LoadOrigins(b.Svc.Tree()) }
 
 // SetVariable is a write from outside: the limits hold (OQ-23).
 func (b ServiceBackend) SetVariable(key string, value any) error {

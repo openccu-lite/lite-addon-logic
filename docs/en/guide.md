@@ -1441,7 +1441,8 @@ The import takes over the programs and system variables of a CCU. It only reads;
 
 ### <a id="import-sources"></a>Sources
 - **A system backup** (`.sbk`) of a CCU3, a CCU2 or OpenCCU/RaspberryMatic. The location and the time zone come
-  from it too, when they were set on the CCU.
+  from it too, when they were set on the CCU, and the CCU's serial number, by which
+  [other software finds the variables and programs again](#interface-origin).
 - **A ReGa database** (`homematic.regadom`), as the CCU keeps it under `/etc/config/`.
 - **The database kept on the system:** after the switch from (Open)CCU the old CCU's ReGa database stays on the
   system until it is removed on the *Backup* page. It is as it was on the day of the switch.
@@ -1780,6 +1781,38 @@ The field `FLAGS` of the channel `:1` says what is set as **visible** and **inte
 the values Homematic has for channels: 1 for visible, 2 for internal, 3 for both, 0 for neither. A user interface
 can decide by it what to show; the system's Control page leaves what is not visible out of its list of unassigned
 channels (a checkbox shows it) and shows it where it is assigned to a room or a function.
+
+### <a id="interface-origin"></a>Variables and programs that came from a CCU
+A system variable or a program that was **imported from a CCU** says in its device description where it came from.
+Software that knew the object on the CCU finds it again that way: Home Assistant's Homematic(IP) Local, for one,
+names a system variable `<serial>_sysvar_<id>` and a program `<serial>_program_<id>`. The description of the device
+`var-…` or `prg-…` (not of its channels), as `listDevices` and `getDeviceDescription` answer it, has three fields
+more:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `LOGIC_REGA_ID` | integer | the object's id in the CCU's ReGa database - the id the CCU itself named for the variable or the program |
+| `LOGIC_REGA_SERIAL` | string | the serial number the CCU went by: the SGTIN of its HmIP radio module (24 characters), else the serial number of its radio module (10 characters) - what `/var/board_sgtin` and `/var/board_serial` held there. Left out when the import could not learn it |
+| `LOGIC_DESCRIPTION` | string | the description of the variable or the program as it is on the addon's page now: the CCU's until somebody changes it; empty when there is none |
+
+- **Made here, no fields:** a variable or a program created on the addon's page has none of the three, and neither
+  have the system values and the day amounts a device helper adds. Whether `LOGIC_REGA_ID` is there says whether
+  the object came from a CCU.
+- **Where the serial number comes from:** a system backup (`.sbk`) names it. For the database kept on the system it
+  is this system's own - the same hardware the CCU ran on. A bare `homematic.regadom` does not say it; the field is
+  then left out until a backup of the same CCU is imported. Imports made with 1.0.0-beta.6 or earlier did not note
+  the serial number either: import the CCU once more, which updates the same files and adds it. Software that finds
+  no serial number takes the system's own.
+- **Home Assistant's keys** use the last ten characters of the serial number, in lower case.
+- **The fields stay:** they come from the record of the imports (`imports/<source>.yaml` in the folder of programs
+  and variables), which is part of the history, of every backup of the system and of what goes to a remote. They
+  survive a restart, a restore and a version brought back. Renaming changes nothing - address and origin hang on the
+  key - and another import of the same CCU keeps the ids. A variable or a program deleted here and created again
+  under the same key counts as the imported one again, as another import would take it. The import keeps one record
+  and is made for one CCU: after the import of a different CCU the serial number is that one's.
+- **A change is reported, the device stays:** the three fields are not part of the `FIRMWARE` fingerprint. When one
+  changes - the description was edited, an import added the serial number - the interface sends `updateDevice` with
+  the device's address and the hint 0.
 
 ### <a id="interface-variable"></a>Datapoints of a system variable
 | Datapoint | Type | Meaning |

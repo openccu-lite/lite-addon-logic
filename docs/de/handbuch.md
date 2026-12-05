@@ -1545,7 +1545,8 @@ Der Import übernimmt Programme und Systemvariablen einer CCU. Er liest nur; an 
 
 ### <a id="import-sources"></a>Quellen
 - **Eine Systemsicherung** (`.sbk`) einer CCU3, einer CCU2 oder von OpenCCU/RaspberryMatic. Aus ihr kommen auch der
-  Standort und die Zeitzone, wenn sie auf der Zentrale eingestellt waren.
+  Standort und die Zeitzone, wenn sie auf der Zentrale eingestellt waren, und die Seriennummer der Zentrale, an der
+  [andere Software die Variablen und Programme wiederfindet](#interface-origin).
 - **Eine ReGa-Datenbank** (`homematic.regadom`), wie sie auf der Zentrale unter `/etc/config/` liegt.
 - **Die Datenbank, die auf dem System geblieben ist:** nach dem Umstieg von (Open)CCU bleibt die ReGa-Datenbank der
   alten Zentrale auf dem System, bis man sie auf der Seite *Sicherung* entfernt. Sie hat den Stand vom Tag des
@@ -1899,6 +1900,40 @@ eingestellt ist, mit den Werten, die Homematic für Kanäle kennt: 1 für sichtb
 0 für keines. Eine Oberfläche kann danach entscheiden, was sie zeigt; die Bedienung des Systems lässt Unsichtbares
 aus ihrer Liste der nicht zugeordneten Kanäle weg (ein Häkchen zeigt es) und zeigt es dort, wo es einem Raum oder
 Gewerk zugeordnet ist.
+
+### <a id="interface-origin"></a>Variablen und Programme, die von einer Zentrale stammen
+Eine Systemvariable oder ein Programm, das **von einer Zentrale importiert** wurde, sagt in seiner
+Gerätebeschreibung, woher es stammt. Software, die das Objekt auf der Zentrale kannte, findet es so wieder:
+Homematic(IP) Local für Home Assistant etwa nennt eine Systemvariable `<Seriennummer>_sysvar_<ID>` und ein Programm
+`<Seriennummer>_program_<ID>`. Die Beschreibung des Geräts `var-…` oder `prg-…` (nicht die seiner Kanäle), wie
+`listDevices` und `getDeviceDescription` sie liefern, hat drei Felder mehr:
+
+| Feld | Typ | Bedeutung |
+| --- | --- | --- |
+| `LOGIC_REGA_ID` | Ganzzahl | die ID des Objekts in der ReGa-Datenbank der Zentrale – die ID, die die Zentrale selbst für die Variable oder das Programm nannte |
+| `LOGIC_REGA_SERIAL` | Zeichenkette | die Seriennummer, unter der die Zentrale auftrat: die SGTIN ihres HmIP-Funkmoduls (24 Zeichen), sonst die Seriennummer ihres Funkmoduls (10 Zeichen) – was dort in `/var/board_sgtin` und `/var/board_serial` stand. Fehlt, wenn der Import sie nicht erfahren konnte |
+| `LOGIC_DESCRIPTION` | Zeichenkette | die Beschreibung der Variablen oder des Programms, wie sie jetzt auf der Seite des Addons steht: die der Zentrale, bis jemand sie ändert; leer, wenn es keine gibt |
+
+- **Hier angelegt, keine Felder:** Eine Variable oder ein Programm, das auf der Seite des Addons angelegt wurde, hat
+  keines der drei, ebenso wenig die Systemwerte und die Tagesmengen, die ein Gerätehelfer hinzufügt. Ob
+  `LOGIC_REGA_ID` vorhanden ist, sagt also, ob das Objekt von einer Zentrale stammt.
+- **Woher die Seriennummer kommt:** Eine Systemsicherung (`.sbk`) nennt sie. Bei der auf dem System verbliebenen
+  Datenbank ist es die des Systems selbst – dieselbe Hardware, auf der die Zentrale lief. Eine bloße
+  `homematic.regadom` nennt sie nicht; das Feld fehlt dann, bis eine Sicherung derselben Zentrale importiert wird.
+  Importe mit 1.0.0-beta.6 oder früher haben die Seriennummer ebenfalls nicht festgehalten: Importieren Sie die
+  Zentrale noch einmal, das aktualisiert dieselben Dateien und trägt sie nach. Software, die keine Seriennummer
+  findet, nimmt die des Systems.
+- **Die Schlüssel von Home Assistant** verwenden die letzten zehn Zeichen der Seriennummer in Kleinbuchstaben.
+- **Die Felder bleiben:** Sie stammen aus dem Vermerk der Importe (`imports/<Quelle>.yaml` im Ordner der Programme
+  und Variablen), der zum Verlauf gehört, zu jeder Sicherung des Systems und zu dem, was an ein Remote geht. Sie
+  überstehen einen Neustart, ein Zurückspielen und eine zurückgeholte Version. Umbenennen ändert nichts – Adresse
+  und Herkunft hängen am Schlüssel –, und ein weiterer Import derselben Zentrale behält die IDs. Eine Variable oder
+  ein Programm, das hier gelöscht und unter demselben Schlüssel neu angelegt wird, gilt wieder als das importierte,
+  so wie ein weiterer Import es übernähme. Der Import führt einen Vermerk und ist für eine Zentrale gedacht: Nach dem
+  Import einer anderen Zentrale ist die Seriennummer deren.
+- **Eine Änderung wird gemeldet, das Gerät bleibt:** Die drei Felder gehören nicht zum Kennwert in `FIRMWARE`. Ändert
+  sich eines – die Beschreibung wurde bearbeitet, ein Import hat die Seriennummer nachgetragen –, sendet die
+  Schnittstelle `updateDevice` mit der Adresse des Geräts und dem Hinweis 0.
 
 ### <a id="interface-variable"></a>Datenpunkte einer Systemvariablen
 | Datenpunkt | Typ | Bedeutung |

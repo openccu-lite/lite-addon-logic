@@ -13,9 +13,13 @@ import (
 
 // Ledger remembers, per source, which object of the CCU became which file, so a second import of
 // the same source updates the same programs and variables instead of adding them again. The
-// CCU's object ids stay here and never enter a program file.
+// CCU's object ids stay here and never enter a program file; the interface "Logic" tells them
+// to other software (Origins).
 type Ledger struct {
-	Source   string
+	Source string
+	// Serial is the serial number the CCU went by (regadom.Source.Serial), "" when the source did
+	// not say. Until 1.0.0-beta.6 it was the database's own gateway-config entry, which a CCU3
+	// and OpenCCU leave at a placeholder (PlaceholderSerial).
 	Serial   string
 	Firmware string
 	// Programs and Variables: the CCU's object id to the key.
@@ -97,6 +101,11 @@ func DecodeLedger(data []byte) (*Ledger, error) {
 func (l *Ledger) Merge(prev *Ledger) {
 	if prev == nil {
 		return
+	}
+	// a source that does not say its serial number (a bare database) is still the CCU the
+	// earlier import named
+	if l.Serial == "" {
+		l.Serial = KnownSerial(prev.Serial)
 	}
 	for id, k := range prev.Programs {
 		if _, ok := l.Programs[id]; !ok {
