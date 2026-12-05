@@ -31,16 +31,28 @@ const column = (table: Locator, key: string) =>
 
 /**
  * A column's label, brought into the list's box first: at a phone's width the columns need more
- * than the box has, the rows scroll sideways in it and the head follows them.
+ * than the box has, the rows scroll sideways in it and the head follows them - a frame later, when
+ * the scroll is reported. So where the label stands is asked of the rows' scroll position and the
+ * label's place in its strip, never of where the strip is drawn at the moment (a label read before
+ * the head had followed the last scroll looked in place, was moved out a frame later, and the
+ * click on it never found it); and the label is handed out once the head has followed.
  */
 async function label(table: Locator, key: string): Promise<Locator> {
     const head = table.locator(`.hmm-table-head .hmm-th[data-column-key="${key}"]`);
     await head.evaluate((th) => {
         const body = th.closest('.hmm-table')!.querySelector<HTMLElement>('.hmm-table-body')!;
-        const box = th.getBoundingClientRect();
-        const view = body.getBoundingClientRect();
-        if (box.left < view.left || box.right > view.right) body.scrollLeft += box.left - view.left;
+        const left = th.getBoundingClientRect().left - th.closest('.hmm-table-head')!.getBoundingClientRect().left;
+        if (left < body.scrollLeft || left + th.getBoundingClientRect().width > body.scrollLeft + body.clientWidth) body.scrollLeft = left;
     });
+    await expect
+        .poll(() =>
+            head.evaluate((th) => {
+                const body = th.closest<HTMLElement>('.hmm-table')!.querySelector<HTMLElement>('.hmm-table-body')!;
+                const strip = th.closest<HTMLElement>('.hmm-table-head')!;
+                return strip.style.transform === (body.scrollLeft === 0 ? '' : `translateX(${String(-body.scrollLeft)}px)`);
+            }),
+        )
+        .toBe(true);
     return head;
 }
 
