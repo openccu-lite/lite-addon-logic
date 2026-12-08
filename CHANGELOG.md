@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.8] - 2026-12-08
+
+The ninth pre-release, for openccu-lite 2.0.0-rc.1 and later. **Software can tell an unknown system value from 0 and
+sees what a run of a program did.** Thanks to @SukramJ for both reports.
+
 - **Software can tell a system value that is not known from a real 0:** the number of service messages and the duty
   cycle before the system has said them, and the sun's azimuth and elevation without a location, were served as 0
   on the interface "Logic". The system values now have a datapoint `VALUE_KNOWN` beside `VALUE` (read, and an event
