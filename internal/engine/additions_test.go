@@ -273,7 +273,12 @@ func TestOnFor(t *testing.T) {
 func TestSunValues(t *testing.T) {
 	ready := false
 	r := &prig{rig: &rig{t: t, clock: NewFakeClock(time.Date(2026, 6, 15, 11, 7, 0, 0, time.UTC))}, w: &fakeWriter{}, progs: map[string]*model.Program{}}
-	r.e = New(Options{Clock: r.clock, ClockReady: func() bool { return ready }})
+	var notes []Notification
+	r.e = New(Options{Clock: r.clock, ClockReady: func() bool { return ready }, Notify: func(n Notification) {
+		if n.Kind == "variable" && (n.Key == model.SystemSunAzimuth || n.Key == model.SystemSunElevation) {
+			notes = append(notes, n)
+		}
+	}})
 	d := defs()
 	d["out"] = &model.Variable{Key: "out", Name: "Out", Type: model.VarString}
 	r.e.SetVariables(d)
@@ -305,11 +310,35 @@ func TestSunValues(t *testing.T) {
 	r.e.UpdateSun()
 	r.expect("shade", "1")
 	r.e.SetPosition(schedule.Position{})
+	notes = nil
 	r.e.UpdateSun()
 	r.expect("shade", "0")
 	if v := r.e.SystemValues(); v[3].Known || v[4].Known || v[3].Value != 0 || v[4].Value != 0 {
 		t.Errorf("without a position: %v", v)
 	}
+	// the listener is told that the two are not known any more (the interface's VALUE_KNOWN)
+	if len(notes) != 2 || notes[0] != (Notification{Kind: "variable", Key: model.SystemSunAzimuth, Value: 0.0, Changed: true, Unknown: true}) || notes[1].Key != model.SystemSunElevation || !notes[1].Unknown {
+		t.Errorf("notifications without a position: %+v", notes)
+	}
+	notes = nil
 	r.e.UpdateSun() // nothing more to forget
 	r.expect("shade", "")
+	if len(notes) != 0 {
+		t.Errorf("forgotten twice: %+v", notes)
+	}
+}
+
+// A system value that was known as 0 and is forgotten: the listener learns it is not known, the
+// programs get no event - the value they read stays 0.
+func TestForgetSystemAtZero(t *testing.T) {
+	var notes []Notification
+	e := New(Options{Clock: NewFakeClock(time.Date(2026, 6, 15, 11, 7, 0, 0, time.UTC)), Notify: func(n Notification) { notes = append(notes, n) }})
+	e.mu.Lock()
+	e.sys[model.SystemSunElevation] = 0
+	e.forgetSystem(model.SystemSunElevation)
+	queued := len(e.queue)
+	e.mu.Unlock()
+	if queued != 0 || len(notes) != 1 || notes[0] != (Notification{Kind: "variable", Key: model.SystemSunElevation, Value: 0.0, Unknown: true}) {
+		t.Errorf("forgotten at 0: %d events, %+v", queued, notes)
+	}
 }

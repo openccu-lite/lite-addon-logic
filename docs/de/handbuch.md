@@ -1961,7 +1961,18 @@ Eine **Alarmvariable** hat zusätzlich:
 Liste nicht hat. Ein Schreiben löst Programme aus wie ein Schreiben auf der Seite.
 
 **Systemwerte** sind ebenfalls Geräte, deren `VALUE` man nur lesen kann: `var-alarm-messages` (Anzahl der
-Alarmmeldungen), `var-service-messages` (Anzahl der Servicemeldungen), `var-duty-cycle` (DutyCycle in Prozent).
+Alarmmeldungen), `var-service-messages` (Anzahl der Servicemeldungen), `var-duty-cycle` (DutyCycle in Prozent),
+`var-sun-azimuth` und `var-sun-elevation` (Sonnenazimut und Sonnenhöhe in Grad). Ein Systemwert hat zusätzlich:
+
+| Datenpunkt | Typ | Bedeutung |
+| --- | --- | --- |
+| `VALUE_KNOWN` | `BOOL` | ob `VALUE` ein Wert ist; lesen, Ereignis mit jedem Ereignis von `VALUE` |
+
+Die Anzahl der Servicemeldungen und der DutyCycle sind unbekannt, bis das System sie zum ersten Mal genannt hat,
+der Stand der Sonne ohne [Standort](#time-location) und solange die Uhr des Systems nicht gestellt ist. Solange
+steht in `VALUE` 0 – wie Programme ihn lesen – und in `VALUE_KNOWN` `false`; eigene Software zeigt dann „kein Wert“
+statt 0. Die Anzahl der Alarmmeldungen ist immer bekannt. Eine Systemvariable hat immer einen Wert und daher kein
+`VALUE_KNOWN`.
 
 ### <a id="interface-program"></a>Datenpunkte eines Programms
 | Datenpunkt | Typ | Bedeutung |
@@ -1969,10 +1980,17 @@ Alarmmeldungen), `var-service-messages` (Anzahl der Servicemeldungen), `var-duty
 | `ACTIVE` | `BOOL` | aktiv; lesen, schreiben, Ereignis beim Umschalten |
 | `RUN` | `ACTION` | prüft das Programm jetzt mit seinen Bedingungen und führt aus, was zutrifft |
 | `RUN_THEN` | `ACTION` | führt das erste *Dann* aus, ohne die Bedingungen zu prüfen (der „Start“ der CCU) |
-| `LAST_RUN` | `INTEGER` | Ereignis bei jedem Lauf: die Nummer des Blocks, der lief (1 für den ersten; 0 für *Sonst* oder nichts) |
+| `LAST_RUN` | `INTEGER` | der Block, der zuletzt lief (1 für den ersten; 0 für *Sonst* oder noch keiner); lesen, Ereignis, wenn ein Block lief |
+| `RUN_RESULT` | `INTEGER` | Ereignis bei jedem Lauf: was er tat – die Nummer des Blocks, der lief, 0 für *Sonst*, -1, wenn keiner lief |
 
 `RUN` und `RUN_THEN` nimmt nur ein Programm an, das **bedienbar** ist. Bei einem anderen sagt schon die
 Beschreibung der beiden Datenpunkte, dass man sie nicht schreiben kann (`OPERATIONS` 0).
+
+**Was ein Lauf tat:** `RUN_RESULT` kommt bei jedem Lauf des Programms, gleich wodurch – `RUN`, `RUN_THEN`, ein
+Auslöser, ein Zeitmodul –, auch wenn kein Block lief (eine Bedingung, die nicht zutrifft, und kein *Sonst*): dann
+mit -1, und `LAST_RUN` bleibt, wie es war. Nach `RUN` sagt das nächste `RUN_RESULT` des Programms also, ob und was
+es ausgeführt hat. Der Datenpunkt ist nur ein Ereignis: `getValue` lehnt ihn ab, `getParamset` nennt ihn nicht. Ein
+Lauf, den der [Schleifenschutz](#loop-guard) anhält, findet nicht statt und meldet nichts.
 
 ### <a id="interface-notes"></a>Hinweise für eigene Software
 - Die Schnittstelle spricht XML-RPC wie rfd und HmIPServer: `init`, `listDevices`, `getDeviceDescription`,

@@ -61,6 +61,21 @@ const (
 	FieldDescription = "LOGIC_DESCRIPTION"
 )
 
+// The datapoints beside a variable's VALUE and a program's switch, run and last block.
+const (
+	// paramKnown says whether a system value's VALUE is one: the number of service messages and
+	// the duty cycle are not until the system answered, the sun's position not without a
+	// location. While it is false VALUE carries 0. Only the system values have it - a variable
+	// always has a value.
+	paramKnown = "VALUE_KNOWN"
+	// paramResult is what a program's run did, told on every run: the block that ran (1 the
+	// first rule, 2 the second ..., 0 SONST) or -1 when none did. An event only: a run is not
+	// a state to read.
+	paramResult = "RUN_RESULT"
+	// resultNone is RUN_RESULT when no block ran.
+	resultNone = -1
+)
+
 // Program is a program as the interface shows it.
 type Program struct {
 	Key  string
@@ -202,6 +217,9 @@ func variableDevice(v *model.Variable) *device {
 		value.typ, value.min, value.max, value.def = "STRING", "", "", ""
 	}
 	d.params = []param{value}
+	if engine.IsSystemValue(v.Key) {
+		d.params = append(d.params, param{name: paramKnown, typ: "BOOL", ops: opRead | opEvent, min: false, max: true, def: false, order: 1})
+	}
 	if v.Type == model.VarAlarm {
 		d.params = append(d.params,
 			param{name: "ACKNOWLEDGE", typ: "ACTION", ops: opWrite, min: false, max: true, def: false, order: 1},
@@ -225,6 +243,7 @@ func programDevice(p Program) *device {
 		{name: "RUN", typ: "ACTION", ops: run, min: false, max: true, def: false, order: 1},
 		{name: "RUN_THEN", typ: "ACTION", ops: run, min: false, max: true, def: false, order: 2},
 		{name: "LAST_RUN", typ: "INTEGER", ops: opRead | opEvent, min: 0, max: math.MaxInt32, def: 0, order: 3},
+		{name: paramResult, typ: "INTEGER", ops: opEvent, min: resultNone, max: math.MaxInt32, def: resultNone, order: 4},
 	}
 	d.fingerprint()
 	return d

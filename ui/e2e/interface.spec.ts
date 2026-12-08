@@ -1,5 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -39,6 +41,30 @@ function backup(): Buffer {
 function call(method: string, ...params: string[]): string {
     const ps = params.map(p => `<param><value><string>${p}</string></value></param>`).join('');
     return `<?xml version="1.0"?><methodCall><methodName>${method}</methodName><params>${ps}</params></methodCall>`;
+}
+
+// subscriber is a client of the interface on the loopback: an XML-RPC server that answers every
+// call with an empty list (it knows no devices) and keeps the events it is sent, as
+// "ADDRESS PARAM=value" (a boolean as true/false, a number as its digits).
+async function subscriber(): Promise<{url: string; events: () => string[]; close: () => Promise<void>}> {
+    const events: string[] = [];
+    const server: Server = createServer((req, res) => {
+        let body = '';
+        req.setEncoding('utf8');
+        req.on('data', (chunk: string) => (body += chunk));
+        req.on('end', () => {
+            const value = /<value>(?:<(string|boolean|i4|int|double)>([^<]*)<\/\1>|([^<]*))<\/value>/g;
+            for (const call of body.split('<name>params</name>').slice(1)) {
+                const vs = [...call.matchAll(value)].slice(0, 4).map(m => (m[1] === 'boolean' ? (m[2] === '1' ? 'true' : 'false') : (m[2] ?? m[3])));
+                if (vs.length === 4) events.push(`${vs[1]} ${vs[2]}=${vs[3]}`);
+            }
+            res.setHeader('Content-Type', 'text/xml');
+            res.end('<?xml version="1.0"?><methodResponse><params><param><value><array><data></data></array></value></param></params></methodResponse>');
+        });
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    return {url, events: () => [...events], close: () => new Promise<void>(resolve => server.close(() => resolve()))};
 }
 
 test.describe('the Logic interface', () => {
@@ -103,6 +129,77 @@ test.describe('the Logic interface', () => {
             expect(list).toContain('<name>LOGIC_REGA_ID</name><value><i4>1202</i4>');
         } finally {
             expect((await request.delete(`api/v1/variables/${here}`, {headers: H})).status()).toBe(200);
+        }
+    });
+
+    // A system value that is not known is 0 with VALUE_KNOWN false, so software can tell it from a
+    // real 0 (#1): the sun's position is known with a location and not without one.
+    test('a system value says whether its value is known: the sun without and with a location', async ({request}) => {
+        const rpc = async (method: string, ...params: string[]) =>
+            (await request.post(RPC, {data: call(method, ...params), headers: {'Content-Type': 'text/xml'}})).text();
+        const desc = await rpc('getParamsetDescription', 'var-sun-azimuth:1', 'VALUES');
+        expect(desc).toMatch(/<name>ID<\/name><value><string>VALUE_KNOWN<\/string>/);
+        // the number of alarm messages is always known
+        expect(await rpc('getValue', 'var-alarm-messages:1', 'VALUE_KNOWN')).toContain('<boolean>1</boolean>');
+
+        const settings = async () => (await (await request.get('api/v1/overview')).json()).settings;
+        const before = await settings();
+        const put = async (location?: {latitude: number; longitude: number}) =>
+            expect((await request.put('api/v1/settings', {headers: H, data: {...(await settings()), location}})).ok()).toBeTruthy();
+        const sub = await subscriber();
+        try {
+            expect(await rpc('init', sub.url, 'e2e-known')).not.toContain('<fault>');
+            await put(undefined);
+            const unknown = await rpc('getParamset', 'var-sun-azimuth:1', 'VALUES');
+            expect(unknown).toMatch(/<name>VALUE<\/name><value><double>0<\/double>/);
+            expect(unknown).toMatch(/<name>VALUE_KNOWN<\/name><value><boolean>0<\/boolean>/);
+            await put({latitude: 52.52, longitude: 13.405});
+            await expect.poll(sub.events).toContain('var-sun-azimuth:1 VALUE_KNOWN=true');
+            expect(await rpc('getValue', 'var-sun-elevation:1', 'VALUE_KNOWN')).toContain('<boolean>1</boolean>');
+            await put(undefined);
+            await expect.poll(sub.events).toContain('var-sun-azimuth:1 VALUE_KNOWN=false');
+            expect(sub.events()).toContain('var-sun-elevation:1 VALUE_KNOWN=false');
+        } finally {
+            await rpc('init', sub.url, '');
+            await sub.close();
+            await put(before.location);
+        }
+    });
+
+    // What a run did (#2): RUN_RESULT at every run - -1 when no block ran, which sends nothing else.
+    test('a program tells what a run did: -1 without a block, the block when one ran', async ({request}) => {
+        const rpc = async (method: string, ...params: string[]) =>
+            (await request.post(RPC, {data: call(method, ...params), headers: {'Content-Type': 'text/xml'}})).text();
+        const made = await request.post('api/v1/variables', {headers: H, data: {variable: {name: 'Laufprobe Stufe', type: 'number', visible: true}, value: 1}});
+        expect(made.status()).toBe(201);
+        const v = (await made.json()).variable.key as string;
+        const prg = await request.post('api/v1/programs', {headers: H, data: {program: {name: 'Laufprobe', active: true, visible: true, operable: true, rules: [
+            {when: {op: 'any', groups: [{op: 'all', lines: [{variable: v, op: 'gt', value: 5, trigger: 'check'}]}]}, then: [{kind: 'variable', variable: v, to: 9}]},
+        ]}}});
+        expect(prg.status()).toBe(201);
+        const p = (await prg.json()).program.key as string;
+        const sub = await subscriber();
+        try {
+            // a variable of one's own has no VALUE_KNOWN: it always has a value
+            expect(await rpc('getParamsetDescription', `var-${v}:1`, 'VALUES')).not.toContain('VALUE_KNOWN');
+            const desc = await rpc('getParamsetDescription', `prg-${p}:1`, 'VALUES');
+            expect(desc).toMatch(/<name>ID<\/name><value><string>RUN_RESULT<\/string>/);
+            // an event only: not read
+            expect(await rpc('getParamset', `prg-${p}:1`, 'VALUES')).not.toContain('RUN_RESULT');
+            expect(await rpc('init', sub.url, 'e2e-run')).not.toContain('<fault>');
+            // the condition does not hold and there is no SONST: -1, and no LAST_RUN
+            expect(await rpc('setValue', `prg-${p}:1`, 'RUN', '1')).not.toContain('<fault>');
+            await expect.poll(sub.events).toContain(`prg-${p}:1 RUN_RESULT=-1`);
+            expect(sub.events().filter(e => e.startsWith(`prg-${p}:1 LAST_RUN`))).toEqual([]);
+            // RUN_THEN runs the first block: 1, and LAST_RUN with it
+            expect(await rpc('setValue', `prg-${p}:1`, 'RUN_THEN', '1')).not.toContain('<fault>');
+            await expect.poll(sub.events).toContain(`prg-${p}:1 RUN_RESULT=1`);
+            expect(sub.events()).toContain(`prg-${p}:1 LAST_RUN=1`);
+        } finally {
+            await rpc('init', sub.url, '');
+            await sub.close();
+            expect((await request.delete(`api/v1/programs/${p}`, {headers: H})).status()).toBe(200);
+            expect((await request.delete(`api/v1/variables/${v}`, {headers: H})).status()).toBe(200);
         }
     });
 

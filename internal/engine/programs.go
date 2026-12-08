@@ -575,9 +575,9 @@ func (e *Engine) execute(key string, ps *progState, c cause, mode string) {
 		e.touch(Soon) // a run belongs in the trace on storage before long
 	}
 	e.touch(Later)
-	if !run.None {
-		e.notify(Notification{Kind: "program", Key: key, Block: run.Block})
-	}
+	// every run is told, the one in which no block ran too: a client that ran the program
+	// learns what came of it
+	e.notify(Notification{Kind: "program", Key: key, Block: run.Block, None: run.None})
 }
 
 // evaluate looks at a program's conditions and changes nothing: the block that would run (-1:

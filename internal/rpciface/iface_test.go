@@ -485,10 +485,21 @@ func TestParamsetDescriptions(t *testing.T) {
 		a["COUNT"].(map[string]any)["OPERATIONS"] != 5 || a["FIRST"].(map[string]any)["UNIT"] != "s" || a["LAST"].(map[string]any)["TYPE"] != "INTEGER" {
 		t.Errorf("alarm: %v", a)
 	}
+	// ... with a datapoint that says whether its value is one; a variable has none, it always has a value
+	if k := desc("var-alarm-messages:1")["VALUE_KNOWN"].(map[string]any); k["TYPE"] != "BOOL" || k["OPERATIONS"] != 5 || k["DEFAULT"] != false || k["TAB_ORDER"] != 1 {
+		t.Errorf("VALUE_KNOWN: %v", k)
+	}
+	if _, ok := desc("var-temperatur:1")["VALUE_KNOWN"]; ok {
+		t.Error("a variable has VALUE_KNOWN")
+	}
 	p := desc("prg-markise:1")
-	if len(p) != 4 || p["ACTIVE"].(map[string]any)["OPERATIONS"] != 7 || p["RUN"].(map[string]any)["TYPE"] != "ACTION" ||
+	if len(p) != 5 || p["ACTIVE"].(map[string]any)["OPERATIONS"] != 7 || p["RUN"].(map[string]any)["TYPE"] != "ACTION" ||
 		p["RUN_THEN"].(map[string]any)["OPERATIONS"] != 2 || p["LAST_RUN"].(map[string]any)["OPERATIONS"] != 5 {
 		t.Errorf("program: %v", p)
+	}
+	// what a run did: an event only, -1 when no block ran
+	if r := p["RUN_RESULT"].(map[string]any); r["TYPE"] != "INTEGER" || r["OPERATIONS"] != 4 || r["MIN"] != -1 || r["DEFAULT"] != -1 || r["MAX"] != math.MaxInt32 {
+		t.Errorf("RUN_RESULT: %v", r)
 	}
 	for _, addr := range []string{"var-regen", "var-regen:0", "var-regen:1"} {
 		if got := h.ok("getParamsetDescription", addr, "MASTER"); len(got.(map[string]any)) != 0 {
@@ -519,6 +530,7 @@ func TestReads(t *testing.T) {
 		{"var-alarm-wasser:1", "FIRST", 1790000000},
 		{"var-alarm-wasser:1", "LAST", 1790000100},
 		{"var-alarm-messages:1", "VALUE", 1.0},
+		{"var-alarm-messages:1", "VALUE_KNOWN", true},
 		{"prg-markise:1", "ACTIVE", true},
 		{"prg-markise:1", "LAST_RUN", 1},
 		{"prg-intern:1", "ACTIVE", false},
@@ -536,6 +548,18 @@ func TestReads(t *testing.T) {
 	if got := h.ok("getParamset", "prg-markise:0", "VALUES"); len(got.(map[string]any)) != 0 {
 		t.Errorf("getParamset of channel 0: %v", got)
 	}
+	// a system value that is not known (the backend's nil): VALUE carries 0, VALUE_KNOWN says false
+	h.b.mu.Lock()
+	h.b.vars[5].Value = nil
+	h.b.mu.Unlock()
+	if got := h.ok("getParamset", "var-alarm-messages:1", "VALUES"); !reflect.DeepEqual(got, map[string]any{"VALUE": 0.0, "VALUE_KNOWN": false}) {
+		t.Errorf("getParamset of a value not known: %v", got)
+	}
+	if got := h.ok("getValue", "var-alarm-messages:1", "VALUE_KNOWN"); got != false {
+		t.Errorf("VALUE_KNOWN of a value not known: %v", got)
+	}
+	h.fault(FaultUnknownParam, "getValue", "var-regen:1", "VALUE_KNOWN")  // a variable has none
+	h.fault(FaultNotSupported, "getValue", "prg-markise:1", "RUN_RESULT") // an event only
 	h.fault(FaultUnknownParam, "getValue", "var-regen:1", "LEVEL")
 	h.fault(FaultUnknownParam, "getValue", "var-regen:0", "VALUE")
 	h.fault(FaultUnknownParam, "getValue", "var-regen", "VALUE")
@@ -776,23 +800,30 @@ func TestSubscribers(t *testing.T) {
 	active := false
 	for _, n := range []engine.Notification{
 		{Kind: "program", Key: "markise", Block: 2},
+		{Kind: "program", Key: "markise", Block: 0},
+		{Kind: "program", Key: "markise", None: true}, // a run in which no block ran: RUN_RESULT only
 		{Kind: "program", Key: "markise", Active: &active},
 		{Kind: "variable", Key: "regen", Value: true},
 		{Kind: "variable", Key: "temperatur", Value: 3.5},
 		{Kind: "variable", Key: "hinweis", Value: "x"},
 		{Kind: "variable", Key: "modus", Value: "gibt es nicht"},
 		{Kind: "variable", Key: model.SystemAlarmMessages, Value: 2.0},
-		{Kind: "variable", Key: "unbekannt", Value: 1.0}, // no device: nothing
-		{Kind: "program", Key: "unbekannt", Block: 1},    // no device: nothing
-		{Kind: "program", Key: "markise", Paused: true},  // the loop guard's pause: nothing
+		{Kind: "variable", Key: model.SystemAlarmMessages, Value: 0.0, Unknown: true}, // a system value no longer known
+		{Kind: "variable", Key: "unbekannt", Value: 1.0},                              // no device: nothing
+		{Kind: "program", Key: "unbekannt", Block: 1},                                 // no device: nothing
+		{Kind: "program", Key: "markise", Paused: true},                               // the loop guard's pause: nothing
 		{Kind: "sonstwas", Key: "regen"},
 	} {
 		h.s.Notify(n)
 	}
-	c.wait(7)
-	d.wait(7)
-	if _, ev := c.take(); !reflect.DeepEqual(ev, []string{"occulited_Logic prg-markise:1 LAST_RUN=2", "occulited_Logic prg-markise:1 ACTIVE=false", "occulited_Logic var-regen:1 VALUE=true",
-		"occulited_Logic var-temperatur:1 VALUE=3.5", `occulited_Logic var-hinweis:1 VALUE="x"`, "occulited_Logic var-modus:1 VALUE=0", "occulited_Logic var-alarm-messages:1 VALUE=2"}) {
+	c.wait(10)
+	d.wait(10)
+	if _, ev := c.take(); !reflect.DeepEqual(ev, []string{"occulited_Logic prg-markise:1 LAST_RUN=2", "occulited_Logic prg-markise:1 RUN_RESULT=2",
+		"occulited_Logic prg-markise:1 LAST_RUN=0", "occulited_Logic prg-markise:1 RUN_RESULT=0", "occulited_Logic prg-markise:1 RUN_RESULT=-1",
+		"occulited_Logic prg-markise:1 ACTIVE=false", "occulited_Logic var-regen:1 VALUE=true",
+		"occulited_Logic var-temperatur:1 VALUE=3.5", `occulited_Logic var-hinweis:1 VALUE="x"`, "occulited_Logic var-modus:1 VALUE=0",
+		"occulited_Logic var-alarm-messages:1 VALUE=2", "occulited_Logic var-alarm-messages:1 VALUE_KNOWN=true",
+		"occulited_Logic var-alarm-messages:1 VALUE=0", "occulited_Logic var-alarm-messages:1 VALUE_KNOWN=false"}) {
 		t.Errorf("events:\n%v", strings.Join(ev, "\n"))
 	}
 	d.take()

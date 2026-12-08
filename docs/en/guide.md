@@ -1840,7 +1840,17 @@ An **alarm variable** also has:
 have. A write triggers programs like a write on the page.
 
 **System values** are devices too, whose `VALUE` can only be read: `var-alarm-messages` (the number of alarm
-messages), `var-service-messages` (the number of service messages), `var-duty-cycle` (the duty cycle in percent).
+messages), `var-service-messages` (the number of service messages), `var-duty-cycle` (the duty cycle in percent),
+`var-sun-azimuth` and `var-sun-elevation` (the sun's azimuth and elevation in degrees). A system value also has:
+
+| Datapoint | Type | Meaning |
+| --- | --- | --- |
+| `VALUE_KNOWN` | `BOOL` | whether `VALUE` is a value; read, an event with every event of `VALUE` |
+
+The number of service messages and the duty cycle are not known until the system has said them once, the sun's
+position not without a [location](#time-location) and while the system's clock is not set. Until then `VALUE` is 0 - as
+programs read it - and `VALUE_KNOWN` is `false`; your own software shows "no value" instead of 0. The number of alarm
+messages is always known. A system variable always has a value and so has no `VALUE_KNOWN`.
 
 ### <a id="interface-program"></a>Datapoints of a program
 | Datapoint | Type | Meaning |
@@ -1848,10 +1858,17 @@ messages), `var-service-messages` (the number of service messages), `var-duty-cy
 | `ACTIVE` | `BOOL` | active; read, write, an event when it is switched |
 | `RUN` | `ACTION` | evaluates the program now with its conditions and runs what applies |
 | `RUN_THEN` | `ACTION` | runs the first *Then* without looking at the conditions (the CCU's "Start") |
-| `LAST_RUN` | `INTEGER` | an event at every run: the number of the block that ran (1 for the first; 0 for *Else* or nothing) |
+| `LAST_RUN` | `INTEGER` | the block that ran last (1 for the first; 0 for *Else* or none yet); read, an event when a block ran |
+| `RUN_RESULT` | `INTEGER` | an event at every run: what it did - the number of the block that ran, 0 for *Else*, -1 when none ran |
 
 `RUN` and `RUN_THEN` are taken only by a program that is **operable**. For any other, the description of the two
 datapoints already says that they cannot be written (`OPERATIONS` 0).
+
+**What a run did:** `RUN_RESULT` comes at every run of the program, whatever caused it - `RUN`, `RUN_THEN`, a
+trigger, a time module -, also when no block ran (a condition that does not hold and no *Else*): then with -1, and
+`LAST_RUN` stays as it was. After `RUN`, the program's next `RUN_RESULT` thus says whether and what it ran. The
+datapoint is an event only: `getValue` refuses it, `getParamset` leaves it out. A run the [loop guard](#loop-guard) stops does not
+happen and reports nothing.
 
 ### <a id="interface-notes"></a>Notes for your own software
 - The interface speaks XML-RPC as rfd and HmIPServer do: `init`, `listDevices`, `getDeviceDescription`,

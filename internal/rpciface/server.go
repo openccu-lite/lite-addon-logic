@@ -288,6 +288,9 @@ func (s *Server) event(n engine.Notification) {
 			return
 		}
 		events = append(events, [3]any{addr + ":1", "VALUE", wire(d.variable, n.Value)})
+		if d.param(paramKnown) != nil {
+			events = append(events, [3]any{addr + ":1", paramKnown, !n.Unknown})
+		}
 		if d.param("COUNT") != nil {
 			for _, v := range s.o.Backend.Variables() {
 				if v.Def != nil && v.Def.Key == n.Key && v.Alarm != nil {
@@ -308,8 +311,10 @@ func (s *Server) event(n engine.Notification) {
 			return // the loop guard's pause is the page's to show; no datapoint carries it
 		case n.Active != nil:
 			events = append(events, [3]any{addr + ":1", "ACTIVE", *n.Active})
+		case n.None:
+			events = append(events, [3]any{addr + ":1", paramResult, resultNone})
 		default:
-			events = append(events, [3]any{addr + ":1", "LAST_RUN", n.Block})
+			events = append(events, [3]any{addr + ":1", "LAST_RUN", n.Block}, [3]any{addr + ":1", paramResult, n.Block})
 		}
 	}
 	s.multicall(events)
@@ -793,6 +798,8 @@ func (s *Server) read(d *device, name string) (any, *Fault) {
 		switch name {
 		case "VALUE":
 			return wire(d.variable, v.Value), nil
+		case paramKnown:
+			return v.Value != nil, nil
 		case "LAST":
 			return unix(v.Time), nil
 		}

@@ -1025,3 +1025,42 @@ func TestDeviceStates(t *testing.T) {
 		t.Errorf("three reports in eight minutes: %+v", got)
 	}
 }
+
+// Every run is told, the one in which no block ran too (the interface's RUN_RESULT -1): a false
+// condition without SONST, by hand and by an event; the loop guard's pause is no run.
+func TestRunWithoutBlockIsTold(t *testing.T) {
+	r := newPrig(t)
+	r.add("p", "rules:\n  - when:\n      all:\n        - all:\n            - variable: x\n              op: gt\n              value: 5\n              trigger: update\n    then:\n      - variable: out\n        to: then\n")
+	runs := func() []Notification {
+		var out []Notification
+		for _, n := range r.notes {
+			if n.Kind == "program" && n.Key == "p" {
+				out = append(out, n)
+			}
+		}
+		r.notes = nil
+		return out
+	}
+	r.notes = nil
+	if err := r.e.RunProgram("p", model.RunCheck); err != nil {
+		t.Fatal(err)
+	}
+	if got := runs(); len(got) != 1 || got[0] != (Notification{Kind: "program", Key: "p", None: true}) {
+		t.Errorf("a run without a block: %+v", got)
+	}
+	r.set("x", 1, FromUser)
+	if got := runs(); len(got) != 1 || !got[0].None {
+		t.Errorf("an event, no block: %+v", got)
+	}
+	r.set("x", 7, FromUser)
+	if got := runs(); len(got) != 1 || got[0] != (Notification{Kind: "program", Key: "p", Block: 1}) {
+		t.Errorf("an event, the first block: %+v", got)
+	}
+	if r.e.LastRun("p") != 1 {
+		t.Errorf("LastRun: %d", r.e.LastRun("p"))
+	}
+	r.set("x", 2, FromUser) // no block: LastRun stays
+	if got := runs(); len(got) != 1 || !got[0].None || r.e.LastRun("p") != 1 {
+		t.Errorf("no block after the first: %+v, LastRun %d", got, r.e.LastRun("p"))
+	}
+}

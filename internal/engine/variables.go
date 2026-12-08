@@ -391,6 +391,21 @@ func (e *Engine) setSystem(key string, value float64) {
 	e.post(event{source: "var:" + key, value: value, prev: prev, changed: true, at: e.at()})
 }
 
+// forgetSystem makes a system value unknown again (with the lock held; the caller drains): it
+// reads as 0 from now on - an event for the programs when it was not 0 - and the listener is
+// told that it is not known.
+func (e *Engine) forgetSystem(key string) {
+	prev, known := e.sys[key]
+	if !known {
+		return
+	}
+	delete(e.sys, key)
+	e.notify(Notification{Kind: "variable", Key: key, Value: 0.0, Changed: prev != 0, Unknown: true})
+	if prev != 0 {
+		e.post(event{source: "var:" + key, value: 0.0, prev: prev, changed: true, at: e.at()})
+	}
+}
+
 // SetSystemValue feeds a system value from outside the engine: the number of service messages,
 // the duty cycle. The number of alarm messages is the engine's own.
 func (e *Engine) SetSystemValue(key string, value float64) {
@@ -412,10 +427,7 @@ func (e *Engine) UpdateSun() {
 	defer e.mu.Unlock()
 	if !e.o.Position.Known {
 		for _, k := range []string{model.SystemSunAzimuth, model.SystemSunElevation} {
-			if _, known := e.sys[k]; known {
-				e.setSystem(k, 0)
-				delete(e.sys, k)
-			}
+			e.forgetSystem(k)
 		}
 		e.drain()
 		return

@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- **Software can tell a system value that is not known from a real 0:** the number of service messages and the duty
+  cycle before the system has said them, and the sun's azimuth and elevation without a location, were served as 0
+  on the interface "Logic". The system values now have a datapoint `VALUE_KNOWN` beside `VALUE` (read, and an event
+  with every event of `VALUE`): `false` while the value is not known, `VALUE` then stays 0 as before. A variable
+  always has a value and has no `VALUE_KNOWN`. (#1, @SukramJ)
+- **Software sees what a run of a program did:** a program has a datapoint `RUN_RESULT`, an event at every run of
+  the program - the number of the block that ran, 0 for *Else*, and -1 when no block ran (a condition that does not
+  hold and no *Else*), which so far sent nothing at all. After `RUN` a client thus learns whether the program ran
+  anything. `LAST_RUN` stays the block that ran last. (#2, @SukramJ)
+- **Once after the update** the system values and every program are reported as deleted and new to software that
+  follows the interface: their description has a new datapoint, and its fingerprint (`FIRMWARE`) changes with it.
+  Variables are not affected.
+- The guide's chapter *For other software* names both datapoints and the two sun values among the system values.
+
 ## [1.0.0-beta.7] - 2026-12-05
 
 The eighth pre-release, for openccu-lite 2.0.0-rc.1 and later. **Imported system variables and programs say where

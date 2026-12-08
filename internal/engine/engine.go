@@ -65,13 +65,17 @@ type Notification struct {
 	// removed, so the state on disk is behind in a way a power cut would show.
 	Kind string
 	Key  string
-	// Variable: the value after the write, and whether it differs from the one before.
+	// Variable: the value after the write, and whether it differs from the one before. Unknown
+	// says a system value is no longer known (the sun's position without a location): Value is
+	// then the 0 programs read.
 	Value   any
 	Changed bool
-	// Program: the block that ran (1 = the first rule, 2 = the next, 0 = SONST); or Active set
-	// when a program's activity switched the program on or off; or Paused when the loop guard
-	// stopped it for a while.
+	Unknown bool
+	// Program: the block that ran (1 = the first rule, 2 = the next, 0 = SONST), or None when
+	// the program was run and no block ran; or Active set when a program's activity switched
+	// the program on or off; or Paused when the loop guard stopped it for a while.
 	Block  int
+	None   bool
 	Active *bool
 	Paused bool
 }

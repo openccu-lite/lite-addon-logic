@@ -2,6 +2,7 @@ package rpciface
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
@@ -66,6 +67,20 @@ func TestServiceBackend(t *testing.T) {
 	if got := h.ok("getValue", "var-alarm-messages:1", "VALUE"); got != 0.0 {
 		t.Errorf("alarm messages: %v", got)
 	}
+	// the duty cycle is not known until the system answered: 0 and VALUE_KNOWN false; once fed,
+	// the value and VALUE_KNOWN come as events. The number of alarm messages is always known.
+	if got := h.ok("getParamset", "var-duty-cycle:1", "VALUES"); !reflect.DeepEqual(got, map[string]any{"VALUE": 0.0, "VALUE_KNOWN": false}) {
+		t.Errorf("the duty cycle before the system answered: %v", got)
+	}
+	if got := h.ok("getValue", "var-alarm-messages:1", "VALUE_KNOWN"); got != true {
+		t.Errorf("VALUE_KNOWN of the alarm messages: %v", got)
+	}
+	c.drain()
+	svc.Engine().SetSystemValue(model.SystemDutyCycle, 0)
+	c.until("x var-duty-cycle:1 VALUE=0", "x var-duty-cycle:1 VALUE_KNOWN=true")
+	if got := h.ok("getValue", "var-duty-cycle:1", "VALUE_KNOWN"); got != true {
+		t.Errorf("VALUE_KNOWN of the duty cycle once fed: %v", got)
+	}
 	// an alarm set from outside counts, and the system value follows; ACKNOWLEDGE ends it
 	h.ok("setValue", "var-alarm:1", "VALUE", true)
 	if got := h.ok("getValue", "var-alarm:1", "COUNT"); got != 1 {
@@ -93,7 +108,7 @@ func TestServiceBackend(t *testing.T) {
 	// the run is an event, and LAST_RUN says which block
 	c.drain()
 	h.ok("setValue", "prg-licht:1", "RUN", true)
-	c.until("x prg-licht:1 LAST_RUN=1", "x var-alarm:1 VALUE=true")
+	c.until("x prg-licht:1 LAST_RUN=1", "x prg-licht:1 RUN_RESULT=1", "x var-alarm:1 VALUE=true")
 	if got := h.ok("getValue", "prg-licht:1", "LAST_RUN"); got != 1 {
 		t.Errorf("last run: %v", got)
 	}
@@ -103,6 +118,13 @@ func TestServiceBackend(t *testing.T) {
 	// RUN_THEN runs the first block without the conditions, also below the threshold
 	h.ok("setValue", "var-alarm:1", "ACKNOWLEDGE", true)
 	h.ok("setValue", "var-zahl:1", "VALUE", 1.0)
+	// RUN below the threshold: no block runs (no SONST) - LAST_RUN stays, RUN_RESULT says -1
+	c.drain()
+	h.ok("setValue", "prg-licht:1", "RUN", true)
+	c.until("x prg-licht:1 RUN_RESULT=-1")
+	if got := h.ok("getValue", "prg-licht:1", "LAST_RUN"); got != 1 {
+		t.Errorf("last run after a run without a block: %v", got)
+	}
 	h.ok("setValue", "prg-licht:1", "RUN_THEN", true)
 	if v, _ := svc.Engine().Value("alarm"); v != true {
 		t.Errorf("RUN_THEN did not act: %v", v)

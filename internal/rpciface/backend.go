@@ -28,12 +28,17 @@ type ServiceBackend struct {
 	Svc *service.Service
 }
 
-// Variables are the variables and, as read-only numbers, the system values.
+// Variables are the variables and, as read-only numbers, the system values - one that is not
+// known with the value nil.
 func (b ServiceBackend) Variables() []engine.VariableInfo {
 	eng := b.Svc.Engine()
 	out := eng.Variables()
 	for _, sv := range eng.SystemValues() {
-		out = append(out, engine.VariableInfo{Def: &model.Variable{Key: sv.Key, Name: systemNames[sv.Key], Type: model.VarNumber, Visible: true}, Value: sv.Value})
+		in := engine.VariableInfo{Def: &model.Variable{Key: sv.Key, Name: systemNames[sv.Key], Type: model.VarNumber, Visible: true}}
+		if sv.Known {
+			in.Value = sv.Value
+		}
+		out = append(out, in)
 	}
 	return out
 }
