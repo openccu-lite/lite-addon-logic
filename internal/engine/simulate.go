@@ -28,6 +28,15 @@ func (e *Engine) DryRun(key string) (Run, error) {
 	return e.dry(key, ps, cause{by: "user"}), nil
 }
 
+// DraftProblems answers why a program that is not saved could not run with the saved
+// programs and variables (a variable or a program it names that is not there): what makes a
+// saved program faulty.
+func (e *Engine) DraftProblems(def *model.Program) []string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.set.ProgramProblems(def)
+}
+
 // DryRunDraft is DryRun for a program that is not saved: the assistant's proposal, as it would
 // be evaluated now against the saved programs and variables and the values the engine knows.
 // A draft of a saved program whose condition lines are the same takes over the truths that

@@ -1434,9 +1434,11 @@ Gespräch zeigt, was sich ändern würde. Geschrieben wird nichts, bis Sie es ü
   Änderung Zeile für Zeile; bei einem Programm kommt ein [Probelauf](#dry-run) des Vorschlags hinzu - was es jetzt tun
   würde, ohne es zu tun. Ein neues Programm wird so gespeichert, wie es vorgeschlagen ist, mit seiner Zeile *active*:
   Die Karte sagt, ob es sofort liefe.
-- Bevor er gezeigt wird, wird ein Vorschlag genau wie ein Speichern geprüft: Was abgelehnt würde, erreicht die Karte
-  nicht. Wurde das Programm oder die Variable geändert, seit der Assistent es gelesen hat, wird der Vorschlag ebenfalls
-  abgelehnt.
+- Bevor er gezeigt wird, wird ein Vorschlag wie ein Speichern geprüft, und strenger: Ein Programm muss laufen können
+  (jede Variable und jedes Programm, das es nennt, gibt es), und jeder Datenpunkt eines Geräts, den es benutzt, muss
+  an seinem Kanal vorhanden sein, mit einem passenden Wert. Was abgelehnt würde, erreicht die Karte nicht - der
+  Assistent erfährt, warum, und versucht es erneut. Wurde das Programm oder die Variable geändert, seit der Assistent
+  es gelesen hat, wird der Vorschlag ebenfalls abgelehnt.
 - **Übernehmen** speichert ihn. Der Verlauf sagt dann *changed (proposed by the assistant)* oder *created (proposed by
   the assistant)*, mit Ihrem Namen. **Rückgängig** stellt den vorigen Stand wieder her - oder entfernt ein neues wieder
   -, solange es seitdem niemand geändert hat.

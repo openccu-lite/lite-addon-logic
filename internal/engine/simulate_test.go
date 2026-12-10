@@ -216,6 +216,9 @@ func TestDryRunDraft(t *testing.T) {
 		t.Fatal("the dry run of a draft left something behind")
 	}
 	// what cannot run is said
+	if p := r.e.DraftProblems(draft("kaputt", "rules:\n  - when:\n      all:\n        - all:\n            - variable: fehlt\n              op: gt\n              value: 1\n              trigger: change\n    then: []\n")); len(p) != 1 || !strings.Contains(p[0], "fehlt") {
+		t.Fatalf("draft problems: %v", p)
+	}
 	if _, err := r.e.DryRunDraft(draft("kaputt", "rules:\n  - when:\n      all:\n        - all:\n            - variable: fehlt\n              op: gt\n              value: 1\n              trigger: change\n    then:\n      - variable: out\n        to: x\n")); err == nil {
 		t.Fatal("a draft with a broken reference ran")
 	}

@@ -1334,8 +1334,10 @@ conversation shows what would change. Nothing is written until you take it over.
 - The card names the program or variable, says how many lines come and go, and shows the change line by line; for a
   program it adds a [dry run](#dry-run) of the proposal - what it would do now, without doing it. A new program is
   saved as proposed, with its *active* line: the card says whether it would run at once.
-- Before it is shown, a proposal is checked exactly like a save: what would be refused never reaches the card. When
-  the program or variable has been changed since the assistant read it, the proposal is refused too.
+- Before it is shown, a proposal is checked like a save, and more strictly: a program must be able to run (every
+  variable and program it names exists), and every device datapoint it uses must be on its channel, with a value that
+  fits. What would be refused never reaches the card - the assistant is told why and tries again. When the program or
+  variable has been changed since the assistant read it, the proposal is refused too.
 - **Apply** saves it. Its history then says *changed (proposed by the assistant)* or *created (proposed by the
   assistant)*, with your name. **Undo** puts it back as it was before - or removes a new one again - as long as nobody
   has changed it since.

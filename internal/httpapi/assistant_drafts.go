@@ -8,11 +8,13 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/repo"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
+	"github.com/openccu-lite/lite-addon-logic/internal/system"
 )
 
 // The assistant's proposals: checked as a save is checked (the values asked of the system too),
@@ -64,7 +66,90 @@ func (x *assistantApplier) program(ctx context.Context, key, text string) (*mode
 	if err := x.page.checkValues(ctx, def); err != nil {
 		return nil, err
 	}
+	if err := x.datapoints(ctx, def); err != nil {
+		return nil, err
+	}
+	// a save keeps a program that names what is not there (it is faulty then); a proposal
+	// must run, so it is refused with what is missing
+	if p := x.page.svc.Engine().DraftProblems(def); len(p) > 0 {
+		return nil, &service.Error{Code: "invalid", Msg: "it could not run: " + strings.Join(p, "; ")}
+	}
 	return def, nil
+}
+
+// datapoints holds a proposal's device lines and set activities to what the system says of
+// their channels: the datapoint is there, a set one can be written, and a value fits its type,
+// range and value list. A channel the system does not describe is left to the save's checks.
+// (The page's editor offers only what fits; a model writes text, so it is told here.)
+func (x *assistantApplier) datapoints(ctx context.Context, def *model.Program) error {
+	if x.page.sys == nil {
+		return nil
+	}
+	type use struct {
+		rule  int
+		ref   model.Ref
+		value any
+		write bool
+	}
+	var uses []use
+	seen := map[string]bool{}
+	var channels []string
+	add := func(u use) {
+		uses = append(uses, u)
+		if ch := u.ref.Channel(); !seen[ch] {
+			seen[ch] = true
+			channels = append(channels, ch)
+		}
+	}
+	def.Lines(func(rule int, l *model.Line) {
+		if l.Device != nil {
+			add(use{rule: rule, ref: *l.Device, value: l.Value})
+		}
+	})
+	def.Actions(func(rule int, a *model.Action) {
+		if a.Kind == model.ActionSet && a.Device != nil {
+			add(use{rule: rule, ref: *a.Device, value: a.To, write: true})
+		}
+	})
+	if len(channels) == 0 {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	params, err := x.page.sys.Params(ctx, channels)
+	if err != nil {
+		return nil
+	}
+	for _, u := range uses {
+		known, ok := params[u.ref.Channel()]
+		if !ok {
+			continue
+		}
+		var p *system.Param
+		ids := make([]string, len(known))
+		for i := range known {
+			ids[i] = known[i].ID
+			if known[i].ID == u.ref.Param {
+				p = &known[i]
+			}
+		}
+		where := fmt.Sprintf("rule %d: %s", u.rule+1, u.ref.Channel())
+		switch {
+		case p == nil:
+			return &service.Error{Code: "invalid", Msg: fmt.Sprintf("%s has no datapoint %s; it has %s", where, u.ref.Param, strings.Join(ids, ", "))}
+		case u.write && !p.Write:
+			return &service.Error{Code: "invalid", Msg: fmt.Sprintf("%s: %s cannot be written", where, p.ID)}
+		case u.value != nil:
+			if _, err := p.Fit(u.value); err != nil {
+				msg := err.Error()
+				if len(p.Values) > 0 {
+					msg += "; its values: " + strings.Join(p.Values, ", ")
+				}
+				return &service.Error{Code: "invalid", Msg: where + ": " + msg}
+			}
+		}
+	}
+	return nil
 }
 
 func (x *assistantApplier) variable(key, text string) (*model.Variable, error) {

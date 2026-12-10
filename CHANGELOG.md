@@ -20,7 +20,8 @@
     API token.
   - What it would change or create it proposes as a card in the conversation: the change line by line, a dry run,
     and a mark on what needs a second look (a new webhook or command address, wake-on-LAN, a secret). A proposal is
-    checked like a save before it is shown; *Apply* saves it with the assistant named in the history, *Undo* puts it
+    checked like a save before it is shown, and more strictly (it must be able to run, and every device value must fit
+    its channel); *Apply* saves it with the assistant named in the history, *Undo* puts it
     back, *Open in the editor* takes a program proposal into the editor, *Discard* drops it.
   - *Apply without asking* applies proposals as they come, for one conversation only and never a marked one.
   - Buttons on the page ask it directly: *Explain* on a program and beside a problem, *Why?* under a run in the
@@ -30,7 +31,8 @@
   - It may keep short notes about this installation for later conversations - each one a line with *Undo* in the
     conversation, all of them listed, editable and deletable under *Settings → AI assistant*; at most 40, never an
     address, a secret or an instruction, written to the memory card at most 30 times a day.
-  - The guide's chapter *The AI assistant* describes setup, proposals, the buttons, the notes, what leaves the system and the cost.
+  - The guide's chapter *The AI assistant* describes setup, proposals, the buttons, the notes, what leaves the system
+    and the cost.
 
 - **The remote's form stays put:** when its address changes between https:// and ssh, the buttons under it no
   longer move - by two pixels on a desktop, by a whole line on a phone.

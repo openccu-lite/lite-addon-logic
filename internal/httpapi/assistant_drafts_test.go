@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -166,13 +167,12 @@ func TestAssistantApplierRefusals(t *testing.T) {
 	if _, err := x.Check(ctx, "script", "", "x"); err == nil {
 		t.Error("a script")
 	}
-	// a new program that cannot run is still a proposal, with no dry run
-	c, err := x.Check(ctx, assistant.KindProgram, "", strings.Replace(proposedProgram, "variable: temp\n              op", "variable: nichts\n              op", 1))
-	if err != nil || !strings.HasPrefix(c.DryRun, "no dry run") {
-		t.Fatalf("%+v %v", c, err)
+	// a program that could not run (a save would keep it as faulty) is refused with why
+	if _, err := x.Check(ctx, assistant.KindProgram, "", strings.Replace(proposedProgram, "variable: temp\n              op", "variable: nichts\n              op", 1)); err == nil || !strings.Contains(err.Error(), "could not run: rule 1: the variable nichts does not exist") {
+		t.Fatalf("a program that could not run: %v", err)
 	}
 	// applied, then changed by somebody: the undo is refused, and a second apply as well
-	c, _ = x.Check(ctx, assistant.KindProgram, "", proposedProgram)
+	c, _ := x.Check(ctx, assistant.KindProgram, "", proposedProgram)
 	d := assistant.DraftView{Kind: assistant.KindProgram, Text: c.Text, NewKey: c.Key}
 	key, written, err := x.Apply(ctx, d, "anna")
 	if err != nil || key != "neu" {
@@ -252,5 +252,41 @@ func TestProposalFlags(t *testing.T) {
 		if got[i] != want[i] {
 			t.Fatalf("%+v", got)
 		}
+	}
+}
+
+// TestProposalDatapoints: a proposal's device lines and set activities are held to what the
+// system says of their channels.
+func TestProposalDatapoints(t *testing.T) {
+	e := newAssistantEnvWith(t, evalSystem())
+	x := NewAssistantApplier(Options{Service: e.svc, System: e.sys})
+	ctx := context.Background()
+	prog := func(line, act string) string {
+		return "name: Punkte\nrules:\n  - when:\n      all:\n        - all:\n" + line + "    then:\n" + act
+	}
+	window := "            - device: HmIP-RF/000A1:1/STATE\n              is: OPEN\n              trigger: change\n"
+	heat := func(v string) string {
+		return "      - set: HmIP-RF/000C1:1/SET_POINT_TEMPERATURE\n        to: " + v + "\n"
+	}
+	for name, c := range map[string]struct{ text, want string }{
+		"fits":          {prog(window, heat("4.5")), ""},
+		"no datapoint":  {prog(strings.Replace(window, "/STATE", "/LEVEL", 1), heat("4.5")), "has no datapoint LEVEL; it has STATE"},
+		"enum":          {prog(strings.Replace(window, "OPEN", "TILTED", 1), heat("4.5")), "its values: CLOSED, OPEN"},
+		"range":         {prog(window, heat("40")), "40 is outside 4.5 to 30.5"},
+		"read only":     {prog(window, "      - set: HmIP-RF/000C1:1/ACTUAL_TEMPERATURE\n        to: 20\n"), "ACTUAL_TEMPERATURE cannot be written"},
+		"unknown chan":  {prog("            - device: HmIP-RF/000FF:1/STATE\n              is: true\n              trigger: change\n", heat("5")), ""},
+		"no value":      {prog(window, "      - set: HmIP-RF/000C1:1/SET_POINT_TEMPERATURE\n        from: HmIP-RF/000C1:1/ACTUAL_TEMPERATURE\n"), ""},
+		"no device use": {prog("            - variable: x\n              is: true\n              trigger: change\n", "      []\n"), "could not run"},
+	} {
+		_, err := x.Check(ctx, assistant.KindProgram, "", c.text)
+		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
+			t.Errorf("%s: %v, want %q", name, err, c.want)
+		}
+	}
+	// the system not answering: left to the save's checks
+	e.sys.fail = errors.New("down")
+	e.sys.paramsFail = errors.New("down")
+	if _, err := x.Check(ctx, assistant.KindProgram, "", prog(strings.Replace(window, "OPEN", "TILTED", 1), heat("4.5"))); err != nil && strings.Contains(err.Error(), "values") {
+		t.Errorf("checked without the system: %v", err)
 	}
 }
