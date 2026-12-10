@@ -1051,6 +1051,9 @@ func TestPendingRecords(t *testing.T) {
 	if _, err := d.Append(gen, []byte(`{"set":[{"id":"x"}]}`)); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := d.Append(gen, []byte(`z!!!`)); err != nil {
+		t.Fatal(err)
+	}
 	if l, _ := storedPending(r.dir); len(l) != 0 {
 		t.Errorf("records that are none: %d", len(l))
 	}

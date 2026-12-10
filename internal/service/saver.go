@@ -27,7 +27,7 @@ import (
 //     a power cut. Written PendingEvery after the delays changed, however often they changed
 //     meanwhile, and only what differs from what storage has: the delays that came or changed
 //     and the numbers of those that went, appended to a file beside it (pending.json.delta, a
-//     store.Delta) - the whole list only when that has grown past pendingLimit, at the stop
+//     store.Delta, compressed by store.Pack) - the whole list only when that has grown past pendingLimit, at the stop
 //     and when storage has none this version can continue.
 //   - The state - every variable's value and times, the alarms, the device helpers' readings,
 //     the programs' line truths. The whole of it is one file (state.json, with the one before
@@ -422,6 +422,9 @@ func (s *Service) writePending(list []engine.Pending, whole bool) error {
 		sort.Ints(rec.Del)
 		sort.Slice(rec.Set, func(i, j int) bool { return bytes.Compare(rec.Set[i], rec.Set[j]) < 0 })
 		b, _ := json.Marshal(rec) // (only JSON that was marshalled already, and numbers)
+		// (compressed when that is shorter: a synced write that stays within a page of the file
+		// costs the card one page, not two)
+		b = store.Pack(b)
 		if sv.pendDelta.Size()+int64(len(b)) <= pendingLimit(sv.pendSize) {
 			n, err := sv.pendDelta.Append(sv.pendGen, b)
 			if err != nil {
@@ -491,7 +494,7 @@ func (s *Service) loadPending() (list []engine.Pending, ok bool) {
 		}
 		for _, b := range records {
 			var r pendingRecord
-			if json.Unmarshal(b, &r) != nil {
+			if b, err := store.Unpack(b); err != nil || json.Unmarshal(b, &r) != nil {
 				continue
 			}
 			for _, id := range r.Del {
