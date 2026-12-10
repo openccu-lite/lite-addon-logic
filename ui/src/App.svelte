@@ -8,6 +8,7 @@
     import {NoticesStore} from 'occulite-ui/notices';
     import {cycleTheme, theme} from 'occulite-ui/theme';
 
+    import AssistantPanel from './AssistantPanel.svelte';
     import ConfirmDialog from './ConfirmDialog.svelte';
     import HelpLink from './HelpLink.svelte';
     import HistoryTab from './HistoryTab.svelte';
@@ -21,6 +22,7 @@
     import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
     import type {Codes, Overview, Preview, Program, Report, Settings, Value, VariableDef} from './model.js';
+    import type {AssistantConfig} from './assistant.js';
 
     const notices = new NoticesStore();
     // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
@@ -92,6 +94,10 @@
         );
         refresh();
         refreshImport();
+        get<AssistantConfig>('api/v1/assistant/config').then(
+            (c) => (assistantReady = c.ready),
+            () => {},
+        );
         const timer = setInterval(() => {
             if (document.visibilityState === 'visible') refresh();
         }, 5000);
@@ -272,6 +278,15 @@
         {id: 'settings', label: t('Settings')},
     ]);
     const alarms = $derived(overview?.alarms.length ?? 0);
+
+    // the AI assistant: its button in the bar only once a provider is set up (until then it is
+    // in the settings alone), its panel beside the page
+    let assistantReady = $state(false);
+    let assistantOpen = $state(false);
+    function assistantChanged(c: AssistantConfig) {
+        assistantReady = c.ready;
+        if (!c.ready) assistantOpen = false;
+    }
 </script>
 
 <div class="lgc-app" lang={i18n.language}>
@@ -279,6 +294,9 @@
          tabs as tall as the bar, everything else in the middle of it; the page's own items stand at the right -->
     <Header title="Logic" items={tabs} bind:active={() => tab, go} navLabel="Logic" testId="header">
         {#snippet actions()}
+            {#if assistantReady}
+                <button class="hmm-button lgc-assistant-toggle" class:lgc-assistant-on={assistantOpen} onclick={() => (assistantOpen = !assistantOpen)} aria-pressed={assistantOpen} title={t('AI assistant')} data-testid="assistant-toggle">{t('Assistant')}</button>
+            {/if}
             <button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
                 {t('{n} alarms', {n: alarms}, alarms)}
             </button>
@@ -298,6 +316,7 @@
     {#each overview?.notices.bad_files ?? [] as bad (bad.path)}
         <div class="lgc-banner" role="alert" data-testid="bad-file">{t('The file {path} is not used: {error}', {path: bad.path, error: bad.error})} <HelpLink topic="file-rules" /></div>
     {/each}
+    <div class="lgc-beside">
     <main class="lgc-page" data-testid="page-{tab}">
         {#if tab === 'import'}
             <ImportTab {system} {preview} {applied} {codes} busy={importBusy} error={importError} onread={read} onapply={apply} ondiscard={discard}
@@ -314,11 +333,15 @@
         {:else if tab === 'history'}
             <HistoryTab {overview} bind:program={historyProgram} bind:query={historyQuery} onopen={openIn} />
         {:else if tab === 'settings'}
-            <SettingsTab {overview} onsave={saveSettings} onchanged={refresh} />
+            <SettingsTab {overview} onsave={saveSettings} onchanged={refresh} onassistant={assistantChanged} />
         {:else}
             <VariablesTab {overview} bind:table={tables.variables} onsettings={() => go('settings')} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
         {/if}
     </main>
+    {#if assistantReady}
+        <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined})} />
+    {/if}
+    </div>
     <ConfirmDialog open={wanted !== null} title={t('Discard the changes?')} message={t('The program was changed and is not saved yet.')} confirmLabel={t('Discard')} danger testId="confirm-leave"
         onconfirm={() => { const to = wanted; wanted = null; editorDirty = false; if (to) show(to); }} onclose={() => (wanted = null)} />
     <Notices notices={notices.visible} ondismiss={(id) => notices.dismiss(id)} />

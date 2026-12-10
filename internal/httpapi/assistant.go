@@ -26,8 +26,7 @@ import (
 var LongPoll = 25 * time.Second
 
 type assistantAPI struct {
-	a       *assistant.Assistant
-	backend *assistantBackend
+	a *assistant.Assistant
 }
 
 // NewAssistantBackend makes the tools' view of the service and the system.

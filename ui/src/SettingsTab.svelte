@@ -5,15 +5,17 @@
     // its own part changed.
     import {i18n, t} from 'occulite-ui/i18n';
 
+    import AssistantSection from './AssistantSection.svelte';
     import HelpLink from './HelpLink.svelte';
     import LocationMap from './LocationMap.svelte';
     import RemoteSection from './RemoteSection.svelte';
     import ReplaceSection from './ReplaceSection.svelte';
     import SecretsSection from './SecretsSection.svelte';
     import {GEO_MESSAGES, TILE_HOST, askBrowser, fieldsOf, geoEnvironment, geoState, parseCoordinate, pointOf, standaloneLabel, standaloneUrl, type GeoFailure, type GeoState} from './location.js';
+    import type {AssistantConfig} from './assistant.js';
     import {CHANGES_CHOICES, RUNTIME, intervalText, runtimeFormOf, runtimeOf, saveChoices, wallTime, writtenText, type Overview, type RuntimeForm, type Settings} from './model.js';
 
-    let {overview, onsave, onchanged}: {overview: Overview; onsave: (s: Settings) => Promise<string>; onchanged: () => void} = $props();
+    let {overview, onsave, onchanged, onassistant}: {overview: Overview; onsave: (s: Settings) => Promise<string>; onchanged: () => void; onassistant?: (c: AssistantConfig) => void} = $props();
 
     const programNames = $derived(Object.fromEntries(overview.programs.map((p) => [p.program.key, p.program.name])));
 
@@ -252,3 +254,4 @@
 <SecretsSection programs={programNames} />
 <ReplaceSection tick={overview.now} {onchanged} />
 <RemoteSection tick={overview.now} {onchanged} />
+<AssistantSection onchanged={onassistant} />

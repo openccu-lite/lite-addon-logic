@@ -353,6 +353,8 @@ func TestLimits(t *testing.T) {
 	old := MaxConversations
 	MaxConversations = 2
 	defer func() { MaxConversations = old }()
+	// (a minute later, so the first one is the oldest beyond doubt)
+	r.advance(time.Minute)
 	c2, _ := r.a.Create("admin", "", "en")
 	r.advance(time.Minute)
 	c3, err := r.a.Create("admin", "", "en")
@@ -439,7 +441,7 @@ func TestPromptAndTools(t *testing.T) {
 	if strings.Contains(p, `<a id="`) {
 		t.Error("anchors left in the prompt")
 	}
-	if Static() != Static() {
+	if first, second := Static(), Static(); first != second {
 		t.Error("the static prompt is not stable")
 	}
 	in := r.input()

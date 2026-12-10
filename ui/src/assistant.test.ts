@@ -1,0 +1,230 @@
+import {addMessages, i18n} from 'occulite-ui/i18n';
+import {beforeAll, beforeEach, describe, expect, it} from 'vitest';
+
+import {
+    COPY_KEY,
+    EMPTY,
+    MAX_COPIES,
+    MAX_COPY_BYTES,
+    apply,
+    cost,
+    dropCopy,
+    effortLabel,
+    errorText,
+    formOf,
+    fullness,
+    inputOf,
+    kindLabel,
+    loadCopies,
+    markdown,
+    newForm,
+    providerName,
+    storeCopy,
+    tokens,
+    toolText,
+    usageLine,
+    type AssistantEvent,
+    type Copy,
+    type UsageEvent,
+} from './assistant.js';
+import {MESSAGES} from './messages.js';
+
+const ev = (seq: number, more: Partial<AssistantEvent>): AssistantEvent => ({seq, type: 'text', time: '2026-12-10T12:00:00Z', ...more});
+const usage = (more: Partial<UsageEvent> = {}): UsageEvent => ({
+    step: {input: 10, output: 5, cache_read: 0, cache_write: 0},
+    total: {input: 1200, output: 300, cache_read: 8000, cache_write: 500},
+    context: 50_000,
+    budget: 150_000,
+    today: 25_000,
+    ...more,
+});
+
+class Memory {
+    data = new Map<string, string>();
+    full = false;
+    getItem(k: string) {
+        return this.data.get(k) ?? null;
+    }
+    setItem(k: string, v: string) {
+        if (this.full) throw new Error('quota');
+        this.data.set(k, v);
+    }
+    removeItem(k: string) {
+        this.data.delete(k);
+    }
+}
+
+describe('the assistant on the page', () => {
+    beforeAll(() => addMessages(MESSAGES));
+    beforeEach(() => {
+        i18n.language = 'en';
+    });
+
+    it('turns a provider into a form and back: a typed key replaces, "remove" removes, nothing keeps', () => {
+        const view = {id: 'p1', label: ' Mine ', kind: 'anthropic', base_url: '', model: 'claude-opus-5-5', effort: 'high', has_key: true};
+        const f = formOf(view);
+        expect(f).toMatchObject({id: 'p1', key: '', has_key: true, drop_key: false});
+        expect(inputOf(f)).toEqual({id: 'p1', label: 'Mine', kind: 'anthropic', base_url: '', model: 'claude-opus-5-5', effort: 'high'});
+        expect(inputOf({...f, key: ' sk-new '}).key).toBe('sk-new');
+        expect(inputOf({...f, drop_key: true}).key).toBe('');
+        expect(newForm()).toMatchObject({id: '', kind: 'anthropic', has_key: false});
+        expect(newForm('openrouter').kind).toBe('openrouter');
+    });
+
+    it('names providers, kinds and efforts', () => {
+        expect(kindLabel('anthropic')).toBe('Anthropic');
+        expect(kindLabel('openrouter')).toBe('OpenRouter');
+        expect(kindLabel('openai-compatible')).toContain('OpenAI-compatible');
+        expect(providerName({label: 'Home', kind: 'anthropic', model: ''})).toBe('Home');
+        expect(providerName({label: '', kind: 'anthropic', model: ''}, {anthropic: 'claude-opus-5-5'})).toBe('Anthropic · claude-opus-5-5');
+        expect(providerName({label: '', kind: 'openrouter', model: 'x/y'})).toBe('OpenRouter · x/y');
+        expect(providerName({label: '', kind: 'openai-compatible', model: ''})).toContain('OpenAI');
+        expect(['low', 'medium', 'high', 'xhigh', 'max', ''].map(effortLabel)).toEqual(['low', 'medium', 'high', 'very high', 'maximum', "the provider's default"]);
+        i18n.language = 'de';
+        expect(effortLabel('xhigh')).toBe('sehr hoch');
+    });
+
+    it('says what an error means', () => {
+        for (const code of ['auth', 'rate', 'model', 'network', 'timeout', 'no-tools', 'refusal', 'max-tokens', 'limit', 'full', 'budget', 'stopped', 'clock', 'redirect', 'not-ready', 'busy']) {
+            expect(errorText(code)).not.toMatch(/^Something/);
+        }
+        expect(errorText('config', 'the address is missing')).toBe('the address is missing');
+        expect(errorText('config')).toContain('not complete');
+        expect(errorText('weird', 'raw message')).toBe('raw message');
+        expect(errorText(undefined)).toBe('Something went wrong: ?');
+        i18n.language = 'de';
+        expect(errorText('auth')).toBe('Der Anbieter nimmt den Schlüssel nicht an.');
+    });
+
+    it('words a tool step', () => {
+        expect(toolText({id: 'a', name: 'get_programs', desc: 'markise', done: false})).toBe('Reads programs: markise');
+        expect(toolText({id: 'a', name: 'list_programs', done: true})).toBe('Lists the programs');
+        expect(toolText({id: 'a', name: 'unknown_tool', done: true})).toBe('unknown_tool');
+        i18n.language = 'de';
+        expect(toolText({id: 'a', name: 'dry_run', done: true})).toBe('Probiert ein Programm aus');
+    });
+
+    it('builds the conversation from its events, once each', () => {
+        let s = apply(EMPTY, [
+            ev(1, {type: 'user', text: 'Why?'}),
+            ev(2, {type: 'state', state: 'thinking'}),
+            ev(3, {type: 'tool', tool: {id: 't1', name: 'get_runs', done: false}}),
+            ev(4, {type: 'state', state: 'calling', text: 'get_runs'}),
+            ev(5, {type: 'tool', tool: {id: 't1', name: 'get_runs', done: true, ms: 3}}),
+            ev(6, {type: 'text', text: 'Because '}),
+            ev(7, {type: 'text', text: 'it rained.'}),
+            ev(8, {type: 'usage', usage: usage()}),
+        ]);
+        expect(s.items.map((i) => i.kind)).toEqual(['user', 'tool', 'answer']);
+        expect(s.items[1]).toMatchObject({kind: 'tool', seq: 3, tool: {done: true, ms: 3}});
+        expect(s.items[2]).toMatchObject({kind: 'answer', text: 'Because it rained.'});
+        expect(s.state).toBe('thinking');
+        expect(s.usage?.today).toBe(25_000);
+        expect(s.seq).toBe(8);
+        // the same events again (a stream and a poll both brought them) change nothing
+        expect(apply(s, [ev(7, {type: 'text', text: 'it rained.'})])).toEqual(s);
+        s = apply(s, [ev(9, {type: 'state', state: 'done'}), ev(10, {type: 'state', state: 'idle'})]);
+        expect(s.state).toBe('');
+        // an error is a line of its own, in words; a stop says so once
+        s = apply(s, [ev(11, {type: 'user', text: 'again'}), ev(12, {type: 'error', code: 'rate', text: '429'}), ev(13, {type: 'state', state: 'idle'})]);
+        expect(s.items.at(-1)).toMatchObject({kind: 'error', code: 'rate'});
+        s = apply(s, [ev(14, {type: 'user', text: 'more'}), ev(15, {type: 'state', state: 'stopped'})]);
+        expect(s.items.at(-1)).toMatchObject({kind: 'error', code: 'stopped', text: 'Stopped.'});
+        s = apply(s, [ev(16, {type: 'error', code: 'stopped'}), ev(17, {type: 'state', state: 'stopped'})]);
+        expect(s.items.filter((i) => i.kind === 'error' && i.code === 'stopped')).toHaveLength(2);
+        // an event without text or state is not lost either
+        s = apply(s, [ev(18, {type: 'user'}), ev(19, {type: 'text'}), ev(20, {type: 'state'}), ev(21, {type: 'usage'}), ev(22, {type: 'error'})]);
+        expect(s.items.at(-2)).toMatchObject({kind: 'answer', text: ''});
+        expect(s.usage?.today).toBe(25_000);
+        // a proposal or a note is for later phases: kept as seen, not shown yet
+        expect(apply(s, [ev(23, {type: 'proposal'})]).items).toHaveLength(s.items.length);
+    });
+
+    it('writes tokens, cost and the usage line', () => {
+        expect(tokens(950, 'en')).toBe('950');
+        expect(tokens(1234, 'en')).toBe('1.2k');
+        expect(tokens(12_345, 'en')).toBe('12k');
+        expect(tokens(1_234_567, 'en')).toBe('1.2M');
+        expect(tokens(1234, 'de')).toBe('1,2k');
+        expect(cost(undefined, false, 'en')).toBe('');
+        expect(cost(0.0123, false, 'en')).toBe('$0.012');
+        expect(cost(1.5, true, 'en')).toBe('≈ $1.50');
+        expect(cost(1.5, false, 'de')).toBe('$1,50');
+        expect(usageLine(null, 'en')).toBe('');
+        expect(usageLine(usage(), 'en')).toBe('10k tokens · today 25k');
+        expect(usageLine(usage({cost: 0.42, approx: true, limit: 200_000}), 'en')).toBe('10k tokens · ≈ $0.42 · today 25k of 200k');
+        i18n.language = 'de';
+        expect(usageLine(usage(), 'de')).toBe('10k Tokens · heute 25k');
+    });
+
+    it('measures how full the conversation is', () => {
+        expect(fullness(null)).toBe(0);
+        expect(fullness(usage({budget: 0}))).toBe(0);
+        expect(fullness(usage())).toBeCloseTo(1 / 3);
+        expect(fullness(usage({context: 999_999}))).toBe(1);
+    });
+
+    it('renders the answer\'s Markdown without letting HTML through', () => {
+        expect(markdown('Hello <b>x</b> & "y"')).toBe('<p>Hello &lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot;</p>');
+        expect(markdown('**bold** and *em* and `co<de>`')).toBe('<p><strong>bold</strong> and <em>em</em> and <code>co&lt;de&gt;</code></p>');
+        expect(markdown('a\nb\n\nc')).toBe('<p>a<br>b</p><p>c</p>');
+        expect(markdown('# Title\n## Sub')).toBe('<h3>Title</h3><h4>Sub</h4>');
+        expect(markdown('- one\n- two\n  more\n\n1. first\n2) second')).toBe('<ul><li>one</li><li>two more</li></ul><ol><li>first</li><li>second</li></ol>');
+        expect(markdown('- a\n1. b')).toBe('<ul><li>a</li></ul><ol><li>b</li></ol>');
+        expect(markdown('text\n- item\nafter')).toBe('<p>text</p><ul><li>item</li></ul><p>after</p>');
+        expect(markdown('```yaml\nname: <x>\n```\nend')).toBe('<pre data-lang="yaml"><code>name: &lt;x&gt;</code></pre><p>end</p>');
+        expect(markdown('```\nopen')).toBe('<pre><code>open</code></pre>');
+        expect(markdown('[guide](docs/en/#triggers) [web](https://example.org/a) [bad](javascript:alert(1))')).toBe(
+            '<p><a href="docs/en/#triggers" target="_blank" rel="noopener noreferrer">guide</a> <a href="https://example.org/a" target="_blank" rel="noopener noreferrer">web</a> [bad](javascript:alert(1))</p>',
+        );
+        expect(markdown('a\r\nb')).toBe('<p>a<br>b</p>');
+        expect(markdown("it's")).toBe('<p>it&#39;s</p>');
+    });
+
+    it('keeps copies in the browser within their limits', () => {
+        const store = new Memory();
+        const copy = (id: string, n = 1, size = 10): Copy => ({
+            id,
+            title: id,
+            provider: 'Anthropic',
+            last: '2026-12-10T12:00:00Z',
+            shown: {items: Array.from({length: n}, (_, i) => ({kind: 'user' as const, seq: i + 1, text: 'x'.repeat(size), time: ''})), state: '', usage: null, seq: n},
+        });
+        expect(loadCopies(store)).toEqual([]);
+        storeCopy(copy('a'), store);
+        storeCopy(copy('b'), store);
+        storeCopy(copy('a', 2), store);
+        expect(loadCopies(store).map((c) => c.id)).toEqual(['a', 'b']);
+        expect(loadCopies(store)[0]!.shown.items).toHaveLength(2);
+        for (let i = 0; i < MAX_COPIES + 3; i++) storeCopy(copy(`c${i}`), store);
+        expect(loadCopies(store)).toHaveLength(MAX_COPIES);
+        // too large: the oldest go, and one alone keeps its newest items
+        storeCopy(copy('big', 3, MAX_COPY_BYTES / 2), store);
+        const list = loadCopies(store);
+        expect(list.map((c) => c.id)).toEqual(['big']);
+        expect(list[0]!.shown.items.map((i) => i.seq)).toEqual([3]);
+        expect(store.getItem(COPY_KEY)!.length).toBeLessThanOrEqual(MAX_COPY_BYTES);
+        // a full storage is no error
+        store.full = true;
+        expect(storeCopy(copy('d'), store)[0]!.id).toBe('d');
+        store.full = false;
+        // dropped, and the last one takes the key with it
+        expect(dropCopy('nope', store).map((c) => c.id)).toEqual(['big']);
+        storeCopy(copy('e'), store);
+        expect(dropCopy('big', store).map((c) => c.id)).toEqual(['e']);
+        expect(dropCopy('e', store)).toEqual([]);
+        expect(store.getItem(COPY_KEY)).toBeNull();
+        // what is not a list of copies is no copy
+        store.setItem(COPY_KEY, '{nope');
+        expect(loadCopies(store)).toEqual([]);
+        store.setItem(COPY_KEY, '{"a":1}');
+        expect(loadCopies(store)).toEqual([]);
+        store.setItem(COPY_KEY, '[{"id":"x"},null,{"id":"y","shown":{"items":[]}}]');
+        expect(loadCopies(store).map((c) => c.id)).toEqual(['y']);
+        // the browser's own storage is the default
+        localStorage.removeItem(COPY_KEY);
+        storeCopy(copy('z'));
+        expect(loadCopies().map((c) => c.id)).toEqual(['z']);
+        expect(dropCopy('z')).toEqual([]);
+    });
+});

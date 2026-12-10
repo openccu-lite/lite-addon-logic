@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+- **An AI assistant, off until you set it up:** under *Settings → AI assistant* a provider is entered - Anthropic,
+  OpenRouter, or a server of your own with an OpenAI-compatible interface (Ollama, LM Studio, vLLM) - and from then on
+  the bar has an *Assistant* button that opens a panel beside the page.
+  - It explains programs, finds out why one did not run and helps to build a new one; it reads programs, variables,
+    runs, devices, the schedule and the guide for that, and it changes nothing by itself.
+  - The key is stored on the system and never shown again; *Test the connection* says whether the address, the key
+    and the model work. The model, how much it thinks, a daily limit of tokens and instructions of your own are set
+    there too.
+  - The answer is shown as it is written, each thing the assistant reads as a line of its own; *Stop* ends it. The
+    line under the input shows the conversation's tokens, their cost (reported by the provider or estimated from a
+    price list) and today's tokens.
+  - A conversation runs in the addon and goes on when the page is closed; the browser keeps a copy of the last ten.
+    Nothing is stored on the memory card.
+  - Nothing goes out while you do not use it. *Runtime values* (on by default) decides whether it may read current
+    values, recent runs and recorded history; secrets are never sent. Only a person's session can use it, never an
+    API token.
+  - The guide's chapter *The AI assistant* describes setup, what leaves the system and the cost.
+
+- **The remote's form stays put:** when its address changes between https:// and ssh, the buttons under it no
+  longer move - by two pixels on a desktop, by a whole line on a phone.
+
 - **A source editor for programs:** *Source* on a program's view, beside *Edit*, opens the program as the text of its
   file (YAML) - for everyone who would rather type than click. Both editors work on the same program.
   - What is wrong is said while you type, at its line: what is no YAML at all at once, everything else (a key the

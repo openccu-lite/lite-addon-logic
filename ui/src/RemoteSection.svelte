@@ -157,11 +157,12 @@
             <label class="lgc-field">
                 <span>{t('Public key')}</span>
                 <input class="hmm-input lgc-remote-wide lgc-mono" type="text" readonly value={info.kind === 'ssh' ? (info.public_key ?? '') : ''} placeholder={t('made when the remote is saved')} onfocus={(e) => e.currentTarget.select()} data-testid="remote-public-key" />
+                <span class="lgc-small lgc-remote-spacer" aria-hidden="true"></span>
             </label>
             <div class="lgc-field">
                 <span>{t('Host key')}</span>
                 <span class="lgc-mono lgc-cut lgc-remote-host" title={info.host_key ?? ''} data-testid="remote-host-key">{info.kind === 'ssh' && info.host_key ? info.host_key : t('remembered at the first contact')}</span>
-                <span class="lgc-remote-buttons">
+                <span class="lgc-remote-buttons lgc-remote-third">
                     <button class="hmm-button" type="button" disabled={info.kind !== 'ssh' || busy !== ''} onclick={() => (ask = 'key')} data-testid="remote-new-key">{t('New key')}</button>
                     <button class="hmm-button" type="button" disabled={info.kind !== 'ssh' || !info.host_key || busy !== ''} onclick={() => (ask = 'host')} data-testid="remote-forget-host">{t('Forget')}</button>
                 </span>
@@ -175,7 +176,7 @@
             <label class="lgc-field">
                 <span>{t('Token')}</span>
                 <input class="hmm-input" type="password" autocomplete="new-password" bind:value={token} oninput={() => (touched = true)} placeholder={info.has_token ? t('unchanged') : ''} data-testid="remote-token" />
-                <span class="lgc-muted lgc-small">{t('an access token with write access; is stored on the system and not shown again')}</span>
+                <span class="lgc-muted lgc-small lgc-remote-third">{t('an access token with write access; is stored on the system and not shown again')}</span>
             </label>
         {/if}
         <div class="lgc-actions lgc-remote-actions">

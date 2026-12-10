@@ -1375,6 +1375,86 @@ verzögerte Aktivität, die schon für das alte Gerät geplant war, geht noch an
 
 Ein Ersetzen über Typen hinweg - ein anderes Modell mit anderen Kanälen - geht so nicht: diese Programme bearbeiten.
 
+## <a id="assistant"></a>Der KI-Assistent
+Der Assistent ist ein KI-Modell, das Logic kennt: Er erklärt, was ein Programm tut, findet heraus, warum eines nicht
+gelaufen ist, und hilft, ein neues zu bauen. Er liest, was er braucht - Programme, Systemvariablen, Ausführungen,
+Geräte - und antwortet in einer Leiste neben der Seite, so dass die Seite benutzbar bleibt, während er spricht. Er
+**ändert selbst nichts**: Was er vorschlägt, sehen Sie an und übernehmen es selbst.
+
+Er ist **aus**, bis unter **Einstellungen → KI-Assistent** ein Anbieter eingetragen ist. Bis dahin zeigt ihn die Seite
+nirgends sonst; danach hat die Leiste oben eine Schaltfläche **Assistent**, die die Seitenleiste öffnet und schließt.
+
+Ein KI-Modell kann sich irren. Prüfen Sie, was es sagt, und [probieren Sie ein Programm aus](#dry-run), bevor es
+wirklich läuft.
+
+### <a id="assistant-setup"></a>Einrichten
+Der Assistent spricht über das Internet mit einem Anbieter von KI-Modellen, oder mit einem eigenen Server im
+Heimnetz:
+
+- **Anthropic** - der Hersteller der Claude-Modelle. Ein Konto mit API-Schlüssel auf console.anthropic.com; die
+  Adresse bleibt leer.
+- **OpenRouter** - viele Modelle vieler Hersteller über ein Konto (openrouter.ai) und einen Schlüssel.
+- **OpenAI-kompatibel** - ein Server mit derselben Schnittstelle: Ollama, LM Studio, vLLM oder ein anderer Dienst.
+  Geben Sie die Adresse ein, unter der er antwortet (bei Ollama `http://<Rechner>:11434/v1`); einen Schlüssel nur,
+  wenn der Server einen verlangt. Unverschlüsseltes `http://` ist nur zu Adressen im Heimnetz erlaubt.
+
+Der **Schlüssel** wird auf dem System gespeichert (in den Einstellungen des Addons, nur für das Addon lesbar) und nie
+wieder angezeigt; das Feld sagt dann *unverändert*. *Schlüssel entfernen* nimmt ihn weg. **Modell** bleibt leer für das
+Standardmodell des Anbieters (bei Anthropic *claude-opus-5-5*); *Liste laden* fragt den Anbieter, welche Modelle es
+gibt. **Denkaufwand** ist, wie viel das Modell nachdenkt, bevor es antwortet: mehr gibt bessere Antworten auf schwere
+Fragen und braucht mehr Tokens.
+
+*Verbindung testen* schickt eine winzige Anfrage und sagt, was nicht stimmt: die Adresse, der Schlüssel, das Modell,
+oder ein Modell, das keine Werkzeuge benutzen kann (der Assistent braucht sie). Es lassen sich mehrere Anbieter
+eintragen; der markierte wird für neue Gespräche verwendet.
+
+**Eigene Anweisungen** (höchstens 2000 Zeichen) gehen mit jedem Gespräch mit: wie der Assistent antworten soll, wie
+die Räume hier heißen, was er in Ruhe lassen soll.
+
+### <a id="assistant-panel"></a>Ein Gespräch
+Tippen Sie die Frage in die Seitenleiste und drücken Sie **Enter** (Umschalt+Enter beginnt eine neue Zeile). Der
+Assistent antwortet, während er schreibt; alles, was er liest, ist eine eigene Zeile (*Liest Programme: Markise*), mit
+✓, wenn es erledigt ist. **Anhalten** beendet die Antwort sofort. Ist auf dem Reiter Programme ein Programm offen, wird
+dem Assistenten gesagt, welches - "warum ist das nicht gelaufen?" genügt dann.
+
+Ein Gespräch läuft **im Addon**: Die Antwort geht weiter, wenn die Seite geschlossen wird, und ist wieder da, wenn die
+Seite öffnet. Das Addon hält höchstens vier Gespräche, jedes bis eine Stunde nach seiner letzten Nachricht, und keines
+über einen Neustart. Der Browser hält eine Kopie der letzten zehn, so dass sie nach einem Neustart noch zu lesen sind -
+fortsetzen lassen sie sich nicht. **Neu** beginnt ein neues Gespräch; die Liste oben öffnet ein früheres; *Löschen*
+entfernt eines hier und im Addon.
+
+Die Seitenleiste ist so breit, wie Sie ihren Rand ziehen (mit der Tastatur: die Pfeiltasten auf dem Rand); auf einem
+Telefon bedeckt sie die Seite und schließt mit ✕ oder Escape.
+
+### <a id="assistant-privacy"></a>Was das System verlässt
+Solange Sie den Assistenten nicht benutzen, geht nichts an den Anbieter. Während Sie mit ihm sprechen, erhält der
+Anbieter:
+
+- Ihre Nachrichten und Ihre eigenen Anweisungen,
+- die Referenzkapitel des Handbuchs und ein paar gerundete Zahlen über dieses System (wie viele Programme und
+  Variablen, die Zeitzone, ob ein Standort gesetzt ist),
+- was der Assistent zum Antworten liest: Programme und Systemvariablen als Dateien, Geräte-, Kanal- und Raumnamen, die
+  Versionen eines Programms, das Ergebnis eines Probelaufs.
+
+Mit eingeschalteten **Laufzeitwerten** (der Standard) darf er auch aktuelle Werte von Variablen und Geräten, die
+letzten Ausführungen und die von occulited aufgezeichneten Werte lesen; ausgeschaltet verweigern diese Werkzeuge, und
+der Assistent erfährt das. Geheimnisse (`{secret:…}`) werden nie geschickt: Ein Programm trägt den Namen des
+Geheimnisses, nicht seinen Wert. Logic speichert kein Gespräch auf der Speicherkarte; was ein Anbieter mit den
+Anfragen tut, regelt seine Datenschutzerklärung - mit einem eigenen Server verlässt nichts das Haus.
+
+Die Seite fragt das Addon, und nur das Addon spricht mit dem Anbieter: Der Schlüssel erreicht den Browser nie, und ein
+API-Token der Schnittstelle kann den Assistenten nicht benutzen.
+
+### <a id="assistant-cost"></a>Tokens und Kosten
+Anbieter rechnen nach **Tokens** ab (Wortstücken). Die Zeile unter der Eingabe zeigt die Tokens dieses Gesprächs,
+seine Kosten und die Tokens von heute. Wo der Anbieter die Kosten meldet (OpenRouter), werden sie gezeigt; sonst werden
+sie nach der Preisliste im Addon geschätzt und mit *≈* markiert - die Einstellungen sagen, von wann diese Liste ist. Ein
+eigener Server kostet nichts pro Token.
+
+Ein **Tageslimit** an Tokens hält neue Antworten an, sobald die Tokens von heute es erreichen, bis Mitternacht; leer
+heißt kein Limit. Gezählt wird, solange das Addon läuft. Ein Gespräch, das für das Modell zu lang wird, sagt das: Dann
+beginnen Sie ein neues.
+
 ## <a id="variables"></a>Systemvariablen
 Eine Systemvariable hält einen Wert, den Programme prüfen und setzen und den andere Software lesen und schreiben
 kann. Die Variablen gehören diesem Addon; ihre Werte bleiben über einen Neustart des Addons und des Systems erhalten.

@@ -1279,6 +1279,81 @@ for the old device is still sent to the old one.
 
 A replacement across types - another model, with other channels - is not possible this way: edit those programs.
 
+## <a id="assistant"></a>The AI assistant
+The assistant is an AI model that knows Logic: it explains what a program does, finds out why one did not run, and
+helps to build a new one. It reads what it needs - programs, system variables, runs, devices - and answers in a panel
+beside the page, so the page stays usable while it talks. It **changes nothing by itself**: what it proposes, you look
+at and take over yourself.
+
+It is **off** until a provider is entered under **Settings → AI assistant**. Until then the page shows it nowhere else;
+afterwards the bar has a button **Assistant** that opens and closes the panel.
+
+An AI model can be wrong. Check what it says, and [try a program out](#dry-run) before it runs for real.
+
+### <a id="assistant-setup"></a>Setting it up
+The assistant talks to a provider of AI models over the internet, or to a server of your own in the home network:
+
+- **Anthropic** - the makers of the Claude models. An account with an API key at console.anthropic.com; the address
+  stays empty.
+- **OpenRouter** - many models from many makers through one account (openrouter.ai) and one key.
+- **OpenAI-compatible** - a server with the same interface: Ollama, LM Studio, vLLM or another service. Enter the
+  address where it answers (for Ollama `http://<computer>:11434/v1`); a key only when the server asks for one. Plain
+  `http://` is allowed only to addresses in the home network.
+
+The **key** is stored on the system (in the addon's settings, readable only by the addon) and never shown again; the
+field then says *unchanged*. *Remove the key* takes it away. **Model** stays empty for the provider's default (for
+Anthropic *claude-opus-5-5*); *Load the list* asks the provider which models there are. **Effort** is how much the
+model thinks before it answers: more gives better answers on hard questions and uses more tokens.
+
+*Test the connection* sends one tiny request and says what failed: the address, the key, the model, or a model that
+cannot use tools (the assistant needs them). Several providers can be entered; the one marked is used for new
+conversations.
+
+**Own instructions** (at most 2000 characters) go with every conversation: how the assistant should answer, what rooms
+are called here, what it should leave alone.
+
+### <a id="assistant-panel"></a>A conversation
+Type the question in the panel and press **Enter** (Shift+Enter starts a new line). The assistant answers as it writes;
+each thing it reads is a line of its own (*Reads programs: Markise*), with ✓ when it is done. **Stop** ends the answer
+at once. When a program is open on the Programs tab, the assistant is told which one, so "why did this not run?" is
+enough.
+
+A conversation runs **in the addon**: the answer goes on when the page is closed, and it is there again when the page
+opens. The addon keeps at most four conversations, each until an hour after its last message, and none across a
+restart. The browser keeps a copy of the last ten, so they can still be read after a restart - but not continued.
+**New** starts a new conversation; the list at the top opens an earlier one; *Delete* removes one here and in the
+addon.
+
+The panel is as wide as you drag its edge (with the keyboard: the arrow keys on the edge); on a phone it covers the
+page and closes with ✕ or Escape.
+
+### <a id="assistant-privacy"></a>What leaves the system
+Nothing goes to the provider while you do not use the assistant. While you talk to it, the provider receives:
+
+- your messages and your own instructions,
+- the guide's reference chapters and a few rounded figures about this system (how many programs and variables, the
+  time zone, whether a location is set),
+- what the assistant reads to answer: programs and system variables as files, device, channel and room names, the
+  versions of a program, a dry run's result.
+
+With **Runtime values** on (the default) it may also read current values of variables and devices, recent runs and the
+values occulited records; switched off, those tools refuse and the assistant is told so. Secrets (`{secret:…}`) are
+never sent: a program carries the name of the secret, not its value. Logic stores no conversation on the memory card;
+what a provider does with the requests is its own privacy policy's matter - with a server of your own nothing leaves
+the home.
+
+The page asks the addon, and only the addon talks to the provider: the key never reaches the browser, and an API token
+of the interface cannot use the assistant.
+
+### <a id="assistant-cost"></a>Tokens and cost
+Providers bill by **tokens** (pieces of words). The line under the input shows the tokens of this conversation, its
+cost and today's tokens. Where the provider reports the cost (OpenRouter), that is shown; otherwise it is estimated
+from the price list in the addon, marked with *≈* - the settings say from when that list is. A server of your own costs
+nothing per token.
+
+A **daily limit** of tokens stops new answers once today's tokens reach it, until midnight; empty means no limit. The
+count is kept while the addon runs. A conversation that grows too long for the model says so: then start a new one.
+
 ## <a id="variables"></a>System variables
 A system variable holds a value that programs check and set and that other software can read and write. The variables
 are this addon's; their values survive a restart of the addon and of the system.

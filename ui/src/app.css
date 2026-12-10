@@ -2302,12 +2302,29 @@ input.lgc-ed-compare {
 
 .lgc-remote-host {
     min-width: 0;
+    min-height: 24px;
+    line-height: 24px;
+}
+
+/* on a phone the fields stand one under the other: the public key's row keeps the place of the
+   user name's hint, so both transports take the same height there as well */
+.lgc-remote-spacer {
+    display: none;
+    height: 1lh;
 }
 
 .lgc-remote-buttons {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+}
+
+/* the host key's buttons and the token's two-line hint end the same row: both keep one height,
+   so the save button stays where it is when the address changes its kind */
+.lgc-remote-third {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
 }
 
 .lgc-settings-message.lgc-remote-state {
@@ -2361,6 +2378,10 @@ input.lgc-ed-compare {
 @media (max-width: 760px) {
     .lgc-settings-form input.lgc-remote-wide {
         grid-column: auto;
+    }
+
+    .lgc-remote-spacer {
+        display: block;
     }
 
     .lgc-settings-message.lgc-remote-state {
@@ -3133,5 +3154,269 @@ button.lgc-ed-convert {
 
     .lgc-tablepage > .lgc-src-body {
         min-height: 24rem;
+    }
+}
+
+/* ---- the AI assistant (task 72): the page and the panel beside it in one row ---- */
+.lgc-beside {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+}
+
+.lgc-beside > .lgc-page {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* the bar's button keeps its box whether the panel is open or not */
+.lgc-assistant-toggle {
+    min-width: 6.5rem;
+    height: 24px;
+    padding: 0 8px;
+}
+
+.lgc-assistant-toggle.lgc-assistant-on {
+    border-color: var(--hmm-accent);
+    background: var(--hmm-accent-bg);
+}
+
+.lgc-assistant-pick {
+    width: 11rem;
+    max-width: 40vw;
+    height: 26px;
+}
+
+.lgc-assistant-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+
+.lgc-assistant-empty {
+    color: var(--hmm-fg-muted);
+}
+
+.lgc-assistant-user {
+    align-self: flex-end;
+    max-width: 85%;
+    padding: 6px 10px;
+    border-radius: var(--hmm-radius);
+    background: var(--hmm-accent-bg);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.lgc-assistant-answer {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+}
+
+.lgc-assistant-answer > :first-child {
+    margin-top: 0;
+}
+
+.lgc-assistant-answer > :last-child {
+    margin-bottom: 0;
+}
+
+.lgc-assistant-answer pre {
+    margin: 6px 0;
+    padding: 6px 8px;
+    border: 1px solid var(--hmm-border);
+    border-radius: var(--hmm-radius);
+    background: var(--hmm-bg-sunken);
+    overflow: auto;
+    font-family: var(--hmm-font-mono);
+    font-size: var(--hmm-font-size-small);
+}
+
+.lgc-assistant-answer code {
+    font-family: var(--hmm-font-mono);
+    font-size: 0.92em;
+}
+
+.lgc-assistant-answer h3,
+.lgc-assistant-answer h4,
+.lgc-assistant-answer h5,
+.lgc-assistant-answer h6 {
+    margin: 10px 0 4px;
+    font-size: 1em;
+}
+
+.lgc-assistant-answer ul,
+.lgc-assistant-answer ol {
+    margin: 4px 0;
+    padding-left: 1.4em;
+}
+
+/* a tool's step is one line of the same height, done or not */
+.lgc-assistant-tool {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 1.5em;
+    color: var(--hmm-fg-muted);
+    font-size: var(--hmm-font-size-small);
+}
+
+.lgc-assistant-tool-mark {
+    flex: none;
+    width: 1em;
+    text-align: center;
+}
+
+.lgc-assistant-tool-failed {
+    color: var(--hmm-warn);
+}
+
+.lgc-assistant-error {
+    padding: 4px 8px;
+    border-left: 3px solid var(--hmm-error);
+    color: var(--hmm-error);
+}
+
+.lgc-assistant-input {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 10px 8px;
+}
+
+.lgc-assistant-input textarea {
+    box-sizing: border-box;
+    width: 100%;
+    resize: none;
+}
+
+.lgc-assistant-state,
+.lgc-assistant-model {
+    min-height: 1.3em;
+    margin: 0;
+    font-size: var(--hmm-font-size-small);
+}
+
+.lgc-assistant-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* Send and Stop take the same box */
+.lgc-assistant-send {
+    flex: none;
+    width: 5.5rem;
+}
+
+.lgc-assistant-meter {
+    flex: none;
+    width: 3rem;
+    height: 6px;
+    border: 1px solid var(--hmm-border);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.lgc-assistant-meter > span {
+    display: block;
+    height: 100%;
+    background: var(--hmm-accent);
+}
+
+.lgc-assistant-meter > span.lgc-assistant-meter-high {
+    background: var(--hmm-warn);
+}
+
+.lgc-assistant-row > .lgc-cut {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lgc-linkbutton {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--hmm-link);
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.lgc-good {
+    color: var(--hmm-ok);
+}
+
+/* the settings */
+.lgc-assistant-privacy {
+    max-width: 46rem;
+    padding: 6px 10px;
+    border-left: 3px solid var(--hmm-accent);
+    background: var(--hmm-bg-sunken);
+}
+
+.lgc-assistant-providers {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 46rem;
+    margin: 8px 0;
+}
+
+.lgc-assistant-provider {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem auto auto;
+    gap: 8px;
+    align-items: center;
+    min-height: 30px;
+}
+
+.lgc-assistant-default {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.lgc-assistant-provider-buttons,
+.lgc-assistant-model-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.lgc-assistant-switch {
+    display: flex;
+    grid-column: 2 / span 2;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.lgc-settings-form .lgc-assistant-switch input {
+    width: auto;
+}
+
+.lgc-assistant-instructions textarea {
+    box-sizing: border-box;
+    width: 100%;
+    grid-column: 2 / span 2;
+}
+
+.lgc-assistant-instructions > span:last-child {
+    grid-column: 2 / span 2;
+    margin-top: -6px;
+}
+
+@media (max-width: 48rem) {
+    .lgc-assistant-provider {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .lgc-assistant-provider > .lgc-muted {
+        display: none;
+    }
+
+    .lgc-assistant-toggle {
+        min-width: 0;
     }
 }
