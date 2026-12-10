@@ -53,6 +53,7 @@ export const TOPICS = [
     'replace-device',
     'assistant',
     'assistant-changes',
+    'assistant-context',
     'assistant-privacy',
     'assistant-cost',
     'variables',

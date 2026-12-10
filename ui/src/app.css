@@ -3498,3 +3498,26 @@ button.lgc-ed-convert {
 .lgc-proposal-main {
     min-width: 5.5rem;
 }
+
+/* the context buttons of the assistant (task 80): a problem line with its "Explain", the
+   links under a run */
+.lgc-problem-ask {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+}
+
+.lgc-problem-ask > span {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lgc-problem-ask > button {
+    flex: none;
+}
+
+.lgc-run-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}

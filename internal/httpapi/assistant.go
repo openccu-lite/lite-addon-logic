@@ -14,6 +14,8 @@ import (
 
 	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
 	"github.com/openccu-lite/lite-addon-logic/internal/llm"
+	"github.com/openccu-lite/lite-addon-logic/internal/model"
+	"github.com/openccu-lite/lite-addon-logic/internal/service"
 )
 
 // The assistant's routes: its settings, the connection test and model list, and the
@@ -26,7 +28,8 @@ import (
 var LongPoll = 25 * time.Second
 
 type assistantAPI struct {
-	a *assistant.Assistant
+	a   *assistant.Assistant
+	svc *service.Service
 }
 
 // NewAssistantBackend makes the tools' view of the service and the system.
@@ -240,13 +243,22 @@ func (x *assistantAPI) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Text    string            `json:"text"`
-		Context assistant.Context `json:"context"`
+		Text    string `json:"text"`
+		Context struct {
+			assistant.Context
+			// DraftProgram is the program editor's unsaved draft as the page holds it; it reaches
+			// the model as the YAML its file would have (the source editor sends Draft as text).
+			DraftProgram *model.Program `json:"draft_program,omitempty"`
+		} `json:"context"`
 	}
 	if !body(w, r, &in) {
 		return
 	}
-	if err := x.a.Send(c, in.Text, in.Context); err != nil {
+	cx := in.Context.Context
+	if d := in.Context.DraftProgram; d != nil && cx.Draft == "" && x.svc != nil {
+		cx.Draft = string(x.svc.EncodeProgram(d))
+	}
+	if err := x.a.Send(c, in.Text, cx); err != nil {
 		assistantFail(w, err)
 		return
 	}

@@ -4,9 +4,10 @@
     // each activity did. The History list shows these; the dry run shows the one it was answered.
     import {t} from 'occulite-ui/i18n';
 
+    import {askAssistant, assistantUI} from './ask.svelte.js';
     import type {RunView} from './trace.js';
 
-    let {v, own = false, open, ontoggle, onopen}: {v: RunView; /** the program is not named: the list is one program's */ own?: boolean; open: boolean; ontoggle?: () => void; onopen?: (key: string) => void} = $props();
+    let {v, own = false, open, ontoggle, onopen, why = false}: {v: RunView; /** the program is not named: the list is one program's */ own?: boolean; open: boolean; ontoggle?: () => void; onopen?: (key: string) => void; /** offers "Why?" (a recorded run, the assistant set up) */ why?: boolean} = $props();
 </script>
 
 <div class="lgc-run" class:lgc-run-open={open} class:lgc-run-own={own} data-testid="run">
@@ -35,8 +36,15 @@
                     <span class="lgc-run-status lgc-cut" title={s.status} data-testid="run-status">{s.status}</span>
                 </div>
             {/each}
-            {#if onopen}
-                <button class="lgc-linklike lgc-small" onclick={() => onopen(v.programKey)} data-testid="run-open-program">{t('Open the program')}</button>
+            {#if onopen || (why && assistantUI.ready)}
+                <div class="lgc-run-links">
+                    {#if onopen}
+                        <button class="lgc-linklike lgc-small" onclick={() => onopen(v.programKey)} data-testid="run-open-program">{t('Open the program')}</button>
+                    {/if}
+                    {#if why && assistantUI.ready}
+                        <button class="lgc-linklike lgc-small" onclick={() => askAssistant(t('Why did this run go as it did?'), {program: v.programKey, run: v.seq})} title={t('The assistant looks at this run and the program.')} data-testid="run-why">{t('Why?')}</button>
+                    {/if}
+                </div>
             {/if}
         </div>
     {/if}

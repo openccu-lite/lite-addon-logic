@@ -10,6 +10,7 @@
     import HelpLink from './HelpLink.svelte';
     import Marks from './Marks.svelte';
     import ProgramDetail from './ProgramDetail.svelte';
+    import {askAssistant, assistantUI} from './ask.svelte.js';
     import ProgramEditor from './ProgramEditor.svelte';
     import SourceEditor from './SourceEditor.svelte';
     import type {Program, ProgramView} from './model.js';
@@ -135,6 +136,13 @@
                 <p>{t('There are no programs yet. Programs of a CCU come in through the import.')}</p>
                 <button class="hmm-button" onclick={onimport} data-testid="go-import">{t('Import')}</button>
             </div>
+            {#if assistantUI.ready}
+                <div class="lgc-notice" data-testid="no-programs-ask">
+                    <p>{t('Or describe what you want: the assistant proposes a program, and you decide whether it is saved.')}</p>
+                    <button class="hmm-button" onclick={() => askAssistant(t('A program that '), {}, false)} data-testid="describe-program">{t('Describe what you want')}</button>
+                    <HelpLink topic="assistant-context" />
+                </div>
+            {/if}
         {:else}
             <div class="lgc-tablebox lgc-programs">
                 <DataTable {rows} {columns} overscan={rows.length} getId={(p) => p.program.key} bind:sort={table.sort} bind:filter={table.filter} bind:columnFilters={table.columnFilters}

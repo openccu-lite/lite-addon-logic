@@ -2,13 +2,14 @@
     // The page: the programs, the system variables, the import from a CCU. One answer of the
     // addon holds everything the tabs show; it is fetched again after every change and every
     // five seconds while the page is visible.
-    import {onMount} from 'svelte';
+    import {onMount, untrack} from 'svelte';
     import {Header, Notices, ThemeSwitch} from 'occulite-ui';
     import {i18n, t} from 'occulite-ui/i18n';
     import {NoticesStore} from 'occulite-ui/notices';
     import {cycleTheme, theme} from 'occulite-ui/theme';
 
     import AssistantPanel from './AssistantPanel.svelte';
+    import {assistantUI, editorContext} from './ask.svelte.js';
     import ConfirmDialog from './ConfirmDialog.svelte';
     import HelpLink from './HelpLink.svelte';
     import HistoryTab from './HistoryTab.svelte';
@@ -95,7 +96,7 @@
         refresh();
         refreshImport();
         get<AssistantConfig>('api/v1/assistant/config').then(
-            (c) => (assistantReady = c.ready),
+            (c) => (assistantUI.ready = c.ready),
             () => {},
         );
         const timer = setInterval(() => {
@@ -291,10 +292,13 @@
 
     // the AI assistant: its button in the bar only once a provider is set up (until then it is
     // in the settings alone), its panel beside the page
-    let assistantReady = $state(false);
     let assistantOpen = $state(false);
+    // a context button asked: the panel opens and takes the request
+    $effect(() => {
+        if (assistantUI.request && assistantUI.ready) untrack(() => (assistantOpen = true));
+    });
     function assistantChanged(c: AssistantConfig) {
-        assistantReady = c.ready;
+        assistantUI.ready = c.ready;
         if (!c.ready) assistantOpen = false;
     }
 </script>
@@ -304,7 +308,7 @@
          tabs as tall as the bar, everything else in the middle of it; the page's own items stand at the right -->
     <Header title="Logic" items={tabs} bind:active={() => tab, go} navLabel="Logic" testId="header">
         {#snippet actions()}
-            {#if assistantReady}
+            {#if assistantUI.ready}
                 <button class="hmm-button lgc-assistant-toggle" class:lgc-assistant-on={assistantOpen} onclick={() => (assistantOpen = !assistantOpen)} aria-pressed={assistantOpen} title={t('AI assistant')} data-testid="assistant-toggle">{t('Assistant')}</button>
             {/if}
             <button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
@@ -348,8 +352,8 @@
             <VariablesTab {overview} bind:table={tables.variables} onsettings={() => go('settings')} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
         {/if}
     </main>
-    {#if assistantReady}
-        <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined})} onopen={openProposal} onchanged={refresh} />
+    {#if assistantUI.ready}
+        <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined, ...(tab === 'programs' ? editorContext() : {})})} onopen={openProposal} onchanged={refresh} />
     {/if}
     </div>
     <ConfirmDialog open={wanted !== null} title={t('Discard the changes?')} message={t('The program was changed and is not saved yet.')} confirmLabel={t('Discard')} danger testId="confirm-leave"

@@ -103,7 +103,11 @@ func (a *Assistant) userMessage(c *Conversation, text string, cx Context) string
 		if len(d) > MaxResult {
 			d = d[:MaxResult]
 		}
-		fmt.Fprintf(&b, "the editor's unsaved version of it (what the person is editing now):\n```yaml\n%s\n```\n", strings.TrimRight(d, "\n"))
+		what := "the editor's unsaved version of it (what the person is editing now)"
+		if cx.Program == "" {
+			what = "the editor's draft of a new program, not saved yet (what the person is editing now)"
+		}
+		fmt.Fprintf(&b, "%s:\n```yaml\n%s\n```\n", what, strings.TrimRight(d, "\n"))
 	}
 	if cx.Run != 0 {
 		if r, ok := a.o.Backend.Run(cx.Run); ok {

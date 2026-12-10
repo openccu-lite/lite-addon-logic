@@ -10,6 +10,7 @@
     import TriggerList from './TriggerList.svelte';
     import VersionsDialog from './VersionsDialog.svelte';
     import {get} from './api.js';
+    import {askAssistant, assistantUI} from './ask.svelte.js';
     import {actionText, blockText, dateTime, edgeText, lineNumbers, lineText, programState, ruleHeading, runTrigger, wallTime, type Context, type Overview, type ProgramView, type TimeLine} from './model.js';
 
     let {
@@ -104,7 +105,12 @@
     </div>
 
     {#each view.problems as problem (problem)}
-        <div class="lgc-error" role="alert" data-testid="program-problem">{problem}</div>
+        <div class="lgc-error" class:lgc-problem-ask={assistantUI.ready} role="alert" data-testid="program-problem">
+            <span>{problem}</span>
+            {#if assistantUI.ready}
+                <button class="lgc-linklike lgc-small" onclick={() => askAssistant(t('What does this problem mean, and how do I fix it?'), {program: p.key, problem})} data-testid="problem-explain">{t('Explain')}</button>
+            {/if}
+        </div>
     {/each}
     {#if view.state.failures}
         <div class="lgc-warning">{t('{n} writes refused', {n: view.state.failures}, view.state.failures)}: {view.state.last_failure}</div>
@@ -135,6 +141,10 @@
         <HelpLink topic="program-run" />
         <button class="hmm-button" onclick={() => (trying = true)} disabled={view.problems.length > 0} title={t('What the program would do - nothing is sent or written.')} data-testid="dry-run">{t('Dry run…')}</button>
         <HelpLink topic="dry-run" />
+        {#if assistantUI.ready}
+            <button class="hmm-button" onclick={() => askAssistant(t('What does this program do, and when?'), {program: p.key})} title={t('The assistant explains this program.')} data-testid="program-explain">{t('Explain')}</button>
+            <HelpLink topic="assistant-context" />
+        {/if}
         <span class="lgc-spacer"></span>
         <button class="hmm-button lgc-primary" onclick={onedit} data-testid="program-edit">{t('Edit')}</button>
         <button class="hmm-button" onclick={onsource} title={t('Edit the program as the text of its file')} data-testid="program-source">{t('source.button')}</button>

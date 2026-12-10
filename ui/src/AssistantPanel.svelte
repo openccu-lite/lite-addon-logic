@@ -4,12 +4,13 @@
     // the stream does not get through, by asking again). The answer is shown as it is written,
     // each tool the assistant uses as one line. The browser keeps a copy of the conversations, so
     // they stay readable after the addon restarted - then they cannot go on.
-    import {tick} from 'svelte';
+    import {tick, untrack} from 'svelte';
     import {i18n, t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
     import ProposalCard from './ProposalCard.svelte';
     import SidePanel from './SidePanel.svelte';
+    import {assistantUI, type AskRequest} from './ask.svelte.js';
     import {ApiError, apiUrl, del, get, post, put} from './api.js';
     import {EMPTY, apply, dropCopy, errorText, fullness, loadCopies, markdown, providerName, replaceProposal, storeCopy, toolText, usageLine, type AssistantEvent, type Copy, type ConversationView, type MessageContext, type Proposal, type Shown} from './assistant.js';
 
@@ -165,21 +166,50 @@
 
     /** The newest conversation when the panel opens: the addon's, else the newest copy. */
     let started = false;
+    let loading = $state(false);
+    // a message typed while the newest conversation is still being opened goes into it
+    let opened: Promise<unknown> = Promise.resolve();
     $effect(() => {
         if (!open || started) return;
         started = true;
-        (async () => {
+        loading = true;
+        opened = (async () => {
             try {
                 const out = await get<{conversations: ConversationView[]}>('api/v1/assistant/conversations');
                 const newest = [...out.conversations].sort((a, b) => b.last.localeCompare(a.last))[0];
-                if (newest) return openConversation(newest.id);
+                if (newest) return await openConversation(newest.id);
             } catch {
                 /* the banner says it */
             }
             if (copies[0]) await openConversation(copies[0].id);
-        })();
+        })().finally(() => (loading = false));
         input?.focus();
     });
+
+    // a context button's request (Explain, Why?, Ask the assistant), once the panel has opened
+    // its conversation: a question is sent at once - in a new conversation when the open one
+    // already has one - unless an answer is still coming; then, like "Ask the assistant", it
+    // waits in the input. Its context goes with the next message sent.
+    let handled = 0;
+    let extra: MessageContext = {};
+    $effect(() => {
+        const r = assistantUI.request;
+        if (!r || r.id === handled || !open || loading) return;
+        handled = r.id;
+        untrack(() => void request(r));
+    });
+    async function request(r: AskRequest) {
+        if (r.send && !busy && !running) {
+            if (readOnly || shown.items.length > 0) fresh();
+            extra = r.context;
+            text = r.text;
+            return send();
+        }
+        extra = r.context;
+        if (r.text) text = r.text;
+        await tick();
+        input?.focus();
+    }
     $effect(() => () => stopListening());
 
     function fresh() {
@@ -189,6 +219,7 @@
         readOnly = false;
         auto = false;
         error = '';
+        extra = {};
         input?.focus();
     }
 
@@ -199,12 +230,15 @@
         busy = true;
         error = '';
         try {
+            await opened;
+            if (readOnly) return;
             if (!conv) {
                 conv = await post<ConversationView>('api/v1/assistant/conversations', {lang: i18n.language});
                 if (auto) await put(`api/v1/assistant/conversations/${conv.id}/auto-apply`, {on: true});
             }
-            conv = await post<ConversationView>(`api/v1/assistant/conversations/${conv.id}/messages`, {text: message, context: {...context(), lang: i18n.language}});
+            conv = await post<ConversationView>(`api/v1/assistant/conversations/${conv.id}/messages`, {text: message, context: {...context(), ...extra, lang: i18n.language}});
             text = '';
+            extra = {};
             listen();
         } catch (err) {
             error = errorOf(err);

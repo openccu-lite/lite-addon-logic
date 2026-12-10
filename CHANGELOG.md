@@ -23,7 +23,11 @@
     checked like a save before it is shown; *Apply* saves it with the assistant named in the history, *Undo* puts it
     back, *Open in the editor* takes a program proposal into the editor, *Discard* drops it.
   - *Apply without asking* applies proposals as they come, for one conversation only and never a marked one.
-  - The guide's chapter *The AI assistant* describes setup, proposals, what leaves the system and the cost.
+  - Buttons on the page ask it directly: *Explain* on a program and beside a problem, *Why?* under a run in the
+    history, *Ask the assistant* in both program editors (the message carries the unsaved draft), and *Describe what
+    you want* while there are no programs.
+  - It recommends a direct link between devices over a program wherever a link can do the job.
+  - The guide's chapter *The AI assistant* describes setup, proposals, the buttons, what leaves the system and the cost.
 
 - **The remote's form stays put:** when its address changes between https:// and ssh, the buttons under it no
   longer move - by two pixels on a desktop, by a whole line on a phone.

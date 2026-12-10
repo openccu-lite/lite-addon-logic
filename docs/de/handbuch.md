@@ -1452,6 +1452,23 @@ Vorschlag benutzt.
 nur für dieses Gespräch, aus für jedes neue. Ein markierter Vorschlag wird so nie übernommen: Er wartet immer auf Sie.
 Rückgängig bleibt möglich.
 
+### <a id="assistant-context"></a>Fragen von der Seite aus
+Ist der Assistent eingerichtet, fragen ihn einige Schaltflächen auf der Seite direkt; die Seitenleiste öffnet sich mit
+der Antwort:
+
+- **Erklären** auf der Seite eines Programms: was das Programm tut, und wann.
+- **Erklären** neben einem Problem eines Programms: was es bedeutet und wie es sich beheben lässt.
+- **Warum?** unter einer Ausführung im Verlauf (die Ausführung zuerst aufklappen): warum sie so verlaufen ist - der
+  Assistent bekommt diese Ausführung.
+- **Den Assistenten fragen** im Programm-Editor und im Quelltext-Editor: Die Seitenleiste öffnet sich an ihrer Eingabe.
+  Solange ein Editor offen ist, trägt jede Nachricht mit, was darin steht, gespeichert oder nicht - "was fehlt hier
+  noch?" genügt dann.
+- **Beschreiben, was Sie möchten**, solange es noch keine Programme gibt: Die Eingabe beginnt den Satz "Ein Programm,
+  das …".
+
+Erklären und Warum? beginnen ein neues Gespräch, wenn im offenen schon eine Frage steht; kommt noch eine Antwort, wartet
+die Frage in der Eingabe.
+
 ### <a id="assistant-privacy"></a>Was das System verlässt
 Solange Sie den Assistenten nicht benutzen, geht nichts an den Anbieter. Während Sie mit ihm sprechen, erhält der
 Anbieter:

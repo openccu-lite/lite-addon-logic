@@ -17,6 +17,7 @@
     import TimeDialog from './TimeDialog.svelte';
     import ValueField from './ValueField.svelte';
     import {get} from './api.js';
+    import {askAssistant, assistantUI, type EditorContext} from './ask.svelte.js';
     import {
         actionExtras,
         addLine,
@@ -146,7 +147,13 @@
                 devicesLoading = false;
             },
         );
-        return () => ondirty(false);
+        // while it is open, a message to the assistant carries the unsaved draft
+        const mine: EditorContext = () => ({...(program && !copy ? {program: program.key} : {}), ...(dirty ? {draft_program: programOf(draft)} : {})});
+        assistantUI.editor = mine;
+        return () => {
+            ondirty(false);
+            if (assistantUI.editor === mine) assistantUI.editor = null;
+        };
     });
 
     $effect(() => {
@@ -576,6 +583,9 @@
         <h2>{isNew ? t('New program') : t('Edit the program')}</h2>
         <HelpLink topic="editor" />
         <span class="lgc-spacer"></span>
+        {#if assistantUI.ready}
+            <button class="hmm-button" type="button" onclick={() => askAssistant('', {}, false)} title={t('The assistant sees this draft as it is now, saved or not.')} data-testid="editor-ask">{t('Ask the assistant')}</button>
+        {/if}
         <button class="hmm-button" type="button" onclick={cancel} data-testid="editor-cancel">{t('Cancel')}</button>
         <button class="hmm-button lgc-primary" type="button" onclick={save} disabled={busy} data-testid="editor-save">{t('Save')}</button>
     </div>

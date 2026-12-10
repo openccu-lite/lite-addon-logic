@@ -14,6 +14,7 @@
     import HelpLink from './HelpLink.svelte';
     import VersionCompare from './VersionCompare.svelte';
     import {ApiError, get, post, put} from './api.js';
+    import {askAssistant, assistantUI, type EditorContext} from './ask.svelte.js';
     import type {Context, ProgramView} from './model.js';
     import {CHECK_DELAY, problemsOf, problemsText, saveFailure, sourceState, stateText, type Problem, type Source} from './source.js';
     import type {SourceHandle} from './source-editor.js';
@@ -95,6 +96,9 @@
 
     onMount(() => {
         let gone = false;
+        // while it is open, a message to the assistant carries the text when it is not saved
+        const mine: EditorContext = () => ({program: key, ...(dirty ? {draft: text} : {})});
+        assistantUI.editor = mine;
         void (async () => {
             try {
                 const [mod, src] = await Promise.all([import('./source-editor.js'), get<Source>(url)]);
@@ -118,6 +122,7 @@
             clearTimeout(timer);
             handle?.destroy();
             ondirty(false);
+            if (assistantUI.editor === mine) assistantUI.editor = null;
         };
     });
 
@@ -236,6 +241,9 @@
         <span class="lgc-spacer"></span>
         <button class="hmm-button" onclick={() => (trying = true)} disabled={!loaded || dirty || view.problems.length > 0}
             title={dirty ? t('Save first: the dry run tries the program as it is saved.') : t('What the program would do - nothing is sent or written.')} data-testid="source-dry-run">{t('Dry run…')}</button>
+        {#if assistantUI.ready}
+            <button class="hmm-button" onclick={() => askAssistant('', {}, false)} title={t('The assistant sees this text as it is now, saved or not.')} data-testid="source-ask">{t('Ask the assistant')}</button>
+        {/if}
         <button class="hmm-button" onclick={close} data-testid="source-close">{t('Close')}</button>
         <button class="hmm-button lgc-primary" onclick={save} disabled={!loaded || busy || !dirty} title={t('Save (Ctrl+S): checked, and kept as a new version')} data-testid="source-save">{t('Save')}</button>
     </div>

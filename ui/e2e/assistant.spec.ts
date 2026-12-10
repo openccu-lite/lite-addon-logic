@@ -350,6 +350,126 @@ test('a proposal: its card, applied and undone, discarded, opened in the editor,
     await reset(request);
 });
 
+test('the context buttons: explain a program and a problem, why a run went so, ask in the editor, describe a new one', async ({page, request}, info) => {
+    const p = info.project.name;
+    await reset(request);
+    const name = `KI Kontext ${p}`;
+    const made = await request.post('api/v1/programs', {headers: H, data: {program: {name, active: false, visible: true, operable: true, rules: [{when: {op: 'all', groups: []}, then: []}]}}});
+    expect(made.status()).toBe(201);
+    const key = (await made.json()).program.key as string;
+    expect((await request.post(`api/v1/programs/${key}/run`, {headers: H, data: {mode: 'then'}})).ok()).toBeTruthy();
+    // the model answers by what the message's context holds
+    await script(request, [
+        {when: "the editor's draft of a new program", reply: {text: 'NEW-DRAFT'}},
+        {when: "the editor's unsaved version of it", reply: {text: `DRAFT`}},
+        {when: 'the run the person asks about', reply: {text: 'RUN'}},
+        {when: 'the problem the person asks about: Die Variable fehlt', reply: {text: 'PROBLEM'}},
+        {when: `open program: ${key}`, reply: {text: 'EXPLAIN'}},
+        {when: 'blinks', reply: {text: 'DESCRIBED'}},
+    ]);
+    const openProgram = async () => {
+        await page.goto('./');
+        await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
+        await expect(page.getByTestId('program-detail')).toBeVisible();
+    };
+    const panel = page.getByTestId('assistant');
+    const answered = async (text: string) => {
+        await expect(panel.getByTestId('assistant-answer').last()).toHaveText(text);
+        await expect(panel.getByTestId('assistant-send')).toBeVisible();
+    };
+    const close = async () => {
+        await panel.getByTestId('assistant-close').click();
+        await expect(panel).toHaveCount(0);
+    };
+
+    // before a provider is set up, none of them
+    await openProgram();
+    await page.getByTestId('run-head').first().click();
+    await expect(page.getByTestId('run-body').first()).toBeVisible();
+    for (const id of ['program-explain', 'run-why']) await expect(page.getByTestId(id)).toHaveCount(0);
+
+    await configured(request);
+    // Explain on the program's page: the panel opens and the question goes at once
+    await openProgram();
+    await page.getByTestId('program-explain').click();
+    await expect(panel.getByTestId('assistant-user').last()).toHaveText('What does this program do, and when?');
+    await answered('EXPLAIN');
+    await expect(page.getByTestId('help-assistant-context')).toHaveAttribute('href', /#assistant-context$/);
+    await close();
+
+    // Why? on a run: a new conversation, with the run
+    await page.getByTestId('run-head').first().click();
+    await page.getByTestId('run-why').first().click();
+    await expect(panel.getByTestId('assistant-user')).toHaveCount(1);
+    await expect(panel.getByTestId('assistant-user')).toHaveText('Why did this run go as it did?');
+    await answered('RUN');
+    await close();
+
+    // Explain on a problem line (the page is told of one)
+    await page.route('**/api/v1/overview', async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        for (const v of body.programs) if (v.program.key === key) v.problems = ['Die Variable fehlt'];
+        await route.fulfill({response: res, json: body});
+    });
+    await openProgram();
+    await page.getByTestId('problem-explain').click();
+    await expect(panel.getByTestId('assistant-user')).toHaveCount(1);
+    await answered('PROBLEM');
+    await close();
+    await page.unroute('**/api/v1/overview');
+
+    // Ask the assistant in the editor: the panel opens at its input, and the message carries the draft
+    await openProgram();
+    await page.getByTestId('program-edit').click();
+    const editor = page.getByTestId('program-editor');
+    await editor.getByTestId('ed-name').fill(`${name} neu`);
+    await editor.getByTestId('editor-ask').click();
+    await expect(panel.getByTestId('assistant-text')).toBeFocused();
+    await expect(panel.getByTestId('assistant-text')).toHaveValue('');
+    await panel.getByTestId('assistant-text').fill('change it');
+    await panel.getByTestId('assistant-text').press('Enter');
+    await answered('DRAFT');
+    await close();
+    await editor.getByTestId('editor-cancel').click();
+    await page.getByTestId('confirm-discard-yes').click();
+
+    // a new program in the editor: its draft is a new program's
+    await page.goto('./');
+    await page.getByTestId('program-new').click();
+    await editor.getByTestId('ed-name').fill(`${name} 2`);
+    await editor.getByTestId('editor-ask').click();
+    await panel.getByTestId('assistant-text').fill('what is missing?');
+    await panel.getByTestId('assistant-text').press('Enter');
+    await answered('NEW-DRAFT');
+    await close();
+    await editor.getByTestId('editor-cancel').click();
+    await page.getByTestId('confirm-discard-yes').click();
+
+    // the empty program list: "Describe what you want" starts the sentence in the input
+    await page.route('**/api/v1/overview', async (route) => {
+        const res = await route.fetch();
+        const body = await res.json();
+        body.programs = [];
+        await route.fulfill({response: res, json: body});
+    });
+    await page.goto('./');
+    await expect(page.getByTestId('no-programs-ask')).toBeVisible();
+    await page.getByTestId('describe-program').click();
+    await expect(panel.getByTestId('assistant-text')).toHaveValue('A program that ');
+    await panel.getByTestId('assistant-text').press('End');
+    await panel.getByTestId('assistant-text').pressSequentially('blinks');
+    await panel.getByTestId('assistant-text').press('Enter');
+    await answered('DESCRIBED');
+    await page.unroute('**/api/v1/overview');
+
+    await reset(request);
+    // without a provider the buttons are gone again
+    await openProgram();
+    await expect(page.getByTestId('program-explain')).toHaveCount(0);
+    await request.delete(`api/v1/programs/${key}`, {headers: H});
+});
+
 test('the daily limit stops a conversation, and a provider error is said in words', async ({page, request}) => {
     await reset(request);
     // the tokens of the day are the daemon's, and the projects share it: the limit is today's

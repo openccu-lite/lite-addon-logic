@@ -72,7 +72,7 @@ func New(o Options) http.Handler {
 			a.now = time.Now
 		}
 		if o.Assistant != nil {
-			(&assistantAPI{a: o.Assistant}).routes(api)
+			(&assistantAPI{a: o.Assistant, svc: o.Service}).routes(api)
 		}
 		handle(api, "GET /api/v1/overview", a.overview)
 		handle(api, "POST /api/v1/programs", a.createProgram)

@@ -175,6 +175,8 @@ export interface MessageContext {
     program?: string;
     run?: number;
     draft?: string;
+    /** The program editor's unsaved draft, as the page holds it. */
+    draft_program?: unknown;
     problem?: string;
     lang?: string;
 }

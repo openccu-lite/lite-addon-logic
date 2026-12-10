@@ -539,3 +539,29 @@ func TestAutoApplyAndErrors(t *testing.T) {
 		t.Error("Error")
 	}
 }
+
+// TestEditorDraftContext: an editor's unsaved draft reaches the model under the open program,
+// or as a new program's when none is open.
+func TestEditorDraftContext(t *testing.T) {
+	r := newRig(t, fakellm.Rule{When: "", Reply: fakellm.Reply{Text: "ok"}})
+	c, err := r.a.Create("admin", "", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, cx := range []Context{{Program: "markise", Draft: "name: Markise 2\n"}, {Draft: "name: Neu\n", Problem: "a line is empty"}} {
+		if err := r.a.Send(c, "change this", cx); err != nil {
+			t.Fatal(err)
+		}
+		wait(t, c)
+	}
+	reqs := r.f.Requests()
+	if len(reqs) != 2 {
+		t.Fatalf("%d requests", len(reqs))
+	}
+	if s := string(reqs[0]); !strings.Contains(s, "the editor's unsaved version of it") || !strings.Contains(s, "name: Markise 2") {
+		t.Errorf("first request: %s", s)
+	}
+	if s := string(reqs[1]); !strings.Contains(s, "the editor's draft of a new program") || !strings.Contains(s, "name: Neu") || !strings.Contains(s, "the problem the person asks about: a line is empty") {
+		t.Errorf("second request: %s", s)
+	}
+}

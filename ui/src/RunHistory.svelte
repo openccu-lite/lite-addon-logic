@@ -65,7 +65,7 @@
 
 <div class="lgc-run-list" class:lgc-run-own={!!program} data-testid="run-list">
     {#each views as v (v.seq)}
-        <RunEntry {v} own={!!program} open={!!open[v.seq]} ontoggle={() => (open[v.seq] = !open[v.seq])} onopen={onopen && !program ? onopen : undefined} />
+        <RunEntry {v} own={!!program} open={!!open[v.seq]} ontoggle={() => (open[v.seq] = !open[v.seq])} onopen={onopen && !program ? onopen : undefined} why />
     {/each}
     {#if loaded && views.length === 0}
         <p class="lgc-muted" data-testid="run-empty">{runs.length === 0 ? (program ? t('This program has not run yet, and nothing it looks at has reported.') : t('No program has run yet.')) : t('Nothing matches.')}</p>

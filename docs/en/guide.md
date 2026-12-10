@@ -1350,6 +1350,19 @@ device woken by wake-on-LAN, a [secret](#secrets) the proposal uses.
 conversation only, off for every new one. A marked proposal is never applied that way: it always waits for you.
 Undo stays possible.
 
+### <a id="assistant-context"></a>Asking from the page
+Once the assistant is set up, a few buttons on the page ask it directly; the panel opens with the answer:
+
+- **Explain** on a program's page: what the program does, and when.
+- **Explain** beside a problem a program has: what it means and how to fix it.
+- **Why?** under a run in the history (open the run first): why it went as it did - the assistant gets that run.
+- **Ask the assistant** in the program editor and in the source editor: the panel opens at its input. While an editor
+  is open, every message carries what is in it, saved or not, so "what is still missing here?" is enough.
+- **Describe what you want** when there are no programs yet: the input starts the sentence "A program that …".
+
+Explain and Why? start a new conversation when the open one already has a question; while an answer is still coming,
+the question waits in the input.
+
 ### <a id="assistant-privacy"></a>What leaves the system
 Nothing goes to the provider while you do not use the assistant. While you talk to it, the provider receives:
 

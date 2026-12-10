@@ -295,3 +295,37 @@ func stream(t *testing.T, url, lastID string) ([]assistant.Event, bool) {
 	}
 	return evs, false
 }
+
+// TestAssistantEditorDraft: the program editor's unsaved draft comes as the page holds it and
+// reaches the model as the YAML of its file; a source editor's text is taken as it is.
+func TestAssistantEditorDraft(t *testing.T) {
+	e := newAssistantEnv(t, "",
+		fakellm.Rule{When: "name: Entwurf Markise", Reply: fakellm.Reply{Text: "I see the draft."}},
+		fakellm.Rule{When: "typed: text", Reply: fakellm.Reply{Text: "I see the text."}},
+		fakellm.Rule{When: "", Reply: fakellm.Reply{Text: "no draft"}},
+	)
+	e.configure()
+	id := e.want(http.StatusCreated, "", "POST", "assistant/conversations", map[string]any{"lang": "en"})["id"].(string)
+	answer := func(cx map[string]any) string {
+		t.Helper()
+		e.want(http.StatusAccepted, "", "POST", "assistant/conversations/"+id+"/messages", map[string]any{"text": "change this", "context": cx})
+		evs, _ := stream(t, e.srv.URL+"/addons/logic/api/v1/assistant/conversations/"+id+"/events", "")
+		var last string
+		for _, ev := range evs {
+			if ev.Type == "user" {
+				last = ""
+			}
+			if ev.Type == "text" {
+				last += ev.Text
+			}
+		}
+		return last
+	}
+	draft := map[string]any{"key": "markise", "name": "Entwurf Markise", "active": true, "rules": []any{}}
+	if got := answer(map[string]any{"draft_program": draft}); got != "I see the draft." {
+		t.Fatalf("draft program: %q", got)
+	}
+	if got := answer(map[string]any{"draft": "typed: text\n", "draft_program": draft}); got != "I see the text." {
+		t.Fatalf("draft text: %q", got)
+	}
+}
