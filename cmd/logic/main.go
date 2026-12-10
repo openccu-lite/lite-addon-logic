@@ -21,6 +21,7 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/addonkit"
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource"
 
+	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/httpapi"
 	"github.com/openccu-lite/lite-addon-logic/internal/importer"
@@ -223,7 +224,13 @@ func run(o options) error {
 		}})
 		wrap = c.Handler
 	}
-	h := httpapi.New(httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock})
+	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock}
+	// the AI assistant: off (no request, nothing allocated) until a provider is set up
+	backend := httpapi.NewAssistantBackend(ho)
+	ho.Assistant = assistant.New(assistant.Options{Settings: assistant.OpenSettings(o.confDir, logf), Backend: backend, Installation: httpapi.Installation(backend),
+		UserAgent: "lite-addon-logic/" + version, Log: logf})
+	defer ho.Assistant.Close()
+	h := httpapi.New(ho)
 	l, err := addonkit.Listen(o.port, "")
 	if err != nil {
 		return err
@@ -318,6 +325,19 @@ func (s page) Devices(ctx context.Context, lang string) ([]system.Device, error)
 
 func (s page) Params(ctx context.Context, channels []string) (map[string][]system.Param, error) {
 	return (&system.Catalog{Lite: s.client, Own: rpciface.Interface}).Params(ctx, channels)
+}
+
+// History reads the system's recorded history of a datapoint (the assistant's tool).
+func (s page) History(ctx context.Context, iface, address, datapoint string) ([]httpapi.HistoryRow, error) {
+	rows, err := s.client.History(ctx, iface, address, datapoint)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]httpapi.HistoryRow, len(rows))
+	for i, r := range rows {
+		out[i] = httpapi.HistoryRow{TS: r.TS, Value: r.Value}
+	}
+	return out, nil
 }
 
 // Regadom reads the kept database.

@@ -238,6 +238,7 @@ const (
 	CodeBudget   = "budget"   // a limit of the settings was reached
 	CodeRedirect = "redirect" // the provider sent the request to another host
 	CodeNoTools  = "no-tools" // the model does not support tools
+	CodeRefusal  = "refusal"  // the model declined to answer
 )
 
 // Error is a provider's failure with a code.

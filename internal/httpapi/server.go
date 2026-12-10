@@ -15,6 +15,7 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/addonkit"
 
 	"github.com/openccu-lite/lite-addon-logic/docs"
+	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
 )
@@ -35,6 +36,8 @@ type Options struct {
 	System System
 	// Now is the time (time.Now when nil).
 	Now func() time.Time
+	// Assistant is the AI assistant (nil: its routes are not served).
+	Assistant *assistant.Assistant
 	// DevClock is the engine's clock when it is a fake one (development and the page's tests
 	// only): then /api/v1/dev/clock moves it.
 	DevClock *engine.FakeClock
@@ -67,6 +70,9 @@ func New(o Options) http.Handler {
 		a := &pageAPI{svc: o.Service, sys: o.System, now: o.Now}
 		if a.now == nil {
 			a.now = time.Now
+		}
+		if o.Assistant != nil {
+			(&assistantAPI{a: o.Assistant}).routes(api)
 		}
 		handle(api, "GET /api/v1/overview", a.overview)
 		handle(api, "POST /api/v1/programs", a.createProgram)
