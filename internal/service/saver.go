@@ -27,14 +27,16 @@ import (
 //     a power cut. Written PendingEvery after the delays changed, however often they changed
 //     meanwhile, and only what differs from what storage has: the delays that came or changed
 //     and the numbers of those that went, appended to a file beside it (pending.json.delta, a
-//     store.Delta, compressed by store.Pack) - the whole list only when that has grown past pendingLimit, at the stop
-//     and when storage has none this version can continue.
+//     store.Delta, compressed by store.Pack) - the whole list only when that has grown past
+//     pendingLimit, at the stop and when storage has none this version can continue. A short
+//     delay (set to run out within ShortDelay) is not written while the addon runs: after a
+//     power cut it would be past due and dropped anyway. The stop's write has them all.
 //   - The state - every variable's value and times, the alarms, the device helpers' readings,
 //     the programs' line truths. The whole of it is one file (state.json, with the one before
 //     as state.json.1); what changes is appended to a file beside it (state.json.delta, see
 //     store.Delta), compressed (store.Pack): only the entries that differ from what storage
 //     has. The engine says for every change how long it can wait (engine.Urgency):
-//     at once (PendingEvery after it; NowEvery after the last write when that was less than
+//     at once (NowSettle after it; NowEvery after the last write when that was less than
 //     that ago - the pace the whole state had before) what a person entered, an alarm, an
 //     edit, an import;
 //     soon a value a program changed, a line's truth, a program that ran, a logged change -
@@ -58,15 +60,30 @@ import (
 // a start its list is the one that counts. Without it (a first start with this version) the
 // state file's own list is used.
 //
-// What a power cut costs: of the first kind the last five seconds (half a minute when such
-// changes follow one another); of the second at most the settings' changes_minutes; of the
+// What a power cut costs: of the delays one set or changed in the last fifteen seconds (and
+// the short ones, which it would cost anyway); of what must not be lost the last five seconds
+// (half a minute when such changes follow one another); of the second kind at most the settings' changes_minutes; of the
 // third the interval - and that comes back (state.go in
 // engine says how); of the run trace at most TraceEvery. A stop of the addon or the system
 // costs nothing.
 const (
-	PendingEvery = 5 * time.Second
+	PendingEvery = 15 * time.Second
+	NowSettle    = 5 * time.Second
 	NowEvery     = 30 * time.Second
 )
+
+// ShortDelay is the length below which a delay is not written while the addon runs: a start
+// of the system takes about a minute (55 seconds from a reset to the addon answering on a
+// Raspberry Pi 3), so after a power cut such a delay is past due and dropped in any case. A
+// delay of ShortDelay or more is on storage PendingEvery after it was set, with three quarters
+// of a minute or more still to go. The length is the delay's own (from when it was set to when
+// it is due), not what is left of it: what storage has does not change while a delay counts
+// down.
+const ShortDelay = time.Minute
+
+// kept says whether a delay is written while the addon runs (a delay of a version that did not
+// note when it was set counts as long).
+func kept(p engine.Pending) bool { return p.Set.IsZero() || p.Due.Sub(p.Set) >= ShortDelay }
 
 // deltaLimit answers how large the file of changes may grow before the state is written whole:
 // twice the state, and not less than 64 kB.
@@ -78,9 +95,12 @@ func pendingLimit(list int64) int64 { return max(32<<10, 2*list) }
 
 // Pace is the saver's timing; the zero value is the daemon's.
 type Pace struct {
-	// Settle is how long after a change that should not wait the saver looks (PendingEvery
-	// when zero): what comes within it is the same write.
+	// Settle is how long after a change of the state that must not wait the saver looks
+	// (NowSettle when zero): what comes within it is the same write.
 	Settle time.Duration
+	// Pending is how long after a change of the delays they are written (PendingEvery when
+	// zero), likewise.
+	Pending time.Duration
 	// Gap is the least time between two writes for changes that are soon enough "soon" (the
 	// settings' changes_minutes, or their interval when that is shorter, when zero).
 	Gap time.Duration
@@ -306,7 +326,7 @@ func (s *Service) saveState(mode saveMode) (wrote bool, err error) {
 	}
 	st, _ := s.eng.Export()
 	// the delayed activities first: their file is never the older of the two
-	perr := s.writePending(st.Pending, mode != saveChanges)
+	perr := s.writePending(st.Pending, mode != saveChanges, mode == saveStop)
 	vars, progs, err := entries(st)
 	if err != nil {
 		return false, errors.Join(err, perr, terr)
@@ -395,7 +415,17 @@ func pendingEntries(list []engine.Pending) (map[int][]byte, error) {
 // writePending writes what differs of the list from what storage has: a record beside the file,
 // or with whole (and when storage has no file this version continues, or the records have grown
 // past pendingLimit) the whole file - at the stop only when anything differs or was appended.
-func (s *Service) writePending(list []engine.Pending, whole bool) error {
+// Short delays (kept) go along only with all (the stop).
+func (s *Service) writePending(list []engine.Pending, whole, all bool) error {
+	if !all {
+		long := make([]engine.Pending, 0, len(list))
+		for _, p := range list {
+			if kept(p) {
+				long = append(long, p)
+			}
+		}
+		list = long
+	}
 	now, err := pendingEntries(list)
 	if err != nil {
 		return err
@@ -456,10 +486,10 @@ func (s *Service) writePending(list []engine.Pending, whole bool) error {
 	return errors.Join(store.SyncDir(filepath.Dir(s.pendingPath())), sv.pendDelta.Clear())
 }
 
-// SavePending writes the delayed activities that are not due yet, when the list changed since
-// storage had it.
+// SavePending writes the delayed activities that are not due yet and not short, when that list
+// changed since storage had it.
 func (s *Service) SavePending() error {
-	return s.writePending(s.eng.PendingActions(), false)
+	return s.writePending(s.eng.PendingActions(), false, false)
 }
 
 // loadPending answers the delayed activities of the pending file with the records appended to
@@ -605,7 +635,10 @@ func (s *Service) gap(p Pace) time.Duration {
 // Trace. (The stop's own write is Close's.)
 func (s *Service) RunSaver(ctx context.Context, p Pace) {
 	if p.Settle <= 0 {
-		p.Settle = PendingEvery
+		p.Settle = NowSettle
+	}
+	if p.Pending <= 0 {
+		p.Pending = PendingEvery
 	}
 	regular := time.NewTimer(s.every(p))
 	defer regular.Stop()
@@ -641,7 +674,7 @@ func (s *Service) RunSaver(ctx context.Context, p Pace) {
 		case <-s.saveSoon:
 			// (further changes until then are the same write)
 			if pending == nil {
-				pending = time.After(p.Settle)
+				pending = time.After(p.Pending)
 			}
 		case <-pending:
 			pending = nil

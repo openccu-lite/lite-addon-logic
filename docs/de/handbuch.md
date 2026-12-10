@@ -1234,7 +1234,9 @@ entfernt ist. Zwei Schaltflächen:
   seine Ziele tut (siehe [Aktivitäten und Verzögerungen](#delays)), hier von Hand für eine einzelne Aktivität.
 
 Eine Verzögerung übersteht einen Neustart des Addons und des Systems; war sie fällig, während das Addon nicht lief,
-wird sie verworfen und nicht nachgeholt (siehe [Was anders ist als auf der CCU](#differences)).
+wird sie verworfen und nicht nachgeholt (siehe [Was anders ist als auf der CCU](#differences)). Nach einem Stromausfall
+fehlen eine in den letzten 15 Sekunden gesetzte Verzögerung und eine, die kürzer als eine Minute ist ([Schreiben auf den
+Speicher](#storage)).
 
 ## <a id="settings"></a>Einstellungen
 Der Reiter **Einstellungen** hält den [Standort](#time-location), die Pause zwischen Schreibbefehlen, den
@@ -1266,7 +1268,8 @@ und schnell nur, was nicht verloren gehen darf:
 
 | Was | Auf dem Speicher | Ein Stromausfall kostet |
 | --- | --- | --- |
-| Eine [Verzögerung](#schedule-delays), die gesetzt, abgebrochen oder ausgeführt wurde | innerhalb von 5 Sekunden | die letzten Sekunden |
+| Eine [Verzögerung](#schedule-delays) von einer Minute oder mehr, die gesetzt, abgebrochen oder ausgeführt wurde | innerhalb von 15 Sekunden | eine, die in den letzten 15 Sekunden gesetzt oder geändert wurde |
+| Eine Verzögerung unter einer Minute | nicht, solange das Addon läuft – beim Beenden | die Verzögerung: Nach einem Stromausfall wäre sie ohnehin fällig gewesen (ein Start des Systems dauert etwa eine Minute), und eine, die fällig wurde, während das System aus war, wird nicht nachgeholt |
 | Was Sie auf der Seite eingeben; ein [Alarm](#alarms), der ausgelöst oder bestätigt wird; eine Bearbeitung, ein Import | innerhalb von 5 Sekunden – innerhalb einer halben Minute, wenn eines auf das andere folgt | die letzten Sekunden |
 | Ein Wert, den ein Programm oder andere Software geändert hat; ein Programm, das lief; was eine Zeile mit *bei Änderung auslösen* zuletzt sah; eine Änderung einer [protokollierten](#variable-page) Variable; der Tageswechsel eines [Gerätehelfers](#helpers) | innerhalb von 20 Sekunden; kommen solche Änderungen laufend, im **Takt der Änderungen**: alle 15 Minuten, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag, nie länger als der Abstand; `changes_minutes` in der Datei) | höchstens dieser Takt: 15 Minuten |
 | Was von selbst wiederkommt: das Zählen der Gerätehelfer, [berechnete Werte](#computed), der Zeitpunkt eines Schreibens, das keinen Wert geändert hat | im **Abstand**: alle 6 Stunden, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag; `save_minutes` in der Datei) | nichts, das verloren bleibt – siehe unten |

@@ -1118,3 +1118,86 @@ func TestPendingRecords(t *testing.T) {
 	}
 	_ = r.s.Close()
 }
+
+// Short delays (set to run out within ShortDelay) are not written while the addon runs: after a
+// power cut they would be past due anyway. A long one is on storage, and stays right when a
+// short one of the same target comes, ends it and goes; the stop writes them all.
+func TestShortDelaysAreNotWritten(t *testing.T) {
+	r := newSaveRig(t)
+	later(t, r.s) // (one minute: as long as ShortDelay, written)
+	must := func(_ any, err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	prog := func(name string, after time.Duration, cancel bool) {
+		must(r.s.CreateProgram(&model.Program{Name: name, Active: true, Visible: true, Operable: true, Rules: []model.Rule{{
+			When: &model.Condition{Op: model.All, Groups: []model.Group{}}, CancelPending: cancel,
+			Then: []model.Action{{Kind: model.ActionVariable, Variable: "licht", To: true, After: model.Duration(after)}}}}}, admin))
+	}
+	prog("Kurz", 30*time.Second, false)
+	prog("Lang", 5*time.Minute, false)
+	prog("Ende", 20*time.Second, true)
+	run := func(key string) {
+		t.Helper()
+		if err := r.s.Engine().RunProgram(key, model.RunThen); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stored := func() map[string]int {
+		t.Helper()
+		l, _ := storedPending(r.dir)
+		out := map[string]int{}
+		for _, p := range l {
+			out[p.Program]++
+		}
+		return out
+	}
+	if ShortDelay != time.Minute || PendingEvery != 15*time.Second || kept(engine.Pending{}) != true {
+		t.Fatalf("ShortDelay %v, PendingEvery %v", ShortDelay, PendingEvery)
+	}
+	n := r.s.Written().PendingFiles
+	run("kurz")
+	r.step(20 * time.Second)
+	if got := stored(); len(got) != 0 || r.s.Written().PendingFiles != n {
+		t.Errorf("a short delay was written: %v", got)
+	}
+	run("lang")
+	run("spaeter")
+	r.step(20 * time.Second)
+	if got := stored(); got["lang"] != 1 || got["spaeter"] != 1 || got["kurz"] != 0 {
+		t.Errorf("the long ones: %v", got)
+	}
+	// a power cut now: the long one set more than fifteen seconds ago is there, the short one not
+	c := r.cut()
+	if l := c.s.Engine().PendingActions(); len(l) != 1 || l[0].Program != "lang" {
+		t.Errorf("after the cut (two minutes later, the minute's one past due): %+v", l)
+	}
+	_ = c.s.Close()
+	// a short one that ends the long one: storage loses the long one, and never has the short
+	run("lang")
+	r.step(20 * time.Second)
+	if got := stored(); got["lang"] != 2 {
+		t.Fatalf("two long ones: %v", got)
+	}
+	run("ende")
+	r.step(20 * time.Second)
+	if got := stored(); got["lang"] != 0 || got["ende"] != 0 {
+		t.Errorf("after the short one that ended them: %v", got)
+	}
+	r.step(30 * time.Second)
+	// the stop writes the short ones too: a restart of the addon takes seconds
+	run("kurz")
+	if err := r.s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got := stored(); got["kurz"] != 1 {
+		t.Errorf("the stop: %v", got)
+	}
+	r.open()
+	if l := r.s.Engine().PendingActions(); len(l) != 1 || l[0].Program != "kurz" {
+		t.Errorf("after the restart: %+v", l)
+	}
+	_ = r.s.Close()
+}

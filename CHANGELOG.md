@@ -9,6 +9,10 @@
   doubled. The delays write only what came and went instead of their whole list, and the changes of the state are
   compressed. A power cut costs at most the last 15 minutes of the History; the delays, what you enter and alarms are
   on storage within seconds, as before. The guide's section *Writing to storage* says what goes where.
+- **Even fewer writes for delays:** a change of the delays goes to storage within 15 seconds (was 5), and a delay
+  shorter than a minute is not written while the addon runs - after a power cut it would be past due anyway, as a
+  start of the system takes about a minute; a stop writes it too. With both, the addon wrote 0.0xx MB a minute on a
+  Raspberry Pi 3 under that load, where it wrote 0.35 before. A power cut costs a delay set in the last 15 seconds.
 - **Once after the update** the History is taken over from its old file (`state/trace.jsonl`) into the new ones and
   the old file is removed.
 

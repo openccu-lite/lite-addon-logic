@@ -184,7 +184,7 @@ func TestRunSaverCoalesces(t *testing.T) {
 	done := make(chan struct{})
 	const pendingEvery, stateEvery = 40 * time.Millisecond, 150 * time.Millisecond
 	go func() {
-		s.RunSaver(ctx, Pace{Settle: pendingEvery, Gap: stateEvery, Every: stateEvery, Settled: pendingEvery})
+		s.RunSaver(ctx, Pace{Settle: pendingEvery, Pending: pendingEvery, Gap: stateEvery, Every: stateEvery, Settled: pendingEvery})
 		close(done)
 	}()
 	start := time.Now()
@@ -239,7 +239,7 @@ func TestRunSaverCoalesces(t *testing.T) {
 		_ = os.Mkdir(p, 0o755)
 	}
 	go func() {
-		s.RunSaver(ctx, Pace{Settle: 10 * time.Millisecond, Gap: 20 * time.Millisecond, Every: time.Hour, Settled: 10 * time.Millisecond})
+		s.RunSaver(ctx, Pace{Settle: 10 * time.Millisecond, Pending: 10 * time.Millisecond, Gap: 20 * time.Millisecond, Every: time.Hour, Settled: 10 * time.Millisecond})
 		close(done)
 	}()
 	start = time.Now()
@@ -348,8 +348,8 @@ func TestRunSaverPaces(t *testing.T) {
 // The budget: with the soak's tree (300 programs, 800 variables, some of the programs with
 // delays) under the soak's load (two writes a second, every one a changed value and a program
 // that runs), storage gets the state at the pace of changes - four times an hour, and of those
-// only what differs - and the small file of the delays when they changed, at most every five
-// seconds. (Before: the whole state twice a minute; before that, for every change of a delay -
+// only what differs - and the delays when the long ones changed, at most every fifteen seconds
+// (PendingEvery; the short ones are not written while the addon runs). (Before: the whole state twice a minute; before that, for every change of a delay -
 // more than a megabyte a minute with the run trace on a Raspberry Pi 3.)
 func TestWriteBudgetUnderDelays(t *testing.T) {
 	r := newSoakRig(t, nil)
@@ -377,7 +377,7 @@ func TestWriteBudgetUnderDelays(t *testing.T) {
 	if n := whole + records; n < 3 || n > 20 {
 		t.Errorf("the state was written %d times in an hour of changes", n)
 	}
-	if pendingFiles < 180 || pendingFiles > 720 {
+	if pendingFiles < 20 || pendingFiles > 240 {
 		t.Errorf("the delays' file was written %d times in an hour", pendingFiles)
 	}
 	// the budget, and what it was before: the whole state twice a minute
@@ -478,8 +478,8 @@ func (r *soakRig) load(t *testing.T) {
 }
 
 // minute is one minute of the daemon: the load every half second, and every five seconds the
-// saver's look - the delays when they changed, the state as the pacer says and at the regular
-// turn. It answers in how many of the half seconds the delays changed.
+// saver's look - the state as the pacer says and at the regular turn, every fifteen seconds the
+// delays when they changed. It answers in how many of the half seconds the delays changed.
 func (r *soakRig) minute(t *testing.T) (asks int) {
 	gap, settled := r.s.gap(Pace{}), traceSettle+time.Second
 	if r.regular.IsZero() {
@@ -498,7 +498,8 @@ func (r *soakRig) minute(t *testing.T) (asks int) {
 		if half%10 != 9 {
 			continue
 		}
-		if r.asked {
+		// (the delays every fifteen seconds, PendingEvery)
+		if r.asked && half%30 == 29 {
 			r.asked = false
 			if err := r.s.SavePending(); err != nil {
 				t.Fatal(err)
@@ -716,7 +717,7 @@ func TestTraceWrites(t *testing.T) {
 	}
 	_ = s.Close()
 	// a delay that cannot be written as JSON
-	if err := s.writePending([]engine.Pending{{ID: 1, Value: math.Inf(1)}}, false); err == nil {
+	if err := s.writePending([]engine.Pending{{ID: 1, Value: math.Inf(1)}}, false, false); err == nil {
 		t.Error("a delay that is no JSON was written")
 	}
 	// the old version's file: one that cannot be read is said; one that cannot be removed

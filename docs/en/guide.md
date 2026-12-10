@@ -1152,7 +1152,8 @@ it writes or runs, when it is due and how far away that is. Two buttons:
   (see [Activities and delays](#delays)), here for one activity by hand.
 
 A delay survives a restart of the addon and of the system; one that came due while the addon was not running is
-dropped, not made up (see [What differs from the CCU](#differences)).
+dropped, not made up (see [What differs from the CCU](#differences)). After a power cut, a delay set in the last 15
+seconds and one shorter than a minute are not there ([Writing to storage](#storage)).
 
 ## <a id="settings"></a>Settings
 The **Settings** tab holds the [location](#time-location), the pause between write commands, the loop guard, how often
@@ -1181,7 +1182,8 @@ system adds its own bookkeeping to each one. The addon therefore writes seldom, 
 
 | What | On storage | A power cut costs |
 | --- | --- | --- |
-| A [delay](#schedule-delays) that was set, cancelled or carried out | within 5 seconds | the last seconds |
+| A [delay](#schedule-delays) of a minute or more that was set, cancelled or carried out | within 15 seconds | one set or changed in the last 15 seconds |
+| A delay shorter than a minute | not while the addon runs - at a stop | the delay: after a power cut it would be past due anyway (a start of the system takes about a minute), and one that came due while the system was off is not made up |
 | What you enter on the page; an [alarm](#alarms) that is triggered or acknowledged; an edit, an import | within 5 seconds - within half a minute when one follows the other | the last seconds |
 | A value a program or other software changed; a program that ran; what a line with *trigger when changed* last saw; a change of a [logged](#variable-page) variable; the day's turn of a [device helper](#helpers) | within 20 seconds; when such changes keep coming, at the **pace of changes**: every 15 minutes unless set otherwise (1 minute to 1 day, never longer than the interval; `changes_minutes` in the file) | at most that pace: 15 minutes |
 | What comes back by itself: the counting of the device helpers, [computed values](#computed), the time of a write that changed no value | at the **interval**: every 6 hours unless set otherwise (1 minute to 1 day; `save_minutes` in the file) | nothing that stays lost - see below |
