@@ -6,7 +6,7 @@
     "de": "Programme und Systemvariablen, wie man sie von der CCU kennt",
     "en": "Programs and system variables as known from the CCU"
   },
-  "version": "1.0.0-beta.8",
+  "version": "1.0.0-beta.9",
   "homepage": "https://github.com/openccu-lite/lite-addon-logic",
   "licence": "MIT",
   "changelog": "https://github.com/openccu-lite/lite-addon-logic/blob/main/CHANGELOG.md",

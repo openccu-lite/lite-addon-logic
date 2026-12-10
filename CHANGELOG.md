@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.9] - 2026-12-10
+
+The tenth pre-release, for openccu-lite 2.0.0-rc.1 and later. **About a twentieth of the writes to the memory card
+under load.**
+
 - **Far fewer writes to the memory card under load:** with 300 programs, 800 variables and about a hundred writes a
   minute the addon wrote about 0.35 MB a minute; now it writes about 0.015 MB a minute (measured on a Raspberry Pi 3).
   - The History lives in memory and goes to storage every 15 minutes and at every stop - only its new entries,
