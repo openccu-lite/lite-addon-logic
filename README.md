@@ -40,6 +40,10 @@ Der Editor: Bedingungszeilen und Aktivitäten, Geräte und Variablen aus Listen.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de/03-editor-dark.png"><img alt="Der Editor" src="docs/screenshots/de/03-editor.png"></picture>
 
+Dasselbe Programm als Text, für alle, die lieber tippen: der Quelltext-Editor, mit dem, was nicht stimmt, an seiner Zeile und den Versionen daneben.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de/20-source-dark.png"><img alt="Der Quelltext-Editor" src="docs/screenshots/de/20-source.png"></picture>
+
 Der Verlauf: jeder Lauf mit seinem Auslöser, jeder Bedingung, wie er sie sah, und dem, was aus jeder Aktivität wurde.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de/08-history-dark.png"><img alt="Der Verlauf" src="docs/screenshots/de/08-history.png"></picture>
@@ -148,5 +152,6 @@ VERSION=0.0.0-dev scripts/build.sh   # die Pakete nach dist/
 ```
 
 Lizenz: MIT. Die Seite enthält [Leaflet](https://leafletjs.com) (BSD-2-Clause, der Lizenztext liegt in
-`ui/public/licenses/leaflet.txt` und in jedem Paket); die Karte der Einstellungen lädt ihre Kacheln von
+`ui/public/licenses/leaflet.txt` und in jedem Paket) und, für den Quelltext-Editor,
+[CodeMirror](https://codemirror.net) (MIT, `ui/public/licenses/codemirror.txt`); die Karte der Einstellungen lädt ihre Kacheln von
 `tile.openstreetmap.org`, sobald sie aufgeklappt wird (© [OpenStreetMap](https://www.openstreetmap.org/copyright)).

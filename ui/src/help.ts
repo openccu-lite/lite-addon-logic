@@ -41,6 +41,7 @@ export const TOPICS = [
     'trace-not-triggered',
     'dry-run',
     'versions',
+    'source',
     'schedule',
     'schedule-delays',
     'settings',

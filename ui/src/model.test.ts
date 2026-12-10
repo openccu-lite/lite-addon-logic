@@ -6,6 +6,7 @@ import {DISPLAY_ICONS, EP_FLASHES, EP_SOUNDS, HB42_ICONS, WM55_COLORS, WM55_ICON
 import {ENTRIES} from './forms.js';
 import {HELPER_KINDS} from './helpers.js';
 import {MESSAGES} from './messages.js';
+import {PHRASES} from './source-editor.js';
 import {
     COMPUTED_FUNCTIONS,
     computedText,
@@ -586,6 +587,7 @@ describe('the keys a value completes', () => {
         'colour.': WM55_COLORS,
         'flash.': EP_FLASHES,
         'tone.': EP_SOUNDS,
+        'cm.': [...PHRASES],
     };
     it('all have both languages', () => {
         for (const [prefix, values] of Object.entries(dynamic)) {

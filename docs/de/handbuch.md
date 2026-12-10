@@ -479,7 +479,8 @@ Programms öffnet ihn mit diesem Programm, **Kopieren** mit einer Kopie davon (s
 du sie einschaltest), und **Löschen** entfernt das Programm nach einer Rückfrage – ein Programm, das andere Programme
 ausführen oder schalten, lässt sich nicht entfernen, und seine früheren Versionen bleiben im Verlauf. Gespeichert wird
 erst mit **Speichern**; wer den Editor mit ungespeicherten Änderungen verlässt, wird vorher gefragt. Speichern führt nie
-ein Programm aus.
+ein Programm aus. **Quelltext** öffnet das Programm stattdessen als Text: siehe
+[Der Quelltext-Editor](#source).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/03-editor-dark.png"><img alt="Der Editor" src="../screenshots/de/03-editor.png"></picture>
 
@@ -554,6 +555,41 @@ Worten und listet **die nächsten Zeitpunkte**, zu denen es feuern würde, mit d
 während du es ausfüllst. Was die Felder genau bedeuten, steht unter [Zeitmodule](#time).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/13-time-dark.png"><img alt="Eine Zeitsteuerung im Editor" src="../screenshots/de/13-time.png"></picture>
+
+### <a id="source"></a>Der Quelltext-Editor: ein Programm als Text
+**Quelltext** in der Ansicht eines Programms, neben *Bearbeiten*, öffnet das Programm als Text seiner
+[Datei](#file-program): dasselbe Programm, getippt statt in Zeilen zusammengestellt. Beide Editoren arbeiten am selben
+Programm – was der eine speichert, zeigt der andere.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/20-source-dark.png"><img alt="Der Quelltext-Editor" src="../screenshots/de/20-source.png"></picture>
+
+- **Geprüft, während Sie tippen:** Was nicht stimmt, ist an seiner Zeile markiert und steht über dem Text, mit der
+  Nummer der Zeile – ein Klick darauf springt dorthin. Was gar kein YAML ist, bemerkt der Editor selbst; alles andere –
+  ein Schlüssel, den das Format nicht kennt, ein fehlendes `trigger:`, eine Variable, die es nicht mehr gibt – prüft
+  das Addon einen Augenblick nach dem letzten Tastendruck, genau wie beim Speichern.
+- **Speichern** (oder Strg+S) ist ein Speichern wie jedes andere: Der Text wird geprüft, auch gegen die Beschreibung
+  der Geräte, es läuft dabei nichts, und es entsteht **eine neue [Version](#versions)**. Ein Text mit einem Fehler
+  wird nicht gespeichert. Die Datei wird immer in der Form des Addons geschrieben – die feste Reihenfolge der
+  Schlüssel, seine Anführungszeichen, die Namen der Geräte als Kommentare –, nach dem Speichern zeigt der Editor also
+  diese Form: **Eigene Kommentare bleiben nicht erhalten**; für Anmerkungen, die bleiben sollen, gibt es `note:`. Das
+  Format ist unter [Dateien](#file-program) beschrieben, seine Grenzen unter
+  [Dateien von Hand bearbeiten](#file-rules).
+- **Versionen und Unterschiede** zeigt die Versionen des Programms neben dem Text. Ein Klick auf eine vergleicht sie
+  Zeile für Zeile **mit dem Text im Editor** – ist die neueste Version gewählt, ist das genau das, was Sie geändert
+  und noch nicht gespeichert haben – oder zeigt, was diese Version geändert hat. **In den Editor übernehmen** setzt
+  den Text einer Version in den Editor; gespeichert wird dadurch nichts, und „Rückgängig“ nimmt es zurück.
+- **Probelauf…** prüft das Programm, wie es gespeichert ist (siehe [Probelauf](#dry-run)); mit ungespeicherten
+  Änderungen wartet er auf das Speichern.
+- **Inzwischen geändert:** Wird das Programm an anderer Stelle gespeichert, während Sie es bearbeiten – im anderen
+  Editor, in einem anderen Browser, durch einen Import –, wird Ihr Speichern angehalten und nichts geschrieben. Der
+  Editor sagt das und vergleicht Ihren Text mit dem jetzt gespeicherten Stand; ein weiteres Speichern schreibt dann
+  Ihren Text, als Version nach der anderen. Ein Text, den Sie nicht geändert haben, folgt einfach.
+- Wer den Editor mit ungespeicherten Änderungen verlässt, wird vorher gefragt.
+
+Die üblichen Tasten gelten: Strg+Z und Strg+Y (rückgängig, wiederholen), Strg+F (suchen und ersetzen), Tab und
+Umschalt+Tab (einrücken); mit der Tastatur verlässt man den Text mit Esc, dann Tab. Auf einem Telefon lässt sich der
+Text seitwärts schieben, er wird nicht umbrochen. Der Quelltext-Editor bearbeitet Programme, die es gibt; ein neues
+entsteht mit **Neues Programm** oder **Kopieren**.
 
 ### <a id="start"></a>Nach einem Systemstart
 Eine CCU prüft beim Start jedes aktive Programm einmal. Hier hat jedes Programm dafür einen eigenen Schalter, **beim
@@ -1799,6 +1835,8 @@ kein Schlüssel doppelt und keiner, den das Format nicht kennt. Texte, die YAML 
 Zeile gemeldet; nur dieses eine Programm läuft dann nicht, alle anderen laufen weiter. Kommentare (`#`) sind erlaubt,
 gehen aber verloren, sobald das Programm über die Seite gespeichert wird; für Bemerkungen, die bleiben sollen, gibt es
 `note:` am Programm, an jeder Regel, jeder Zeile und jeder Aktivität.
+
+Auf der Seite bearbeitet der [Quelltext-Editor](#source) dieselben Dateien und prüft den Text schon beim Tippen.
 
 ### <a id="history"></a>Der Verlauf der Dateien
 Der Ordner `tree/` ist ein gewöhnliches Git-Repository. Das Addon führt den Verlauf darin selbst, ohne dass Git auf dem

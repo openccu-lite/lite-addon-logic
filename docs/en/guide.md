@@ -439,7 +439,7 @@ that would run another one only says so - the other one is not evaluated with it
 program, **Copy** on a copy of it (named "… (copy)", inactive until you switch it on), and **Delete** removes the program
 after a question - a program other programs run or switch cannot be removed, and its earlier versions stay in the
 history. Nothing is stored before **Save**; leaving the editor with unsaved changes asks first. Saving never runs a
-program.
+program. **Source** opens the program as text instead: see [The source editor](#source).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/03-editor-dark.png"><img alt="The editor" src="../screenshots/en/03-editor.png"></picture>
 
@@ -504,6 +504,38 @@ times). The form says the module in words and lists **the next times** it would 
 clock, while you fill it in. What the fields mean exactly is in [Time modules](#time).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/13-time-dark.png"><img alt="A time control in the editor" src="../screenshots/en/13-time.png"></picture>
+
+### <a id="source"></a>The source editor: a program as text
+**Source** on a program's view, beside *Edit*, opens the program as the text of its [file](#file-program): the same
+program, edited by typing instead of in rows. Both editors work on the same program - what one saves the other shows.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/20-source-dark.png"><img alt="The source editor" src="../screenshots/en/20-source.png"></picture>
+
+- **Checked while you type:** what is wrong is marked at its line and said above the text, with the line's number - a
+  click on it goes there. What is no YAML at all the editor notices by itself; everything else - a key the format
+  does not know, a missing `trigger:`, a variable that is gone - the addon checks a moment after you stop typing,
+  exactly as it does at a save.
+- **Save** (or Ctrl+S) is a save like any other: the text is checked, also against the devices' own descriptions,
+  nothing runs, and it becomes **a new [version](#versions)**. A text with a mistake is not saved. The file is always
+  written in the addon's own form - the fixed order of keys, its quotes, the devices' names as comments - so after a
+  save the editor shows that form: **comments of your own are not kept**; for remarks that should stay there is
+  `note:`. The format is described under [Files](#file-program), its limits under
+  [Editing files by hand](#file-rules).
+- **Versions and differences** shows the program's versions beside the text. A click on one compares it line by line
+  **with the text in the editor** - with the newest version chosen that is exactly what you changed and did not save
+  yet - or shows what that version changed. **Take into the editor** puts a version's text into the editor; nothing is
+  saved by that, and "undo" takes it back.
+- **Dry run…** tries the program as it is saved (see [Dry run](#dry-run)); with changes that are not saved it waits
+  for the save.
+- **Changed in the meantime:** if the program is saved somewhere else while you edit it - in the other editor, in
+  another browser, by an import - your save is held and nothing is written. The editor says so and compares your text
+  with what is saved now; saving once more then writes your text, as a version after the other one. A text you did not
+  change simply follows.
+- Leaving the editor with changes that are not saved asks first.
+
+The usual keys work: Ctrl+Z and Ctrl+Y (undo, redo), Ctrl+F (search and replace), Tab and Shift+Tab (indent); to leave
+the text with the keyboard press Esc, then Tab. On a phone the text scrolls sideways instead of wrapping. The source
+editor edits programs that exist; a new one is made with **New program** or **Copy**.
 
 ### <a id="start"></a>After a system start
 A CCU checks every active program once when it starts. Here each program has its own switch for that, **evaluate at
@@ -1687,6 +1719,8 @@ Texts that YAML would read as something else (`true`, `on`, numbers, times of da
 cannot read is reported with the file and the line; only that one program then does not run, all others keep running.
 Comments (`#`) are allowed but are lost as soon as the program is saved from the page; for remarks that should stay
 there is `note:` on the program, on every rule, every line and every activity.
+
+On the page the same files are edited in the [source editor](#source), which checks the text while it is typed.
 
 ### <a id="history"></a>History
 The folder `tree/` is an ordinary git repository. The addon keeps the history in it by itself, without git being

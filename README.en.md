@@ -41,6 +41,10 @@ The editor: condition lines and activities, devices and variables picked from li
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/03-editor-dark.png"><img alt="The editor" src="docs/screenshots/en/03-editor.png"></picture>
 
+The same program as text, for those who would rather type: the source editor, with what is wrong said at its line and the versions beside it.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/20-source-dark.png"><img alt="The source editor" src="docs/screenshots/en/20-source.png"></picture>
+
 The history: every run with its trigger, every condition as the run saw it, and what became of every activity.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/08-history-dark.png"><img alt="The history" src="docs/screenshots/en/08-history.png"></picture>
@@ -146,5 +150,6 @@ VERSION=0.0.0-dev scripts/build.sh   # the packages into dist/
 ```
 
 Licence: MIT. The page contains [Leaflet](https://leafletjs.com) (BSD-2-Clause, the licence text is in
-`ui/public/licenses/leaflet.txt` and in every package); the settings' map loads its tiles from
+`ui/public/licenses/leaflet.txt` and in every package) and, for the source editor,
+[CodeMirror](https://codemirror.net) (MIT, `ui/public/licenses/codemirror.txt`); the settings' map loads its tiles from
 `tile.openstreetmap.org` once it is unfolded (© [OpenStreetMap](https://www.openstreetmap.org/copyright)).

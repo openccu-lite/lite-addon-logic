@@ -22,6 +22,7 @@
         onrun,
         onsettings,
         onedit,
+        onsource,
         oncopy,
         ondelete,
         onrestored,
@@ -35,6 +36,8 @@
         onrun: (key: string, mode: string) => void;
         onsettings: () => void;
         onedit: () => void;
+        /** Opens the program in the source editor. */
+        onsource: () => void;
         oncopy: () => void;
         ondelete: () => void;
         /** A version was brought back: the page's data is asked again. */
@@ -134,6 +137,7 @@
         <HelpLink topic="dry-run" />
         <span class="lgc-spacer"></span>
         <button class="hmm-button lgc-primary" onclick={onedit} data-testid="program-edit">{t('Edit')}</button>
+        <button class="hmm-button" onclick={onsource} title={t('Edit the program as the text of its file')} data-testid="program-source">{t('source.button')}</button>
         <button class="hmm-button" onclick={oncopy} data-testid="program-copy">{t('Copy')}</button>
         <button class="hmm-button" onclick={() => (versions = true)} data-testid="program-versions">{t('Versions…')}</button>
         <button class="hmm-button lgc-danger" onclick={() => (asking = true)} data-testid="program-delete">{t('Delete')}</button>

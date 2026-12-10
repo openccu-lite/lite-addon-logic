@@ -11,6 +11,7 @@
     import Marks from './Marks.svelte';
     import ProgramDetail from './ProgramDetail.svelte';
     import ProgramEditor from './ProgramEditor.svelte';
+    import SourceEditor from './SourceEditor.svelte';
     import type {Program, ProgramView} from './model.js';
     import {blockText, context, dateTime, nameTitle, programMarks, programState, triggerSummary, wallTime, type Overview} from './model.js';
     import {PROGRAM_STATES, emptyTable, programStateId, programStateRank, stamp, type TableState} from './tables.js';
@@ -56,6 +57,11 @@
     $effect(() => {
         if (editing && editing.at !== open) editing = null;
     });
+    // the source editor on the program that is shown: the same program as its file's text
+    let source = $state('');
+    $effect(() => {
+        if (source && source !== open) source = '';
+    });
 
     async function save(program: Program): Promise<string> {
         const res = await onsave(editing?.copy ? '' : program.key, program);
@@ -100,9 +106,11 @@
 
 {#if editing}
     <ProgramEditor program={editing.program} copy={editing.copy} {ctx} onsave={save} onclose={() => (editing = null)} {ondirty} />
+{:else if current && source === current.program.key}
+    <SourceEditor view={current} {ctx} onclose={() => (source = '')} {ondirty} onsaved={onrefresh} />
 {:else if current}
     <ProgramDetail view={current} {ctx} {overview} onback={() => (open = '')} {onactive} {onatstart} {onrun} {onsettings} onrestored={onrefresh}
-        onedit={() => edit(current.program, false)} oncopy={() => edit(current.program, true)} ondelete={() => remove(current.program.key)} />
+        onedit={() => edit(current.program, false)} onsource={() => (source = current.program.key)} oncopy={() => edit(current.program, true)} ondelete={() => remove(current.program.key)} />
 {:else}
     <section class="lgc-section lgc-section-wide lgc-tablepage">
         {#if overview.programs.length === 0}

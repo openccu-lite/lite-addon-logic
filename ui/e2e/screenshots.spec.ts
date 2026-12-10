@@ -187,6 +187,19 @@ async function shots(browser: Browser, lang: 'de' | 'en', dark: boolean) {
     await page.getByTestId('program-versions').click();
     await expect(page.getByTestId('versions-dialog').getByTestId('version-diff')).toBeVisible();
     await saveDialog('15-versions', 'versions-dialog');
+    // the source editor, with a word the format does not know: said at its line
+    await open('licht-ankunft');
+    await page.getByTestId('program-source').click();
+    await expect(page.getByTestId('source-text')).toContainText('name: Licht bei Ankunft');
+    await page.getByTestId('source-text').getByText('trigger: change').click();
+    await page.keyboard.press('End');
+    await page.keyboard.insertText('d');
+    await expect(page.getByTestId('source-problem')).toContainText('10');
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(500);
+    await page.screenshot({path: path('20-source'), animations: 'disabled', caret: 'hide', clip: {x: 0, y: 0, width: 1280, height: 640}});
+    await page.getByTestId('source-close').click();
+    await page.getByTestId('confirm-discard-yes').click();
 
     await page.goto('./');
     await tab(w.variables);

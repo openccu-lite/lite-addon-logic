@@ -2,6 +2,8 @@ package service
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -104,29 +106,48 @@ func (s *Service) UpdateProgram(key string, def *model.Program, author repo.Auth
 
 // updateProgram is UpdateProgram with what the history says happened to the program.
 func (s *Service) updateProgram(key string, def *model.Program, author repo.Author, what string) (*model.Program, error) {
+	p, _, err := s.updateProgramAt(key, def, author, what, nil)
+	return p, err
+}
+
+// updateProgramAt is updateProgram for a writer that names the revision of the file it changed
+// (nil: whatever is there is replaced): a file that is another one by now is not written over.
+// With a revision the file as it was written is answered too.
+func (s *Service) updateProgramAt(key string, def *model.Program, author repo.Author, what string, revision *string) (*model.Program, []byte, error) {
 	s.mu.Lock()
 	if s.set.Programs[key] == nil {
 		s.mu.Unlock()
-		return nil, refuse("not-found", "there is no program %s", key)
+		return nil, nil, refuse("not-found", "there is no program %s", key)
+	}
+	file := filepath.Join(s.tree.Dir, filepath.FromSlash(store.ProgramPath(key)))
+	if revision != nil {
+		if now, err := os.ReadFile(file); err != nil || Revision(now) != *revision {
+			s.mu.Unlock()
+			return nil, nil, refuse("changed", "the program %s was changed in the meantime", key)
+		}
 	}
 	p := def.Clone()
 	p.Key = key
 	checked, err := s.checkProgram(p)
 	if err != nil {
 		s.mu.Unlock()
-		return nil, err
+		return nil, nil, err
 	}
 	path, _, err := s.tree.SaveProgram(checked, s.o.Names)
 	if err != nil {
 		s.mu.Unlock()
-		return nil, err
+		return nil, nil, err
+	}
+	var written []byte
+	if revision != nil {
+		written = model.EncodeProgram(checked, s.o.Names)
 	}
 	s.set.Programs[key] = checked
 	s.programsChanged()
 	s.mu.Unlock()
 	s.queue.Enqueue([]string{path}, author, "Program "+checked.Name+" "+what)
 	s.changed()
-	return checked.Clone(), nil
+	return checked.Clone(), written, nil
 }
 
 // SetActive switches a program on or off. Switching on never runs it.

@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- **A source editor for programs:** *Source* on a program's view, beside *Edit*, opens the program as the text of its
+  file (YAML) - for everyone who would rather type than click. Both editors work on the same program.
+  - What is wrong is said while you type, at its line: what is no YAML at all at once, everything else (a key the
+    format does not know, a missing `trigger:`, a variable that is gone) a moment later, checked exactly as a save
+    checks it.
+  - *Save* (or Ctrl+S) is a save like any other: checked, also against the devices, written in the addon's own form
+    and kept as a new version. Comments of your own in the text are not kept; `note:` is the place for remarks.
+  - *Versions and differences* shows the program's versions beside the text, each compared line by line with the
+    text in the editor - with the newest version chosen that is what you changed and did not save yet. A version is
+    taken into the editor with one click; nothing is saved by that.
+  - A program that was saved somewhere else while you were editing it is never written over without a word: the save
+    is held, the editor compares your text with what is saved now, and a second save writes it.
+  - The dry run is one click away, search and replace, undo and folding are the editor's own, and it works on a phone,
+    light and dark. The editor ([CodeMirror](https://codemirror.net)) is loaded only when a source is opened.
+  - The guide's section *The source editor* describes it.
+
 ## [1.0.0-beta.9] - 2026-12-10
 
 The tenth pre-release, for openccu-lite 2.0.0-rc.1 and later. **About a twentieth of the writes to the memory card

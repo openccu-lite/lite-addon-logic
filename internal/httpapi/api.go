@@ -89,7 +89,7 @@ func fail(w http.ResponseWriter, err error) {
 		switch se.Code {
 		case "not-found":
 			status = http.StatusNotFound
-		case "exists", "in-use", "moved":
+		case "exists", "in-use", "moved", "changed":
 			status = http.StatusConflict
 		}
 		if strings.HasPrefix(se.Code, "remote-") {
