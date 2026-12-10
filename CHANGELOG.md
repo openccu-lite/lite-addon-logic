@@ -3,16 +3,17 @@
 ## [Unreleased]
 
 - **Far fewer writes to the memory card under load:** with 300 programs, 800 variables and about a hundred writes a
-  minute the addon wrote about 0.35 MB a minute, nine tenths of it the History. The History now lives in memory and
-  goes to storage every 15 minutes and at every stop - only its new entries, compressed, each written once, where
-  before every entry was appended at each turn of the state and the whole file was written anew whenever it had
-  doubled. The delays write only what came and went instead of their whole list, and the changes of the state are
-  compressed. A power cut costs at most the last 15 minutes of the History; the delays, what you enter and alarms are
-  on storage within seconds, as before. The guide's section *Writing to storage* says what goes where.
-- **Even fewer writes for delays:** a change of the delays goes to storage within 15 seconds (was 5), and a delay
-  shorter than a minute is not written while the addon runs - after a power cut it would be past due anyway, as a
-  start of the system takes about a minute; a stop writes it too. With both, the addon wrote 0.0xx MB a minute on a
-  Raspberry Pi 3 under that load, where it wrote 0.35 before. A power cut costs a delay set in the last 15 seconds.
+  minute the addon wrote about 0.35 MB a minute; now it writes about 0.015 MB a minute (measured on a Raspberry Pi 3).
+  - The History lives in memory and goes to storage every 15 minutes and at every stop - only its new entries,
+    compressed, each written once. Before, every entry was appended at each turn of the state and the whole file
+    was written anew whenever it had doubled.
+  - A change of the delays goes to storage within 15 seconds (was 5), and only what came and went, not the whole
+    list. A delay shorter than a minute is not written while the addon runs: after a power cut it would be past due
+    anyway, as a start of the system takes about a minute. A stop writes it too.
+  - The changes of the state are compressed.
+  - A power cut now costs at most the last 15 minutes of the History and a delay set in the last 15 seconds; what
+    you enter and alarms are on storage within seconds, as before. The guide's section *Writing to storage* says
+    what goes where.
 - **Once after the update** the History is taken over from its old file (`state/trace.jsonl`) into the new ones and
   the old file is removed.
 
