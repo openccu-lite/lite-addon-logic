@@ -238,6 +238,118 @@ test('a conversation in the panel: tools, the answer as it comes, stop, a new on
     await reset(request);
 });
 
+test('a proposal: its card, applied and undone, discarded, opened in the editor, applied without asking', async ({page, request}, info) => {
+    const p = info.project.name;
+    await reset(request);
+    await configured(request);
+    const made = await request.post('api/v1/variables', {headers: H, data: {variable: {name: `KI ${p}`, type: 'number', visible: true}}});
+    expect(made.status()).toBe(201);
+    const v = (await made.json()).variable.key as string;
+    const yaml = (name: string, extra = '') =>
+        `name: ${name}\nrules:\n  - when:\n      all:\n        - all:\n            - variable: ${v}\n              op: gt\n              value: 10\n              trigger: change\n    then:\n      - variable: ${v}\n        to: 5\n${extra}`;
+    const hook = '      - webhook: "https://example.org/hook"\n        method: POST\n';
+    await script(request, [
+        {when: 'QQ-new', reply: {calls: [{name: 'propose_program', input: {yaml: yaml(`KI Test ${p}`), summary: 'Turns the value down above 10'}}]}},
+        {when: 'QQ-hook', reply: {calls: [{name: 'propose_program', input: {yaml: yaml(`KI Hook ${p}`, hook), summary: 'Also calls a web address'}}]}},
+        {when: 'QQ-var', reply: {calls: [{name: 'propose_variable', input: {yaml: `name: KI Neu ${p}\ntype: bool\n`, summary: 'A switch'}}]}},
+        {when: 'result:propose_', reply: {text: 'Here is my proposal.'}},
+    ]);
+    const programKey = `ki-test-${p}`;
+    const exists = async (what: string, key: string) => (await request.get(`api/v1/${what}/${key}/source`)).status() === 200;
+    const variableExists = async (key: string) => ((await (await request.get('api/v1/overview')).json()).variables as {def: {key: string}}[]).some((x) => x.def.key === key);
+
+    await openPanel(page);
+    const panel = page.getByTestId('assistant');
+    let asked = 0;
+    const ask = async (text: string) => {
+        await panel.getByTestId('assistant-text').fill(text);
+        await panel.getByTestId('assistant-text').press('Enter');
+        asked++;
+        await expect(panel.getByTestId('assistant-answer')).toHaveCount(asked);
+        await expect(panel.getByTestId('proposal')).toHaveCount(asked);
+        await expect(panel.getByTestId('assistant-send')).toBeVisible();
+    };
+    await ask('QQ-new');
+    const card = panel.getByTestId('proposal').last();
+    await expect(card.getByTestId('proposal-title')).toHaveText(`New program “KI Test ${p}”`);
+    await expect(card.getByTestId('proposal-summary')).toHaveText('Turns the value down above 10');
+    await expect(card.getByTestId('proposal-active')).toContainText('Inactive once applied');
+    await expect(card.getByTestId('proposal-state')).toHaveText('Proposed - not applied yet');
+    await expect(card.getByTestId('proposal-diff')).toContainText(`+name: KI Test ${p}`);
+    await expect(card.getByTestId('proposal-flag')).toHaveCount(0);
+    await card.locator('summary', {hasText: 'Dry run now'}).click();
+    await expect(card.getByTestId('proposal-dry')).toContainText('dry run now');
+    // applied: the program is there; Undo takes Apply's box; undone: it is gone again
+    const apply = card.getByTestId('proposal-apply');
+    const within = async (id: string) => {
+        const [b, c] = [(await card.getByTestId(id).boundingBox())!, (await card.boundingBox())!];
+        return {x: b.x - c.x, y: b.y - c.y, width: b.width, height: b.height, card: c.height};
+    };
+    const box = await within('proposal-apply');
+    await apply.click();
+    await expect(card.getByTestId('proposal-state')).toHaveText('Applied');
+    expect(await exists('programs', programKey)).toBe(true);
+    const undo = card.getByTestId('proposal-undo');
+    expect(await within('proposal-undo')).toEqual(box);
+    await undo.click();
+    await expect(card.getByTestId('proposal-state')).toHaveText('Undone: as it was before');
+    expect(await exists('programs', programKey)).toBe(false);
+    for (const id of ['proposal-apply', 'proposal-open', 'proposal-discard']) await expect(card.getByTestId(id)).toBeDisabled();
+
+    // discarded: nothing anywhere
+    await ask('QQ-new again');
+    await panel.getByTestId('proposal').last().getByTestId('proposal-discard').click();
+    await expect(panel.getByTestId('proposal').last().getByTestId('proposal-state')).toHaveText('Discarded');
+    expect(await exists('programs', programKey)).toBe(false);
+
+    // opened in the editor: the proposal is there, not saved
+    await ask('QQ-new once more');
+    await panel.getByTestId('proposal').last().getByTestId('proposal-open').click();
+    const editor = page.getByTestId('program-editor');
+    await expect(editor.getByTestId('ed-name')).toHaveValue(`KI Test ${p}`);
+    await editor.getByTestId('editor-cancel').click();
+    await page.getByTestId('confirm-discard-yes').click();
+    await expect(editor).toHaveCount(0);
+    expect(await exists('programs', programKey)).toBe(false);
+    // (on a phone the panel made room for the editor: it is opened again, the conversation in it)
+    if (p.startsWith('phone')) {
+        await expect(panel).toHaveCount(0);
+        await page.getByTestId('assistant-toggle').click();
+    }
+    await expect(panel.getByTestId('proposal')).toHaveCount(3);
+
+    // a variable, applied and undone
+    await ask('QQ-var');
+    const vcard = panel.getByTestId('proposal').last();
+    await expect(vcard.getByTestId('proposal-title')).toHaveText(`New variable “KI Neu ${p}”`);
+    await expect(vcard.getByTestId('proposal-open')).toHaveCount(0);
+    await vcard.getByTestId('proposal-apply').click();
+    await expect(vcard.getByTestId('proposal-state')).toHaveText('Applied');
+    expect(await variableExists(`ki-neu-${p}`)).toBe(true);
+    await vcard.getByTestId('proposal-undo').click();
+    await expect(vcard.getByTestId('proposal-state')).toHaveText('Undone: as it was before');
+    expect(await variableExists(`ki-neu-${p}`)).toBe(false);
+
+    // without asking: applied at once - but a web address waits
+    await panel.getByTestId('assistant-auto').check();
+    await ask('QQ-new, apply it');
+    await expect(panel.getByTestId('proposal').last().getByTestId('proposal-state')).toHaveText('Applied without asking');
+    expect(await exists('programs', programKey)).toBe(true);
+    await ask('QQ-hook');
+    const hcard = panel.getByTestId('proposal').last();
+    await expect(hcard.getByTestId('proposal-state')).toHaveText('Proposed - not applied yet');
+    await expect(hcard.getByTestId('proposal-flag')).toHaveText('⚠ Calls a web address it did not call before: POST https://example.org/hook');
+    await expect(hcard.getByTestId('proposal-flag-note')).toBeVisible();
+    // a new conversation starts without it
+    await panel.getByTestId('assistant-new').click();
+    await expect(panel.getByTestId('assistant-empty')).toBeVisible();
+    await expect(panel.getByTestId('assistant-auto')).not.toBeChecked();
+
+    await request.delete(`api/v1/programs/${programKey}`, {headers: H});
+    await request.delete(`api/v1/variables/${v}`, {headers: H});
+    await reset(request);
+});
+
 test('the daily limit stops a conversation, and a provider error is said in words', async ({page, request}) => {
     await reset(request);
     // the tokens of the day are the daemon's, and the projects share it: the limit is today's

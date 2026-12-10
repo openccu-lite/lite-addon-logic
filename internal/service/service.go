@@ -688,6 +688,11 @@ func (s *Service) VariableUsers(key string) []string {
 // CreateVariable makes a new variable; its key is made from the name. initial is its first
 // value (nil: the type's default).
 func (s *Service) CreateVariable(def *model.Variable, initial any, author repo.Author) (*model.Variable, error) {
+	return s.createVariable(def, initial, author, "created")
+}
+
+// createVariable is CreateVariable with what the history says happened to the variable.
+func (s *Service) createVariable(def *model.Variable, initial any, author repo.Author, what string) (*model.Variable, error) {
 	s.mu.Lock()
 	v := def.Clone()
 	v.Key = model.UniqueKey(v.Name, func(k string) bool {
@@ -732,7 +737,7 @@ func (s *Service) CreateVariable(def *model.Variable, initial any, author repo.A
 		_ = s.eng.SetVariable(checked.Key, initial, engine.FromImport)
 	}
 	s.mu.Unlock()
-	s.queue.Enqueue([]string{path}, author, "Variable "+checked.Name+" created")
+	s.queue.Enqueue([]string{path}, author, "Variable "+checked.Name+" "+what)
 	s.changed()
 	return checked.Clone(), nil
 }
@@ -747,11 +752,21 @@ func (s *Service) UpdateVariable(key string, def *model.Variable, renames map[st
 
 // updateVariable is UpdateVariable with what the history says happened to the variable.
 func (s *Service) updateVariable(key string, def *model.Variable, renames map[string]string, author repo.Author, what string) (*model.Variable, error) {
+	return s.updateVariableAt(key, def, renames, author, what, nil)
+}
+
+// updateVariableAt is updateVariable for a writer that names the revision of the file it
+// changes (nil: whatever is there is replaced).
+func (s *Service) updateVariableAt(key string, def *model.Variable, renames map[string]string, author repo.Author, what string, revision *string) (*model.Variable, error) {
 	s.mu.Lock()
 	old := s.set.Variables[key]
 	if old == nil {
 		s.mu.Unlock()
 		return nil, refuse("not-found", "there is no variable %s", key)
+	}
+	if revision != nil && !s.fileIs(store.VariablePath(key), *revision) {
+		s.mu.Unlock()
+		return nil, refuse("changed", "the variable %s was changed in the meantime", key)
 	}
 	v := def.Clone()
 	v.Key = key
@@ -846,11 +861,21 @@ func (s *Service) updateVariable(key string, def *model.Variable, renames map[st
 
 // DeleteVariable removes a variable; one that programs use cannot be removed.
 func (s *Service) DeleteVariable(key string, author repo.Author) error {
+	return s.deleteVariableAt(key, nil, author, "removed")
+}
+
+// deleteVariableAt is DeleteVariable for a writer that names the revision of the file it
+// removes (nil: whatever is there), with what the history says happened.
+func (s *Service) deleteVariableAt(key string, revision *string, author repo.Author, what string) error {
 	s.mu.Lock()
 	old := s.set.Variables[key]
 	if old == nil {
 		s.mu.Unlock()
 		return refuse("not-found", "there is no variable %s", key)
+	}
+	if revision != nil && !s.fileIs(store.VariablePath(key), *revision) {
+		s.mu.Unlock()
+		return refuse("changed", "the variable %s was changed in the meantime", key)
 	}
 	if users := s.set.VariableUsers(key); len(users) > 0 {
 		s.mu.Unlock()
@@ -872,7 +897,7 @@ func (s *Service) DeleteVariable(key string, author repo.Author) error {
 	delete(s.set.Variables, key)
 	s.eng.SetVariables(s.set.Variables)
 	s.mu.Unlock()
-	s.queue.Enqueue([]string{path}, author, "Variable "+old.Name+" removed")
+	s.queue.Enqueue([]string{path}, author, "Variable "+old.Name+" "+what)
 	s.changed()
 	return nil
 }

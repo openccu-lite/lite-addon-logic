@@ -1282,8 +1282,8 @@ A replacement across types - another model, with other channels - is not possibl
 ## <a id="assistant"></a>The AI assistant
 The assistant is an AI model that knows Logic: it explains what a program does, finds out why one did not run, and
 helps to build a new one. It reads what it needs - programs, system variables, runs, devices - and answers in a panel
-beside the page, so the page stays usable while it talks. It **changes nothing by itself**: what it proposes, you look
-at and take over yourself.
+beside the page, so the page stays usable while it talks. It **changes nothing by itself**: what it
+[proposes](#assistant-changes), you look at and take over yourself.
 
 It is **off** until a provider is entered under **Settings → AI assistant**. Until then the page shows it nowhere else;
 afterwards the bar has a button **Assistant** that opens and closes the panel.
@@ -1326,6 +1326,29 @@ addon.
 
 The panel is as wide as you drag its edge (with the keyboard: the arrow keys on the edge); on a phone it covers the
 page and closes with ✕ or Escape.
+
+### <a id="assistant-changes"></a>Proposals
+When the assistant would change a program or a system variable, or create one, it proposes it: a **card** in the
+conversation shows what would change. Nothing is written until you take it over.
+
+- The card names the program or variable, says how many lines come and go, and shows the change line by line; for a
+  program it adds a [dry run](#dry-run) of the proposal - what it would do now, without doing it. A new program is
+  saved as proposed, with its *active* line: the card says whether it would run at once.
+- Before it is shown, a proposal is checked exactly like a save: what would be refused never reaches the card. When
+  the program or variable has been changed since the assistant read it, the proposal is refused too.
+- **Apply** saves it. Its history then says *changed (proposed by the assistant)* or *created (proposed by the
+  assistant)*, with your name. **Undo** puts it back as it was before - or removes a new one again - as long as nobody
+  has changed it since.
+- **Open in the editor** (programs) opens the proposal in the program editor, to change it further before you save it
+  there. **Discard** drops it.
+- The assistant is told what you did with its proposals the next time you write to it.
+
+A card **marks** what needs a second look: a webhook or a command to an address the program did not call before, a
+device woken by wake-on-LAN, a [secret](#secrets) the proposal uses.
+
+**Apply without asking**, under the input, lets the assistant's proposals be applied as they come - for this
+conversation only, off for every new one. A marked proposal is never applied that way: it always waits for you.
+Undo stays possible.
 
 ### <a id="assistant-privacy"></a>What leaves the system
 Nothing goes to the provider while you do not use the assistant. While you talk to it, the provider receives:

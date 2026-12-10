@@ -1,6 +1,11 @@
 package engine
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/openccu-lite/lite-addon-logic/internal/model"
+	"github.com/openccu-lite/lite-addon-logic/internal/schedule"
+)
 
 // simulation is what a dry run tries instead of the real world: values of sources, and a time
 // module line taken as firing now.
@@ -21,6 +26,50 @@ func (e *Engine) DryRun(key string) (Run, error) {
 		return Run{}, err
 	}
 	return e.dry(key, ps, cause{by: "user"}), nil
+}
+
+// DryRunDraft is DryRun for a program that is not saved: the assistant's proposal, as it would
+// be evaluated now against the saved programs and variables and the values the engine knows.
+// A draft of a saved program whose condition lines are the same takes over the truths that
+// program's lines remember; any other starts from the truth its lines have now. Nothing is
+// changed, and the draft is forgotten afterwards.
+func (e *Engine) DryRunDraft(def *model.Program) (Run, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if problems := e.set.ProgramProblems(def); len(problems) > 0 {
+		return Run{}, writeErr("invalid", "%s cannot run: %s", def.Key, problems[0])
+	}
+	ps := &progState{def: def}
+	def.Lines(func(rule int, l *model.Line) {
+		ps.lines = append(ps.lines, &lineState{def: l, rule: rule, truth: truthUnknown})
+	})
+	// its time modules, for as long as the dry run takes
+	var added []*model.Line
+	defer func() {
+		for _, l := range added {
+			delete(e.mods, l)
+		}
+	}()
+	for _, l := range ps.lines {
+		if l.def.Time == nil {
+			continue
+		}
+		mod, err := schedule.Compile(l.def.Time, e.o.Location, e.o.Position)
+		if err != nil {
+			return Run{}, writeErr("invalid", "%s cannot run: time module: %v", def.Key, err)
+		}
+		e.mods[l.def] = mod
+		added = append(added, l.def)
+	}
+	if old := e.progs[def.Key]; old != nil && sameConditions(old.def, def) && len(old.lines) == len(ps.lines) {
+		for i, l := range old.lines {
+			ps.lines[i].truth, ps.lines[i].unseen, ps.lines[i].since = l.truth, l.unseen, l.since
+			ps.lines[i].lastFire, ps.lines[i].lastKind = l.lastFire, l.lastKind
+		}
+	} else {
+		e.settle(ps)
+	}
+	return e.dry(def.Key, ps, cause{by: "user"}), nil
 }
 
 // Simulate answers what would happen if a condition line's source reported a value - or, for

@@ -77,7 +77,7 @@ func assistantFail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &ae):
 		status := map[string]int{assistant.CodeNotFound: http.StatusNotFound, assistant.CodeBusy: http.StatusConflict, assistant.CodeNotReady: http.StatusConflict,
-			assistant.CodeFull: http.StatusConflict, assistant.CodeLimit: http.StatusTooManyRequests}[ae.Code]
+			assistant.CodeFull: http.StatusConflict, assistant.CodeState: http.StatusConflict, assistant.CodeLimit: http.StatusTooManyRequests}[ae.Code]
 		if status == 0 {
 			status = http.StatusUnprocessableEntity
 		}

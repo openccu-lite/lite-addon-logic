@@ -1379,7 +1379,7 @@ Ein Ersetzen über Typen hinweg - ein anderes Modell mit anderen Kanälen - geht
 Der Assistent ist ein KI-Modell, das Logic kennt: Er erklärt, was ein Programm tut, findet heraus, warum eines nicht
 gelaufen ist, und hilft, ein neues zu bauen. Er liest, was er braucht - Programme, Systemvariablen, Ausführungen,
 Geräte - und antwortet in einer Leiste neben der Seite, so dass die Seite benutzbar bleibt, während er spricht. Er
-**ändert selbst nichts**: Was er vorschlägt, sehen Sie an und übernehmen es selbst.
+**ändert selbst nichts**: Was er [vorschlägt](#assistant-changes), sehen Sie an und übernehmen es selbst.
 
 Er ist **aus**, bis unter **Einstellungen → KI-Assistent** ein Anbieter eingetragen ist. Bis dahin zeigt ihn die Seite
 nirgends sonst; danach hat die Leiste oben eine Schaltfläche **Assistent**, die die Seitenleiste öffnet und schließt.
@@ -1425,6 +1425,32 @@ entfernt eines hier und im Addon.
 
 Die Seitenleiste ist so breit, wie Sie ihren Rand ziehen (mit der Tastatur: die Pfeiltasten auf dem Rand); auf einem
 Telefon bedeckt sie die Seite und schließt mit ✕ oder Escape.
+
+### <a id="assistant-changes"></a>Vorschläge
+Würde der Assistent ein Programm oder eine Systemvariable ändern oder anlegen, schlägt er es vor: Eine **Karte** im
+Gespräch zeigt, was sich ändern würde. Geschrieben wird nichts, bis Sie es übernehmen.
+
+- Die Karte nennt das Programm oder die Variable, sagt, wie viele Zeilen hinzukommen und wegfallen, und zeigt die
+  Änderung Zeile für Zeile; bei einem Programm kommt ein [Probelauf](#dry-run) des Vorschlags hinzu - was es jetzt tun
+  würde, ohne es zu tun. Ein neues Programm wird so gespeichert, wie es vorgeschlagen ist, mit seiner Zeile *active*:
+  Die Karte sagt, ob es sofort liefe.
+- Bevor er gezeigt wird, wird ein Vorschlag genau wie ein Speichern geprüft: Was abgelehnt würde, erreicht die Karte
+  nicht. Wurde das Programm oder die Variable geändert, seit der Assistent es gelesen hat, wird der Vorschlag ebenfalls
+  abgelehnt.
+- **Übernehmen** speichert ihn. Der Verlauf sagt dann *changed (proposed by the assistant)* oder *created (proposed by
+  the assistant)*, mit Ihrem Namen. **Rückgängig** stellt den vorigen Stand wieder her - oder entfernt ein neues wieder
+  -, solange es seitdem niemand geändert hat.
+- **Im Editor öffnen** (Programme) öffnet den Vorschlag im Programm-Editor, um ihn weiter zu ändern, bevor Sie ihn dort
+  speichern. **Verwerfen** lässt ihn fallen.
+- Was Sie mit seinen Vorschlägen getan haben, erfährt der Assistent, wenn Sie ihm das nächste Mal schreiben.
+
+Eine Karte **markiert**, was einen zweiten Blick braucht: einen Webhook oder einen Befehl an eine Adresse, die das
+Programm bisher nicht aufgerufen hat, ein Gerät, das per Wake-on-LAN geweckt wird, ein [Geheimnis](#secrets), das der
+Vorschlag benutzt.
+
+**Ohne Nachfrage übernehmen**, unter der Eingabe, lässt die Vorschläge des Assistenten übernehmen, sobald sie kommen -
+nur für dieses Gespräch, aus für jedes neue. Ein markierter Vorschlag wird so nie übernommen: Er wartet immer auf Sie.
+Rückgängig bleibt möglich.
 
 ### <a id="assistant-privacy"></a>Was das System verlässt
 Solange Sie den Assistenten nicht benutzen, geht nichts an den Anbieter. Während Sie mit ihm sprechen, erhält der

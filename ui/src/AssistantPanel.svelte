@@ -8,17 +8,24 @@
     import {i18n, t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
+    import ProposalCard from './ProposalCard.svelte';
     import SidePanel from './SidePanel.svelte';
-    import {ApiError, apiUrl, del, get, post} from './api.js';
-    import {EMPTY, apply, dropCopy, errorText, fullness, loadCopies, markdown, providerName, storeCopy, toolText, usageLine, type AssistantEvent, type Copy, type ConversationView, type MessageContext, type Shown} from './assistant.js';
+    import {ApiError, apiUrl, del, get, post, put} from './api.js';
+    import {EMPTY, apply, dropCopy, errorText, fullness, loadCopies, markdown, providerName, replaceProposal, storeCopy, toolText, usageLine, type AssistantEvent, type Copy, type ConversationView, type MessageContext, type Proposal, type Shown} from './assistant.js';
 
     let {
         open = $bindable(false),
         context = () => ({}),
+        onopen = () => {},
+        onchanged = () => {},
     }: {
         open?: boolean;
         /** Where the user is when a message goes out: the open program, say. */
         context?: () => MessageContext;
+        /** Opens a proposal for a program in the editor. */
+        onopen?: (p: Proposal) => void;
+        /** A proposal was applied or undone: the page's data is asked again. */
+        onchanged?: () => void;
     } = $props();
 
     const WIDTH_KEY = 'logic.assistant.width';
@@ -34,6 +41,10 @@
     let error = $state('');
     let body = $state<HTMLElement | undefined>(undefined);
     let input = $state<HTMLTextAreaElement | undefined>(undefined);
+    // the proposal being applied, discarded or undone
+    let acting = $state('');
+    // "apply without asking" for this conversation: off for every new one
+    let auto = $state(false);
 
     const running = $derived(shown.state !== '' || (conv?.running ?? false));
     const usage = $derived(usageLine(shown.usage, i18n.language));
@@ -136,6 +147,7 @@
         try {
             const view = await get<ConversationView>(`api/v1/assistant/conversations/${id}`);
             conv = view;
+            auto = view.auto_apply;
             readOnly = false;
             shown = copy && copy.shown.seq <= view.seq ? copy.shown : EMPTY;
             const out = await get<{events: AssistantEvent[]; running: boolean}>(`api/v1/assistant/conversations/${id}/events?after=${shown.seq}`);
@@ -175,6 +187,7 @@
         conv = null;
         shown = EMPTY;
         readOnly = false;
+        auto = false;
         error = '';
         input?.focus();
     }
@@ -186,7 +199,10 @@
         busy = true;
         error = '';
         try {
-            if (!conv) conv = await post<ConversationView>('api/v1/assistant/conversations', {lang: i18n.language});
+            if (!conv) {
+                conv = await post<ConversationView>('api/v1/assistant/conversations', {lang: i18n.language});
+                if (auto) await put(`api/v1/assistant/conversations/${conv.id}/auto-apply`, {on: true});
+            }
             conv = await post<ConversationView>(`api/v1/assistant/conversations/${conv.id}/messages`, {text: message, context: {...context(), lang: i18n.language}});
             text = '';
             listen();
@@ -194,6 +210,34 @@
             error = errorOf(err);
         } finally {
             busy = false;
+        }
+    }
+
+    /** Switches "apply without asking"; a conversation not started yet takes it at its start. */
+    async function setAuto(on: boolean) {
+        auto = on;
+        if (!conv || readOnly) return;
+        try {
+            conv = await put<ConversationView>(`api/v1/assistant/conversations/${conv.id}/auto-apply`, {on});
+        } catch (e) {
+            auto = !on;
+            error = errorOf(e);
+        }
+    }
+
+    /** Applies, discards or undoes a proposal; its card shows the answer at once. */
+    async function act(p: Proposal, what: 'apply' | 'discard' | 'undo') {
+        if (!conv || acting) return;
+        acting = p.id;
+        try {
+            const out = await post<{proposal: Proposal}>(`api/v1/assistant/conversations/${conv.id}/proposals/${p.id}/${what}`);
+            shown = replaceProposal(shown, out.proposal);
+            if (what !== 'discard') onchanged();
+        } catch (e) {
+            shown = replaceProposal(shown, {...p, error: errorOf(e)});
+        } finally {
+            acting = '';
+            keep();
         }
     }
 
@@ -263,6 +307,9 @@
                     <span class="lgc-assistant-tool-mark" aria-hidden="true">{item.tool.done ? (item.tool.failed ? '✕' : '✓') : '…'}</span>
                     <span class="lgc-cut">{toolText(item.tool)}</span>
                 </div>
+            {:else if item.kind === 'proposal'}
+                <ProposalCard proposal={item.proposal} busy={acting !== ''} {readOnly} onapply={() => act(item.proposal, 'apply')} ondiscard={() => act(item.proposal, 'discard')}
+                    onundo={() => act(item.proposal, 'undo')} onopen={() => onopen(item.proposal)} />
             {:else}
                 <div class="lgc-assistant-error" role="alert" data-testid="assistant-error" data-code={item.code}>{item.text}</div>
             {/if}
@@ -286,7 +333,14 @@
                 <span class="lgc-muted lgc-small lgc-cut" title={usage} data-testid="assistant-usage">{usage || ' '}</span>
                 {#if conv && !readOnly}<button class="lgc-linkbutton lgc-small" type="button" onclick={() => conv && forget(conv.id)} data-testid="assistant-forget">{t('Delete')}</button>{/if}
             </div>
-            <p class="lgc-muted lgc-small lgc-cut lgc-assistant-model" data-testid="assistant-model">{conv ? providerName(conv.provider) : ' '}</p>
+            <div class="lgc-assistant-row lgc-assistant-model">
+                <span class="lgc-muted lgc-small lgc-cut" data-testid="assistant-model">{conv ? providerName(conv.provider) : ' '}</span>
+                <label class="lgc-small lgc-assistant-auto" title={t('Proposals are applied at once, for this conversation only; one that calls an address, runs a command or uses a secret still waits for you.')}>
+                    <input type="checkbox" checked={auto} disabled={readOnly} onchange={(e) => setAuto(e.currentTarget.checked)} data-testid="assistant-auto" />
+                    {t('Apply without asking')}
+                </label>
+                <HelpLink topic="assistant-changes" />
+            </div>
         </form>
     {/snippet}
 </SidePanel>

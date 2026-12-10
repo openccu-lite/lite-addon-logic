@@ -18,7 +18,12 @@
   - Nothing goes out while you do not use it. *Runtime values* (on by default) decides whether it may read current
     values, recent runs and recorded history; secrets are never sent. Only a person's session can use it, never an
     API token.
-  - The guide's chapter *The AI assistant* describes setup, what leaves the system and the cost.
+  - What it would change or create it proposes as a card in the conversation: the change line by line, a dry run,
+    and a mark on what needs a second look (a new webhook or command address, wake-on-LAN, a secret). A proposal is
+    checked like a save before it is shown; *Apply* saves it with the assistant named in the history, *Undo* puts it
+    back, *Open in the editor* takes a program proposal into the editor, *Discard* drops it.
+  - *Apply without asking* applies proposals as they come, for one conversation only and never a marked one.
+  - The guide's chapter *The AI assistant* describes setup, proposals, what leaves the system and the cost.
 
 - **The remote's form stays put:** when its address changes between https:// and ssh, the buttons under it no
   longer move - by two pixels on a desktop, by a whole line on a phone.

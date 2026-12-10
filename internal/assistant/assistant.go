@@ -50,8 +50,8 @@ type Options struct {
 	Backend  Backend
 	// Notes are the memory notes (nil: none).
 	Notes *Notes
-	// Drafts hold the proposals (nil: proposals are off).
-	Drafts *Drafts
+	// Applier checks and applies proposals (nil: proposals are off).
+	Applier Applier
 	// UserAgent is sent to the providers.
 	UserAgent string
 	// Now is the time (time.Now when nil).
@@ -110,6 +110,7 @@ const (
 	CodeInvalid  = "invalid" // the message is empty or too long
 	CodeFull     = "full"    // the conversation reached its budget
 	CodeLimit    = "limit"   // the daily limit is reached
+	CodeState    = "state"   // a proposal is not in the state the action needs
 )
 
 // Event is one step of a conversation as the page reads it, numbered.
@@ -213,6 +214,10 @@ type Conversation struct {
 	// program first); data says it read text others may have written
 	read map[string]bool
 	data bool
+	// drafts are the proposals; notices what the person did with them since the last message
+	drafts    []*DraftView
+	nextDraft int
+	notices   []string
 }
 
 // View is a conversation as the page lists it.
@@ -273,7 +278,7 @@ func (a *Assistant) toolSet() map[string]*tool {
 	for k, v := range a.reads {
 		all[k] = v
 	}
-	if a.o.Drafts != nil {
+	if a.o.Applier != nil {
 		for k, v := range proposalTools() {
 			all[k] = v
 		}

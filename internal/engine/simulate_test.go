@@ -182,3 +182,46 @@ func TestDryRunAndSimulate(t *testing.T) {
 		t.Error("the simulated value stayed")
 	}
 }
+
+func TestDryRunDraft(t *testing.T) {
+	r := newPrig(t)
+	r.add("p", "rules:\n  - when:\n      all:\n        - all:\n            - variable: x\n              op: gt\n              value: 10\n              trigger: change\n    then:\n      - variable: out\n        to: saved\n")
+	r.set("x", 20.0, FromUser)
+	draft := func(key, yaml string) *model.Program {
+		t.Helper()
+		p, err := model.DecodeProgram(key+".yaml", key, []byte("name: "+key+"\nactive: true\n"+yaml))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	before, out := r.texts("p"), r.e.set.Variables["out"]
+	r.e.mu.Lock()
+	mods := len(r.e.mods)
+	r.e.mu.Unlock()
+	// a change of a saved program: its lines' truths are taken over, nothing moves
+	run, err := r.e.DryRunDraft(draft("p", "rules:\n  - when:\n      all:\n        - all:\n            - variable: x\n              op: gt\n              value: 10\n              trigger: change\n    then:\n      - variable: out\n        to: proposed\n"))
+	if err != nil || !run.Dry || run.Block != 1 || !strings.Contains(run.Text(), "proposed") {
+		t.Fatalf("%v %+v\n%s", err, run, run.Text())
+	}
+	// a new one with a time module: compiled for the dry run, forgotten afterwards
+	run, err = r.e.DryRunDraft(draft("neu", "rules:\n  - when:\n      all:\n        - all:\n            - time:\n                kind: daily\n                at: \"06:00\"\n              trigger: update\n            - variable: x\n              op: lt\n              value: 10\n              trigger: check\n    then:\n      - variable: out\n        to: neu\n  - else:\n      - variable: out\n        to: sonst\n"))
+	if err != nil || run.Block != 0 || !strings.Contains(run.Text(), "sonst") {
+		t.Fatalf("%v %+v\n%s", err, run, run.Text())
+	}
+	r.e.mu.Lock()
+	after := len(r.e.mods)
+	r.e.mu.Unlock()
+	if after != mods || r.texts("p") != before || r.e.set.Variables["out"] != out || r.e.progs["neu"] != nil {
+		t.Fatal("the dry run of a draft left something behind")
+	}
+	// what cannot run is said
+	if _, err := r.e.DryRunDraft(draft("kaputt", "rules:\n  - when:\n      all:\n        - all:\n            - variable: fehlt\n              op: gt\n              value: 1\n              trigger: change\n    then:\n      - variable: out\n        to: x\n")); err == nil {
+		t.Fatal("a draft with a broken reference ran")
+	}
+	bad := draft("zeit", "rules:\n  - when:\n      all:\n        - all:\n            - time:\n                kind: daily\n                at: \"06:00\"\n              trigger: update\n    then:\n      - variable: out\n        to: x\n")
+	bad.Rules[0].When.Groups[0].Lines[0].Time.At = "kaputt"
+	if _, err := r.e.DryRunDraft(bad); err == nil {
+		t.Fatal("a broken time module ran")
+	}
+}

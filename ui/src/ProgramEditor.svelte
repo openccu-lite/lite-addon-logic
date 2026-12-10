@@ -71,11 +71,14 @@
     let {
         program,
         copy = false,
+        proposed,
         ctx,
         onsave,
         onclose,
         ondirty,
     }: {
+        /** The assistant's proposal for it (or for a new one): the editor starts with that, unsaved. */
+        proposed?: Program;
         /** The program to edit, null for a new one; with copy, a new one that starts as its copy. */
         program: Program | null;
         copy?: boolean;
@@ -88,7 +91,7 @@
     // svelte-ignore state_referenced_locally
     const isNew = program === null || copy;
     // svelte-ignore state_referenced_locally
-    let draft = $state(program ? (copy ? copyOf(program) : draftOf(program)) : newDraft());
+    let draft = $state(proposed ? {...draftOf(proposed), key: program && !copy ? program.key : ''} : program ? (copy ? copyOf(program) : draftOf(program)) : newDraft());
     // svelte-ignore state_referenced_locally
     const original = isNew ? newDraft() : draftOf(program!);
 

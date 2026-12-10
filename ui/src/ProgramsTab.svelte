@@ -20,6 +20,7 @@
         overview,
         open = $bindable(''),
         table = $bindable(emptyTable()),
+        proposal = $bindable(null),
         onactive,
         onatstart,
         onrun,
@@ -35,6 +36,8 @@
         open?: string;
         /** The list's sorting, search and column filters: the address keeps them (task 64). */
         table?: TableState;
+        /** An assistant's proposal to open in the editor: the program it changes ('' a new one). */
+        proposal?: {key: string; program: Program} | null;
         onactive: (key: string, active: boolean) => void;
         onatstart: (key: string, atStart: boolean) => void;
         onrun: (key: string, mode: string) => void;
@@ -50,12 +53,19 @@
 
     let internal = $state(false);
     // the editor: on a program, on a copy of one, or on a new one
-    let editing = $state<{program: Program | null; copy: boolean; at: string} | null>(null);
+    let editing = $state<{program: Program | null; copy: boolean; at: string; proposed?: Program} | null>(null);
     const edit = (program: Program | null, copy: boolean) => (editing = {program, copy, at: open});
     // the address moved the page to another program or to the list (back, forward, a link): the
     // editor goes with it - with changes in it the page has asked before
     $effect(() => {
         if (editing && editing.at !== open) editing = null;
+    });
+    // an assistant's proposal: the editor on its program (or on a new one), with the proposal in it
+    $effect(() => {
+        if (!proposal || proposal.key !== open) return;
+        const p = proposal;
+        proposal = null;
+        editing = {program: p.key ? (overview.programs.find((v) => v.program.key === p.key)?.program ?? null) : null, copy: false, at: open, proposed: p.program};
     });
     // the source editor on the program that is shown: the same program as its file's text
     let source = $state('');
@@ -105,7 +115,7 @@
 </script>
 
 {#if editing}
-    <ProgramEditor program={editing.program} copy={editing.copy} {ctx} onsave={save} onclose={() => (editing = null)} {ondirty} />
+    <ProgramEditor program={editing.program} copy={editing.copy} proposed={editing.proposed} {ctx} onsave={save} onclose={() => (editing = null)} {ondirty} />
 {:else if current && source === current.program.key}
     <SourceEditor view={current} {ctx} onclose={() => (source = '')} {ondirty} onsaved={onrefresh} />
 {:else if current}

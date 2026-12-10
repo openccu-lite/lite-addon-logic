@@ -22,7 +22,7 @@
     import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
     import type {Codes, Overview, Preview, Program, Report, Settings, Value, VariableDef} from './model.js';
-    import type {AssistantConfig} from './assistant.js';
+    import type {AssistantConfig, Proposal} from './assistant.js';
 
     const notices = new NoticesStore();
     // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
@@ -190,6 +190,16 @@
         return true;
     }
     const openIn = (key: string) => show({tab: 'programs', item: key});
+    // an assistant's proposal for a program, opened in the editor (after the question about
+    // changes in the editor, as every move of the page)
+    let proposalEdit = $state<{key: string; program: Program} | null>(null);
+    function openProposal(p: Proposal) {
+        const key = p.key ?? '';
+        if (!show({tab: 'programs', item: key})) return;
+        proposalEdit = {key, program: p.item as Program};
+        // on a phone the panel covers the window: it makes room for the editor
+        if (window.matchMedia('(max-width: 48rem)').matches) assistantOpen = false;
+    }
 
     // The address follows the page: every step is an entry of the browser's history, so back and
     // forward walk through them and a reload stays. A page opened without a hash keeps its clean
@@ -324,7 +334,7 @@
         {:else if !overview}
             <p class="lgc-muted">{t('Loading…')}</p>
         {:else if tab === 'programs'}
-            <ProgramsTab {overview} bind:open={openProgram} bind:table={tables.programs} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
+            <ProgramsTab {overview} bind:open={openProgram} bind:proposal={proposalEdit} bind:table={tables.programs} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
                 onsave={saveProgram} ondelete={deleteProgram} ondirty={(d) => (editorDirty = d)} onrefresh={refresh} />
         {:else if tab === 'schedule'}
             <ScheduleTab {overview} onopen={openIn} onrun={runPending} oncancel={cancelPending} />
@@ -339,7 +349,7 @@
         {/if}
     </main>
     {#if assistantReady}
-        <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined})} />
+        <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined})} onopen={openProposal} onchanged={refresh} />
     {/if}
     </div>
     <ConfirmDialog open={wanted !== null} title={t('Discard the changes?')} message={t('The program was changed and is not saved yet.')} confirmLabel={t('Discard')} danger testId="confirm-leave"

@@ -195,7 +195,7 @@ func tools() map[string]*tool {
 						fmt.Fprintf(&b, "## %s\n(no program with this key - list_programs shows the keys)\n\n", k)
 						continue
 					}
-					t.read(k)
+					t.read(KindProgram + ":" + k)
 					fmt.Fprintf(&b, "## %s (version %s)\n```yaml\n%s```\n", k, h, y)
 					if ps := t.a.o.Backend.Problems(k); len(ps) > 0 {
 						fmt.Fprintf(&b, "problems:\n- %s\n", strings.Join(ps, "\n- "))
@@ -230,7 +230,7 @@ func tools() map[string]*tool {
 						fmt.Fprintf(&b, "## %s\n(no variable with this key)\n\n", k)
 						continue
 					}
-					t.read(k)
+					t.read(KindVariable + ":" + k)
 					fmt.Fprintf(&b, "## %s (version %s)\n```yaml\n%s```\n", k, h, y)
 					if withLog {
 						if !t.values {

@@ -11,6 +11,7 @@ import {
     dropCopy,
     effortLabel,
     errorText,
+    flagText,
     formOf,
     fullness,
     inputOf,
@@ -18,13 +19,17 @@ import {
     loadCopies,
     markdown,
     newForm,
+    proposalState,
+    proposalTitle,
     providerName,
+    replaceProposal,
     storeCopy,
     tokens,
     toolText,
     usageLine,
     type AssistantEvent,
     type Copy,
+    type Proposal,
     type UsageEvent,
 } from './assistant.js';
 import {MESSAGES} from './messages.js';
@@ -136,8 +141,39 @@ describe('the assistant on the page', () => {
         s = apply(s, [ev(18, {type: 'user'}), ev(19, {type: 'text'}), ev(20, {type: 'state'}), ev(21, {type: 'usage'}), ev(22, {type: 'error'})]);
         expect(s.items.at(-2)).toMatchObject({kind: 'answer', text: ''});
         expect(s.usage?.today).toBe(25_000);
-        // a proposal or a note is for later phases: kept as seen, not shown yet
-        expect(apply(s, [ev(23, {type: 'proposal'})]).items).toHaveLength(s.items.length);
+        // a note is for a later phase: kept as seen, not shown yet
+        expect(apply(s, [ev(23, {type: 'note'})]).items).toHaveLength(s.items.length);
+    });
+
+    it('shows a proposal as a card that its later states replace in place', () => {
+        const p: Proposal = {id: 'p1', kind: 'program', name: 'Neu', summary: 'new', text: 'name: Neu\n', state: 'proposed', new_key: 'neu', active: false};
+        let s = apply(EMPTY, [ev(1, {type: 'user', text: 'make one'}), ev(2, {type: 'proposal', proposal: p}), ev(3, {type: 'text', text: 'Here.'})]);
+        expect(s.items.map((i) => i.kind)).toEqual(['user', 'proposal', 'answer']);
+        s = apply(s, [ev(4, {type: 'proposal', proposal: {...p, state: 'applied'}})]);
+        expect(s.items[1]).toMatchObject({kind: 'proposal', seq: 2, proposal: {state: 'applied'}});
+        // what an action answered is shown at once, the event later changes nothing more
+        const r = replaceProposal(s, {...p, state: 'undone'});
+        expect(r.items[1]).toMatchObject({proposal: {state: 'undone'}});
+        expect(r.items).toHaveLength(3);
+        expect(replaceProposal(EMPTY, p).items).toHaveLength(1);
+        // the words
+        expect(proposalTitle(p)).toBe('New program “Neu”');
+        expect(proposalTitle({...p, key: 'neu'})).toBe('Change of the program “Neu”');
+        expect(proposalTitle({...p, kind: 'variable'})).toBe('New variable “Neu”');
+        expect(proposalTitle({...p, kind: 'variable', key: 'neu'})).toBe('Change of the variable “Neu”');
+        expect(['proposed', 'applied', 'discarded', 'undone'].map((state) => proposalState({...p, state: state as Proposal['state']}))).toEqual([
+            'Proposed - not applied yet',
+            'Applied',
+            'Discarded',
+            'Undone: as it was before',
+        ]);
+        expect(proposalState({...p, state: 'applied', auto: true})).toBe('Applied without asking');
+        expect((['webhook', 'command', 'wake', 'secret'] as const).map((kind) => flagText({kind, target: 'x'}))).toEqual([
+            'Calls a web address it did not call before: x',
+            'Runs a command it did not run before: x',
+            'Wakes a device it did not wake before: x',
+            'Uses the secret x',
+        ]);
     });
 
     it('writes tokens, cost and the usage line', () => {

@@ -90,7 +90,7 @@ func TestAssistantBackend(t *testing.T) {
 		}
 	}
 	yaml, hash, ok := b.Program("markise")
-	if !ok || !strings.Contains(yaml, "Markise") || len(hash) != 12 || hash != Hash([]byte(yaml)) {
+	if !ok || !strings.Contains(yaml, "Markise") || hash != service.Revision([]byte(yaml)) {
 		t.Fatalf("program: %v %q %q", ok, hash, yaml)
 	}
 	if _, _, ok := b.Program("nichts"); ok {

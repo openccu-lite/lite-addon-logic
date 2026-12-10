@@ -116,6 +116,35 @@ export interface ToolEvent {
     ms?: number;
 }
 
+/** What in a proposal needs a second look: an outbound action it adds, or a secret it uses. */
+export interface Flag {
+    kind: 'webhook' | 'command' | 'wake' | 'secret';
+    target: string;
+}
+
+/** A proposal of the assistant: the whole file of a program or variable, new or changed. */
+export interface Proposal {
+    id: string;
+    kind: 'program' | 'variable';
+    /** The key it changes; '' for a new one, whose key is new_key. */
+    key?: string;
+    new_key?: string;
+    name: string;
+    summary: string;
+    base?: string;
+    base_rev?: string;
+    text: string;
+    dry_run?: string;
+    /** A new program: whether it is active once applied. */
+    active?: boolean;
+    flags?: Flag[];
+    /** The program as the editor takes it. */
+    item?: unknown;
+    state: 'proposed' | 'applied' | 'discarded' | 'undone';
+    auto?: boolean;
+    error?: string;
+}
+
 export interface AssistantEvent {
     seq: number;
     type: 'user' | 'text' | 'state' | 'tool' | 'usage' | 'error' | 'proposal' | 'note';
@@ -125,6 +154,7 @@ export interface AssistantEvent {
     tool?: ToolEvent;
     usage?: UsageEvent;
     code?: string;
+    proposal?: Proposal;
 }
 
 export interface ConversationView {
@@ -273,7 +303,8 @@ export type Item =
     | {kind: 'user'; seq: number; text: string; time: string}
     | {kind: 'answer'; seq: number; text: string}
     | {kind: 'tool'; seq: number; tool: ToolEvent}
-    | {kind: 'error'; seq: number; code: string; text: string};
+    | {kind: 'error'; seq: number; code: string; text: string}
+    | {kind: 'proposal'; seq: number; proposal: Proposal};
 
 export interface Shown {
     items: Item[];
@@ -317,6 +348,9 @@ export function apply(shown: Shown, events: AssistantEvent[]): Shown {
             case 'usage':
                 usage = e.usage ?? usage;
                 break;
+            case 'proposal':
+                put(items, e.proposal!, e.seq);
+                break;
             case 'error':
                 items.push({kind: 'error', seq: e.seq, code: e.code ?? '', text: errorText(e.code, e.text)});
                 break;
@@ -331,6 +365,54 @@ export function apply(shown: Shown, events: AssistantEvent[]): Shown {
         }
     }
     return {items, state, usage, seq};
+}
+
+/** A proposal's later state replaces its card where it stands. */
+function put(items: Item[], proposal: Proposal, seq: number) {
+    const at = items.findIndex((i) => i.kind === 'proposal' && i.proposal.id === proposal.id);
+    if (at >= 0) items[at] = {kind: 'proposal', seq: items[at]!.seq, proposal};
+    else items.push({kind: 'proposal', seq, proposal});
+}
+
+/** What an apply, discard or undo answered, shown at once (the events bring it again). */
+export function replaceProposal(shown: Shown, proposal: Proposal): Shown {
+    const items = [...shown.items];
+    put(items, proposal, shown.seq + 0.5);
+    return {...shown, items};
+}
+
+/** A proposal's heading: what it is about. */
+export function proposalTitle(p: Proposal): string {
+    if (p.kind === 'variable') return p.key ? t('Change of the variable “{name}”', {name: p.name}) : t('New variable “{name}”', {name: p.name});
+    return p.key ? t('Change of the program “{name}”', {name: p.name}) : t('New program “{name}”', {name: p.name});
+}
+
+/** A proposal's state, in words. */
+export function proposalState(p: Proposal): string {
+    switch (p.state) {
+        case 'applied':
+            return p.auto ? t('Applied without asking') : t('Applied');
+        case 'discarded':
+            return t('Discarded');
+        case 'undone':
+            return t('Undone: as it was before');
+        default:
+            return t('Proposed - not applied yet');
+    }
+}
+
+/** What in a proposal needs a second look, in words. */
+export function flagText(f: Flag): string {
+    switch (f.kind) {
+        case 'webhook':
+            return t('Calls a web address it did not call before: {target}', {target: f.target});
+        case 'command':
+            return t('Runs a command it did not run before: {target}', {target: f.target});
+        case 'wake':
+            return t('Wakes a device it did not wake before: {target}', {target: f.target});
+        default:
+            return t('Uses the secret {target}', {target: f.target});
+    }
 }
 
 /** A number of tokens, short: 950, 12.3k, 1.2M. */

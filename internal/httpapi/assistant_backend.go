@@ -2,8 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -34,13 +32,6 @@ type HistoryRow struct {
 type assistantBackend struct {
 	svc *service.Service
 	sys System
-}
-
-// Hash answers the version hash of a file: the first 12 hex digits of its SHA-256. A proposal
-// names the hash it was made against, so one against a changed file is refused.
-func Hash(data []byte) string {
-	h := sha256.Sum256(data)
-	return hex.EncodeToString(h[:6])
 }
 
 func clock(t time.Time) string {
@@ -103,7 +94,7 @@ func (b *assistantBackend) Program(key string) (string, string, bool) {
 	if err != nil {
 		return "", "", false
 	}
-	return string(data), Hash(data), true
+	return string(data), service.Revision(data), true
 }
 
 func valueText(v *model.Variable, value any) string {
@@ -174,7 +165,7 @@ func (b *assistantBackend) Variable(key string, values bool) (string, string, bo
 			text += fmt.Sprintf("# current value: %s (last written %s, last changed %s)\n", valueText(info.Def, info.Value), clock(info.Time), clock(info.Changed))
 		}
 	}
-	return text, Hash(data), true
+	return text, service.Revision(data), true
 }
 
 func (b *assistantBackend) VariableLog(key string, limit int) (string, error) {

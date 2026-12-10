@@ -91,7 +91,7 @@ func (a *Assistant) userMessage(c *Conversation, text string, cx Context) string
 		if y, h, ok := a.o.Backend.Program(cx.Program); ok {
 			fmt.Fprintf(&b, "open program: %s (version %s)\n```yaml\n%s```\n", cx.Program, h, y)
 			c.mu.Lock()
-			c.read[cx.Program] = true
+			c.read[KindProgram+":"+cx.Program] = true
 			c.data = true
 			c.mu.Unlock()
 		} else {
@@ -112,6 +112,9 @@ func (a *Assistant) userMessage(c *Conversation, text string, cx Context) string
 	}
 	if cx.Problem != "" {
 		fmt.Fprintf(&b, "the problem the person asks about: %s\n", cx.Problem)
+	}
+	if n := c.takeNotices(); len(n) > 0 {
+		fmt.Fprintf(&b, "since your last answer: %s\n", strings.Join(n, "; "))
 	}
 	b.WriteString("</context>\n\n")
 	b.WriteString(text)

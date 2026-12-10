@@ -78,6 +78,11 @@ func (s *Service) checkProgram(p *model.Program) (*model.Program, error) {
 
 // CreateProgram makes a new program; its key is made from the name.
 func (s *Service) CreateProgram(def *model.Program, author repo.Author) (*model.Program, error) {
+	return s.createProgram(def, author, "created")
+}
+
+// createProgram is CreateProgram with what the history says happened to the program.
+func (s *Service) createProgram(def *model.Program, author repo.Author, what string) (*model.Program, error) {
 	s.mu.Lock()
 	p := def.Clone()
 	p.Key = model.UniqueKey(p.Name, func(k string) bool { return s.set.Programs[k] != nil })
@@ -94,7 +99,7 @@ func (s *Service) CreateProgram(def *model.Program, author repo.Author) (*model.
 	s.set.Programs[checked.Key] = checked
 	s.programsChanged()
 	s.mu.Unlock()
-	s.queue.Enqueue([]string{path}, author, "Program "+checked.Name+" created")
+	s.queue.Enqueue([]string{path}, author, "Program "+checked.Name+" "+what)
 	s.changed()
 	return checked.Clone(), nil
 }
@@ -187,11 +192,23 @@ func (s *Service) SetAtStart(key string, atStart bool, author repo.Author) (*mod
 
 // DeleteProgram removes a program; one that other programs run or switch cannot be removed.
 func (s *Service) DeleteProgram(key string, author repo.Author) error {
+	return s.deleteProgramAt(key, nil, author, "removed")
+}
+
+// deleteProgramAt is DeleteProgram for a writer that names the revision of the file it
+// removes (nil: whatever is there), with what the history says happened.
+func (s *Service) deleteProgramAt(key string, revision *string, author repo.Author, what string) error {
 	s.mu.Lock()
 	old := s.set.Programs[key]
 	if old == nil {
 		s.mu.Unlock()
 		return refuse("not-found", "there is no program %s", key)
+	}
+	if revision != nil {
+		if now, err := os.ReadFile(filepath.Join(s.tree.Dir, filepath.FromSlash(store.ProgramPath(key)))); err != nil || Revision(now) != *revision {
+			s.mu.Unlock()
+			return refuse("changed", "the program %s was changed in the meantime", key)
+		}
 	}
 	if users := s.set.ProgramUsers(key); len(users) > 0 {
 		s.mu.Unlock()
@@ -205,7 +222,7 @@ func (s *Service) DeleteProgram(key string, author repo.Author) error {
 	delete(s.set.Programs, key)
 	s.programsChanged()
 	s.mu.Unlock()
-	s.queue.Enqueue([]string{path}, author, "Program "+old.Name+" removed")
+	s.queue.Enqueue([]string{path}, author, "Program "+old.Name+" "+what)
 	s.changed()
 	return nil
 }
