@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- **Far fewer writes to the memory card under load:** with 300 programs, 800 variables and about a hundred writes a
+  minute the addon wrote about 0.35 MB a minute, nine tenths of it the History. The History now lives in memory and
+  goes to storage every 15 minutes and at every stop - only its new entries, compressed, each written once, where
+  before every entry was appended at each turn of the state and the whole file was written anew whenever it had
+  doubled. The delays write only what came and went instead of their whole list, and the changes of the state are
+  compressed. A power cut costs at most the last 15 minutes of the History; the delays, what you enter and alarms are
+  on storage within seconds, as before. The guide's section *Writing to storage* says what goes where.
+- **Once after the update** the History is taken over from its old file (`state/trace.jsonl`) into the new ones and
+  the old file is removed.
+
 ## [1.0.0-beta.8] - 2026-12-08
 
 The ninth pre-release, for openccu-lite 2.0.0-rc.1 and later. **Software can tell an unknown system value from 0 and

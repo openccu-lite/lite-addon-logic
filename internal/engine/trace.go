@@ -10,7 +10,8 @@ import (
 
 // The run trace: what every run of a program looked at and did, as data - the page says it in
 // the reader's language. The engine keeps the last TraceKept entries of all programs together
-// (the global log; the daemon writes it to a ring on disk beside the state file), and every
+// (the global log; the daemon writes it to storage every quarter of an hour and at the stop,
+// so that a power cut can cost its newest entries), and every
 // program its own last RunsKept - so that a program which runs once a day still has its last
 // runs when the others have filled the global log many times over. What a program shows is
 // both together: its entries of the global log and its own last ones.

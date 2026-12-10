@@ -1183,8 +1183,9 @@ system adds its own bookkeeping to each one. The addon therefore writes seldom, 
 | --- | --- | --- |
 | A [delay](#schedule-delays) that was set, cancelled or carried out | within 5 seconds | the last seconds |
 | What you enter on the page; an [alarm](#alarms) that is triggered or acknowledged; an edit, an import | within 5 seconds - within half a minute when one follows the other | the last seconds |
-| A value a program or other software changed; a program that ran, with its entry in the [History](#trace); what a line with *trigger when changed* last saw; a change of a [logged](#variable-page) variable; the day's turn of a [device helper](#helpers) | within 20 seconds; when such changes keep coming, at the **pace of changes**: every 15 minutes unless set otherwise (1 minute to 1 day, never longer than the interval; `changes_minutes` in the file) | at most that pace: 15 minutes |
+| A value a program or other software changed; a program that ran; what a line with *trigger when changed* last saw; a change of a [logged](#variable-page) variable; the day's turn of a [device helper](#helpers) | within 20 seconds; when such changes keep coming, at the **pace of changes**: every 15 minutes unless set otherwise (1 minute to 1 day, never longer than the interval; `changes_minutes` in the file) | at most that pace: 15 minutes |
 | What comes back by itself: the counting of the device helpers, [computed values](#computed), the time of a write that changed no value | at the **interval**: every 6 hours unless set otherwise (1 minute to 1 day; `save_minutes` in the file) | nothing that stays lost - see below |
+| The entries of the [History](#trace) | every 15 minutes, only the new ones, compressed | at most the last 15 minutes of the History - nothing else |
 
 - **A stop loses nothing.** When the addon or the system is stopped, restarted or updated, everything is written first.
 - **A device helper after a power cut:** its amounts and the device's reading they were counted up to are stored
@@ -1193,16 +1194,21 @@ system adds its own bookkeeping to each one. The addon therefore writes seldom, 
   so *yesterday* stays right. Only what a device counted before it restarted itself, or before its counter began anew,
   in exactly that time is missing.
 - **A computed value** is calculated anew as soon as its inputs report.
+- **The History** is kept in memory and goes to storage every 15 minutes and at every stop; each entry is written
+  once. After a power cut it ends at most 15 minutes before the cut; the programs, the variables' values and the
+  delays are not affected by that.
 - **A value a program changed** in the last minutes before a power cut can be the older one afterwards - at most as
   many minutes as *Changed values at the latest after* says, and only when programs change values all the time: a
   change after a quiet time is written within 20 seconds whatever is set. Programs with
   [check at system start](#start) are evaluated again then, as on the CCU. A shorter pace is more writes for a system
   whose values never rest (at a minute about as many as before this setting existed), a longer one fewer.
 - Whenever something is written, everything that differs at that moment goes along: the counters too, as they stand.
-- Only what changed is written. The changes are appended to a small file (`state/state.delta` in the addon's data
-  folder) beside the whole state (`state/state.json`, with the one before it as `state.json.1`); the whole state is
-  written at a stop and when the changes have grown large. A line that a power cut ended in the middle is recognised
-  and left out; everything before it counts. A backup of the system takes these files as they are.
+- Only what changed is written. The changes are appended, compressed, to a small file (`state/state.json.delta` in
+  the addon's data folder) beside the whole state (`state/state.json`, with the one before it as `state.json.1`); the
+  whole state is written at a stop and when the changes have grown large. The delays work the same way: the ones that
+  came or went are appended to `state/pending.json.delta` beside the whole list (`state/pending.json`). The History is
+  in `state/trace.0.gz` and `state/trace.1.gz`, used in turn. A line or an entry that a power cut ended in the middle
+  is recognised and left out; everything before it counts. A backup of the system takes these files as they are.
 - With an interval of a few minutes the addon writes about as often as it would without this setting: on a memory card
   leave it at hours. The line under the setting says how often the addon has written since its start.
 

@@ -216,6 +216,9 @@ func (e *Engine) Import(s State) {
 	// due while the addon was stopped is dropped - late is worse than never for a delay
 	now := e.o.Clock.Now()
 	for _, p := range s.Pending {
+		// the trace on storage may lack its newest entries (a power cut): the
+		// numbers go on after any entry a delay still names, so that none is given twice
+		e.seq = max(e.seq, p.Run)
 		switch {
 		case e.progs[p.Program] == nil:
 		case !p.Due.After(now):

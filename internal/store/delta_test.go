@@ -226,3 +226,57 @@ func TestDeltaErrors(t *testing.T) {
 		t.Error("rotated in a folder that cannot be written")
 	}
 }
+
+func TestPack(t *testing.T) {
+	small := []byte(`{"variables":{"a":1}}`)
+	if got := Pack(small); !bytes.Equal(got, small) {
+		t.Errorf("a small record was packed: %q", got)
+	}
+	big := []byte(`{"variables":{` + strings.Repeat(`"soak-in-n-000":{"value":12,"time":"2026-12-10T15:06:00.460030002+01:00"},`, 50) + `"x":1}}`)
+	p := Pack(big)
+	if p[0] != 'z' || len(p) > len(big)/4 || bytes.ContainsAny(p, "\n ") {
+		t.Errorf("packed %d bytes into %d: %q", len(big), len(p), p[:20])
+	}
+	if back, err := Unpack(p); err != nil || !bytes.Equal(back, big) {
+		t.Errorf("unpacked: %v", err)
+	}
+	if back, err := Unpack(small); err != nil || !bytes.Equal(back, small) {
+		t.Errorf("a record that was not packed: %q, %v", back, err)
+	}
+	// what does not shrink stays as it is
+	noise := make([]byte, 600)
+	x := uint32(1)
+	for i := range noise {
+		x = x*1664525 + 1013904223
+		noise[i] = byte(x >> 24)
+	}
+	if got := Pack(noise); !bytes.Equal(got, noise) {
+		t.Errorf("packed what does not shrink: %d bytes", len(got))
+	}
+	for _, bad := range []string{"z!!!", "zAAAA"} {
+		if _, err := Unpack([]byte(bad)); err == nil {
+			t.Errorf("%q unpacked", bad)
+		}
+	}
+}
+
+func TestDeltaClear(t *testing.T) {
+	dir := t.TempDir()
+	d := Delta{Path: filepath.Join(dir, "x.delta")}
+	if err := d.Clear(); err != nil {
+		t.Errorf("no file: %v", err)
+	}
+	if _, err := d.Append("g", []byte(`{}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Clear(); err != nil || d.Size() != 0 {
+		t.Fatal(err)
+	}
+	if st, _ := os.Stat(d.Path); st.Size() != 0 {
+		t.Errorf("%d bytes left", st.Size())
+	}
+	bad := Delta{Path: dir}
+	if err := bad.Clear(); err == nil {
+		t.Error("a directory was cleared")
+	}
+}

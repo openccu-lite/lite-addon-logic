@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -16,6 +17,12 @@ import (
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/soak"
 )
+
+// storedPending answers the delayed activities storage has for the addon's folder, as the next
+// start reads them.
+func storedPending(dir string) ([]engine.Pending, bool) {
+	return (&Service{o: Options{Dir: dir}}).loadPending()
+}
 
 func later(t *testing.T, s *Service) {
 	t.Helper()
@@ -99,8 +106,12 @@ func TestPendingFile(t *testing.T) {
 	if err := s3.SavePending(); err != nil {
 		t.Fatal(err)
 	}
-	if data, _ := os.ReadFile(file); string(data) != "{\"pending\":[]}\n" {
-		t.Errorf("the empty list: %q", data)
+	// (a record beside the file: the file itself still lists both)
+	if list, ok := storedPending(dir); !ok || len(list) != 0 {
+		t.Errorf("the empty list: %v %v", list, ok)
+	}
+	if data, _ := os.ReadFile(file); strings.Count(string(data), `"id":`) != 2 {
+		t.Errorf("the file was written whole for a change: %q", data)
 	}
 	s4, _ := open()
 	if pending(s4) != 0 {
@@ -211,9 +222,8 @@ func TestRunSaverCoalesces(t *testing.T) {
 		t.Errorf("only %d changes", changes)
 	}
 	// the last change is on disk
-	data, _ := os.ReadFile(s.pendingPath())
-	if want := len(s.Engine().PendingActions()); strings.Count(string(data), `"id":`) != want {
-		t.Errorf("the file has %d delays, the engine %d", strings.Count(string(data), `"id":`), want)
+	if list, _ := storedPending(s.o.Dir); len(list) != len(s.Engine().PendingActions()) {
+		t.Errorf("storage has %d delays, the engine %d", len(list), len(s.Engine().PendingActions()))
 	}
 	// a write that fails is said, and the saver goes on. The saver above may have stopped
 	// before its planned write: the engine then still holds a change that should not wait, and
@@ -224,8 +234,10 @@ func TestRunSaverCoalesces(t *testing.T) {
 	}
 	ctx, cancel = context.WithCancel(context.Background())
 	done = make(chan struct{})
-	_ = os.Remove(s.pendingPath())
-	_ = os.Mkdir(s.pendingPath(), 0o755)
+	for _, p := range []string{s.pendingPath(), s.pendingPath() + ".delta"} {
+		_ = os.Remove(p)
+		_ = os.Mkdir(p, 0o755)
+	}
 	go func() {
 		s.RunSaver(ctx, Pace{Settle: 10 * time.Millisecond, Gap: 20 * time.Millisecond, Every: time.Hour, Settled: 10 * time.Millisecond})
 		close(done)
@@ -405,9 +417,12 @@ type soakRig struct {
 	tree  *soak.Tree
 	rng   *rand.Rand
 	asked bool
-	// the saver's pacer and its next regular turn
+	// the saver's pacer, its next regular turn and the run trace's next write
 	pc      pacer
 	regular time.Time
+	trace   time.Time
+	// writes counts the turns that wrote the trace and the logged changes
+	traceWrites, logWrites int
 }
 
 // newSoakRig makes the soak's tree (300 programs, 800 variables) in a folder, lets before
@@ -469,6 +484,7 @@ func (r *soakRig) minute(t *testing.T) (asks int) {
 	gap, settled := r.s.gap(Pace{}), traceSettle+time.Second
 	if r.regular.IsZero() {
 		r.regular = r.clock.Now().Add(r.s.every(Pace{}))
+		r.trace = r.clock.Now().Add(TraceEvery)
 	}
 	for half := 0; half < 120; half++ {
 		r.load(t)
@@ -489,15 +505,29 @@ func (r *soakRig) minute(t *testing.T) (asks int) {
 			}
 		}
 		now := r.clock.Now()
+		if !now.Before(r.trace) {
+			before := r.s.Written().TraceBytes
+			if err := r.s.saveTrace(false); err != nil {
+				t.Fatal(err)
+			}
+			if r.s.Written().TraceBytes != before {
+				r.traceWrites++
+			}
+			r.trace = now.Add(TraceEvery)
+		}
 		turn := !now.Before(r.regular)
 		if !r.pc.look(r.s.Engine().Urgency(), now, gap, settled) && !r.pc.due(now) && !turn {
 			continue
 		}
+		before := r.s.Written().LogBytes
 		wrote, err := r.s.save(saveChanges)
 		if err != nil {
 			t.Fatal(err)
 		}
-		r.pc.done(now, wrote, r.s.traceLeft(), gap, settled, 0)
+		if r.s.Written().LogBytes != before {
+			r.logWrites++
+		}
+		r.pc.done(now, wrote, 0)
 		if turn {
 			r.regular = now.Add(r.s.every(Pace{}))
 		}
@@ -559,6 +589,7 @@ func TestWriteBudgetWithFullLogs(t *testing.T) {
 	}
 	const minutes = 60
 	before := s.Written()
+	traceWrites, logWrites := r.traceWrites, r.logWrites
 	for i := 0; i < minutes; i++ {
 		r.minute(t)
 	}
@@ -568,26 +599,37 @@ func TestWriteBudgetWithFullLogs(t *testing.T) {
 	logs := (w.LogBytes - before.LogBytes) / minutes
 	trace := (w.TraceBytes - before.TraceBytes) / minutes
 	stateFile := size(filepath.Join(r.dir, "state", "state.json"))
-	t.Logf("a minute with every log full (the journal %d bytes): the state %d bytes (the file %d), the delays %d, the journal %d, the run trace %d", full, state, stateFile, pending, logs, trace)
-	if logs == 0 {
-		t.Fatal("the load changes no logged variable: the test measures nothing")
+	// what the card sees: every synced write is at least a page of the file (4 kB) - the
+	// kernel counts a page each time it is written, however few bytes of it are new
+	writes := w.StateFiles - before.StateFiles + w.DeltaRecords - before.DeltaRecords + w.PendingFiles - before.PendingFiles + r.traceWrites - traceWrites + r.logWrites - logWrites
+	card := int64(writes)*4096/minutes + state + pending + logs + trace
+	t.Logf("a minute with every log full (the journal %d bytes): the state %d bytes (the file %d), the delays %d (%d writes in %d minutes), the journal %d, the run trace %d (%d writes) - on the card about %d bytes a minute",
+		full, state, stateFile, pending, w.PendingFiles-before.PendingFiles, minutes, logs, trace, r.traceWrites-traceWrites, card)
+	if logs == 0 || trace == 0 {
+		t.Fatal("the load changes no logged variable or runs no program: the test measures nothing")
 	}
 	if stateFile > 100<<10 {
 		t.Errorf("the state file has %d bytes", stateFile)
 	}
-	// the journal's lines are written once when they are new and at most twice more by its
-	// rewrites (store.TestJournalCost); the trace's ring is written anew when it has doubled
-	const budget = 250 << 10
-	if total := state + pending + 3*logs; total > budget {
-		t.Errorf("%d bytes a minute for the state, the delays and the journal, the budget is %d", total, budget)
+	// the trace's entries go to storage every quarter of an hour, each once and compressed
+	if n := r.traceWrites - traceWrites; n < minutes/15-1 || n > minutes/15+1 {
+		t.Errorf("the trace written %d times in %d minutes", n, minutes)
+	}
+	if trace > 8<<10 {
+		t.Errorf("the run trace gets %d bytes a minute", trace)
+	}
+	// the delays' changes are records of what came and went, not the whole list each time
+	if pending > 8<<10 {
+		t.Errorf("the delays get %d bytes a minute", pending)
 	}
 	if logs > 10<<10 {
 		t.Errorf("the journal gets %d bytes a minute", logs)
 	}
-	// everything the daemon writes, the trace's rewrites counted in: the soak's criterion is
-	// 0.3 MB a minute at 106 writes a minute - this load is 120
-	if total := state + pending + 3*logs + 2*trace; total > 300_000*120/106 {
-		t.Errorf("%d bytes a minute in all", total)
+	// everything, the pages counted: at most 0.04 MB a minute at the soak's 106 writes a
+	// minute - this load is 120. (The journal's rewrites, store.TestJournalCost, come once in
+	// weeks: not in this hour.)
+	if card > 40_000*120/106 {
+		t.Errorf("about %d bytes a minute on the card", card)
 	}
 	// a read finds a variable's newest among them
 	if log, err := s.VariableLog("soak-out-n-005"); err != nil || len(log) != engine.LogSize {
@@ -614,6 +656,104 @@ func TestWriteBudgetWithFullLogs(t *testing.T) {
 	}
 	if rewrite := s.logs.Written() - bytesNew; rewrite > full+full/10 {
 		t.Errorf("the rewrite wrote %d bytes", rewrite)
+	}
+	_ = s.Close()
+}
+
+// The run trace's own write: RunSaver's ticker, and what cannot be written or read is said.
+func TestTraceWrites(t *testing.T) {
+	dir := t.TempDir()
+	clock := engine.NewFakeClock(time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC))
+	var (
+		logMu sync.Mutex
+		logs  []string
+	)
+	said := func() string { logMu.Lock(); defer logMu.Unlock(); return strings.Join(logs, "\n") }
+	open := func() *Service {
+		t.Helper()
+		s, err := Open(Options{Dir: dir, Clock: clock, Log: func(f string, a ...any) { logMu.Lock(); logs = append(logs, f); logMu.Unlock() }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	s := open()
+	later(t, s)
+	if err := s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(time.Minute)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { s.RunSaver(ctx, Pace{Trace: 10 * time.Millisecond}); close(done) }()
+	for start := time.Now(); s.Written().TraceBytes == 0 && time.Since(start) < 5*time.Second; {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if s.Written().TraceBytes == 0 {
+		t.Error("the ticker did not write the trace")
+	}
+	// a write that fails is said, and the saver goes on
+	cur := s.trace.Current()
+	_ = os.Remove(cur)
+	_ = os.Mkdir(cur, 0o755)
+	if err := s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(time.Minute)
+	for start := time.Now(); !strings.Contains(said(), "the run trace could not be written") && time.Since(start) < 5*time.Second; {
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	<-done
+	if !strings.Contains(said(), "the run trace could not be written") {
+		t.Errorf("logs: %v", said())
+	}
+	_ = os.Remove(cur)
+	// an entry that cannot be written as JSON
+	s.Engine().ImportTrace([]engine.Run{{Seq: 1 << 40, Program: "spaeter", Event: &engine.Event{Value: math.Inf(1)}}})
+	if err := s.saveTrace(true); err == nil {
+		t.Error("an entry that is no JSON was written")
+	}
+	_ = s.Close()
+	// a delay that cannot be written as JSON
+	if err := s.writePending([]engine.Pending{{ID: 1, Value: math.Inf(1)}}, false); err == nil {
+		t.Error("a delay that is no JSON was written")
+	}
+	// the old version's file: one that cannot be read is said; one that cannot be removed
+	// after its entries were written is said by the write
+	for i := range 2 {
+		_ = os.Remove(fmt.Sprintf("%s.%d.gz", s.trace.Path, i))
+	}
+	old := s.tracePath()
+	_ = os.Mkdir(old, 0o755)
+	logMu.Lock()
+	logs = nil
+	logMu.Unlock()
+	s = open()
+	if !strings.Contains(said(), "the run trace could not be read") {
+		t.Errorf("logs: %v", said())
+	}
+	_ = s.Close()
+	_ = os.RemoveAll(old)
+	for i := range 2 {
+		_ = os.Remove(fmt.Sprintf("%s.%d.gz", s.trace.Path, i))
+	}
+	at := clock.Now().Add(-time.Hour).Format(time.RFC3339)
+	_ = os.WriteFile(old, []byte(`{"seq":1,"program":"spaeter","time":"`+at+`","trigger":"user","block":1}`+"\n"), 0o600)
+	s = open()
+	_ = os.Remove(old)
+	_ = os.MkdirAll(filepath.Join(old, "x"), 0o755)
+	if err := s.saveTrace(false); err == nil {
+		t.Error("an old file that cannot be removed is no error")
+	}
+	_ = s.Close()
+	// an old file beside the new ones that cannot be removed: said at the start
+	logMu.Lock()
+	logs = nil
+	logMu.Unlock()
+	s = open()
+	if !strings.Contains(said(), "the run trace's old file could not be removed") {
+		t.Errorf("logs: %v", said())
 	}
 	_ = s.Close()
 }

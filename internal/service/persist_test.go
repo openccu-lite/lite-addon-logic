@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"encoding/json"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -36,6 +37,8 @@ type saveRig struct {
 	logs    *[]string
 	pc      pacer
 	regular time.Time
+	// trace is when the run trace's next write is due (RunSaver's ticker)
+	trace time.Time
 	// reading is the meter's
 	reading float64
 }
@@ -109,6 +112,15 @@ func (r *saveRig) tick() {
 	default:
 	}
 	now := r.clock.Now()
+	if r.trace.IsZero() {
+		r.trace = now.Add(TraceEvery)
+	}
+	if !now.Before(r.trace) {
+		if err := r.s.saveTrace(false); err != nil {
+			r.t.Fatal(err)
+		}
+		r.trace = now.Add(TraceEvery)
+	}
 	turn := !now.Before(r.regular)
 	gap, settled := r.s.gap(Pace{}), traceSettle+time.Second
 	if !r.pc.look(r.s.Engine().Urgency(), now, gap, settled) && !r.pc.due(now) && !turn {
@@ -118,7 +130,7 @@ func (r *saveRig) tick() {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	r.pc.done(now, wrote, r.s.traceLeft(), gap, settled, 0)
+	r.pc.done(now, wrote, 0)
 	if turn {
 		r.regular = now.Add(r.s.every(Pace{}))
 	}
@@ -292,14 +304,15 @@ func TestWhatIsWrittenWhen(t *testing.T) {
 	if r.writes() != n+5 || r.cut().value("merker") != 1.0 {
 		t.Errorf("the change is not on storage after the slower pace (%d writes)", r.writes()-n)
 	}
-	// after a quiet time a change is written within twenty seconds, the program's run - settled
-	// in the trace by then - and the truth of its line with it
+	// after a quiet time a change is written within twenty seconds, and the truth of its line
+	// with it (the program's run is in the trace in memory: it goes to storage with the trace's
+	// next write, at the latest a quarter of an hour later)
 	r.step(ChangesEvery)
 	n = r.writes()
 	r.set("merker", 7.0, engine.FromRPC)
 	r.step(5 * time.Second)
 	if r.writes() != n {
-		t.Error("written before the run was settled in the trace")
+		t.Error("written before the change had settled")
 	}
 	r.step(15 * time.Second)
 	c = r.cut()
@@ -309,12 +322,12 @@ func TestWhatIsWrittenWhen(t *testing.T) {
 	if st, _ := c.s.Engine().Export(); !reflect.DeepEqual(st.Programs["merken"].Truth, []int8{1}) {
 		t.Errorf("the line's truth after the cut: %+v", st.Programs["merken"])
 	}
-	if runs := c.s.Engine().Runs("merken"); len(runs) != 1 {
-		t.Errorf("the run is not in the trace on storage: %d", len(runs))
+	if runs := c.s.Engine().Runs("merken"); len(runs) != 0 {
+		t.Errorf("the run is in the trace on storage before the trace's write: %d", len(runs))
 	}
 	// the line is true on storage: the same value again is no change after the cut
 	c.set("merker", 8.0, engine.FromRPC)
-	if runs := c.s.Engine().Runs("merken"); len(runs) != 2 || !runs[1].Untriggered {
+	if runs := c.s.Engine().Runs("merken"); len(runs) != 1 || !runs[0].Untriggered {
 		t.Errorf("after the cut the line triggered although it was true before: %+v", runs)
 	}
 	// values that keep changing: one write per pace, not one per change
@@ -633,7 +646,13 @@ func TestChangesGrowIntoAWholeState(t *testing.T) {
 	if limit != 64<<10 || deltaLimit(100<<10) != 200<<10 {
 		t.Fatalf("limit: %d, %d", limit, deltaLimit(100<<10))
 	}
-	text := strings.Repeat("x", 5000)
+	// (text that does not compress: the records are packed)
+	rng := rand.New(rand.NewSource(1))
+	letters := make([]byte, 5000)
+	for i := range letters {
+		letters[i] = byte('a' + rng.Intn(26))
+	}
+	text := string(letters)
 	for i := 0; r.s.Written().StateFiles == before.StateFiles; i++ {
 		if i > 20 {
 			t.Fatalf("no whole state after %d records: %+v", i, r.s.Written())
@@ -689,22 +708,17 @@ func TestPacer(t *testing.T) {
 		t.Errorf("planned for %v", p.at.Sub(t0))
 	}
 	// a write that went well is the last one, and nothing is planned any more
-	p.done(t0, true, false, gap, settled, 0)
+	p.done(t0, true, 0)
 	if !p.last.Equal(t0) || !p.at.IsZero() {
 		t.Errorf("after a write: %+v", p)
 	}
-	// entries of the trace that were too new follow - at the pace of changes, not every time
-	// they are settled: a system whose programs run all the time would write all the time
-	p.done(t0.Add(time.Hour), false, true, gap, settled, 0)
-	if !p.last.Equal(t0) || !p.at.Equal(t0.Add(time.Hour+settled)) {
-		t.Errorf("after a turn that wrote nothing and left trace entries: %+v", p)
-	}
-	p.done(t0.Add(time.Hour), true, true, gap, settled, 0)
-	if !p.at.Equal(t0.Add(time.Hour + gap)) {
-		t.Errorf("after a write that left trace entries: %+v", p)
+	// a turn that wrote nothing keeps the last write
+	p.done(t0.Add(time.Hour), false, 0)
+	if !p.last.Equal(t0) || !p.at.IsZero() {
+		t.Errorf("after a turn that wrote nothing: %+v", p)
 	}
 	// a failed write is tried again
-	p.done(t0, false, false, gap, settled, time.Minute)
+	p.done(t0, false, time.Minute)
 	if !p.at.Equal(t0.Add(time.Minute)) {
 		t.Errorf("after a failed write: %+v", p)
 	}
@@ -865,4 +879,239 @@ func TestChangesPaceIsASetting(t *testing.T) {
 			t.Errorf("%d min: storage is %v changes (minutes) behind", minutes, behind)
 		}
 	}
+}
+
+// A power cut at any moment costs at most the last quarter of an hour of the run trace (it
+// lives in memory and goes to storage every TraceEvery), and nothing of the delayed activities
+// or of what a person entered: those are on storage within seconds, as before.
+func TestAPowerCutCostsAtMostAQuarterHourOfTheTrace(t *testing.T) {
+	r := newSaveRig(t)
+	later(t, r.s)
+	r.step(10 * time.Second)
+	cuts := map[int]bool{3: true, 14: true, 16: true, 31: true, 44: true, 45: true, 59: true}
+	for m := 1; m <= 60; m++ {
+		// a run a minute that sets a delay, a value a person enters, a number other software writes
+		if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+			t.Fatal(err)
+		}
+		r.set("anwesenheit", m%2 == 0, engine.FromUser)
+		r.set("merker", float64(m), engine.FromRPC)
+		r.step(time.Minute)
+		if !cuts[m] {
+			continue
+		}
+		now := r.clock.Now()
+		// the delays: storage has exactly the engine's
+		stored, ok := storedPending(r.dir)
+		want := r.s.Engine().PendingActions()
+		if !ok || len(stored) != len(want) {
+			t.Fatalf("minute %d: storage has %d delays, the engine %d", m, len(stored), len(want))
+		}
+		for i := range want {
+			if stored[i].ID != want[i].ID || !stored[i].Due.Equal(want[i].Due) {
+				t.Errorf("minute %d: delay %d on storage %+v, in the engine %+v", m, i, stored[i], want[i])
+			}
+		}
+		c := r.cut()
+		// what a person entered
+		if c.value("anwesenheit") != (m%2 == 0) {
+			t.Errorf("minute %d: the value a person entered is lost", m)
+		}
+		// the trace: whole up to at most TraceEvery (and the settling) before the cut
+		have := c.s.Engine().Trace(0)
+		all := r.s.Engine().Trace(0)
+		var newest time.Time
+		for i, run := range have {
+			if run.Delayed && run.Steps[0].What == engine.StepDropped {
+				have = have[:i] // (the cut's own: delays that came due while it was "off")
+				break
+			}
+			if run.Seq != all[i].Seq {
+				t.Fatalf("minute %d: entry %d is %d on storage, %d in memory", m, i, run.Seq, all[i].Seq)
+			}
+			newest = run.Time
+		}
+		lost := now.Sub(newest)
+		if len(have) == 0 {
+			lost = now.Sub(all[0].Time)
+		}
+		if lost > TraceEvery+traceSettle+time.Minute {
+			t.Errorf("minute %d: the trace on storage ends %v before the cut (%d of %d entries)", m, lost, len(have), len(all))
+		}
+		if m >= 16 && len(have) == 0 {
+			t.Errorf("minute %d: nothing of the trace on storage", m)
+		}
+		// the numbers go on after the newest entry a delay names: none is given twice
+		if err := c.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+			t.Fatal(err)
+		}
+		back := c.s.Engine().Trace(0)
+		maxRun := uint64(0)
+		for _, p := range stored {
+			maxRun = max(maxRun, p.Run)
+		}
+		if seq := back[len(back)-1].Seq; seq <= maxRun {
+			t.Errorf("minute %d: the new entry has number %d, a delay names %d", m, seq, maxRun)
+		}
+		_ = c.s.Close()
+	}
+	// and a stop loses nothing of it
+	all := r.s.Engine().Trace(0)
+	if err := r.s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	r.open()
+	if back := r.s.Engine().Trace(0); len(back) != len(all) || back[len(back)-1].Seq != all[len(all)-1].Seq {
+		t.Errorf("after a stop: %d entries, before it %d", len(back), len(all))
+	}
+}
+
+// The delays' records: what came and what went, read back at a start; past the limit the whole
+// file again; a record cut short by a power cut is left out, and the next one follows the whole
+// ones.
+func TestPendingRecords(t *testing.T) {
+	r := newSaveRig(t)
+	later(t, r.s)
+	file := r.s.pendingPath()
+	read := func() pendingFile {
+		t.Helper()
+		var f pendingFile
+		b, _ := os.ReadFile(file)
+		if err := json.Unmarshal(b, &f); err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	gen := read().Generation
+	if gen == "" {
+		t.Fatal("no generation in the file")
+	}
+	before := r.s.Written()
+	for i := 0; i < 3; i++ {
+		if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+			t.Fatal(err)
+		}
+		r.step(5 * time.Second)
+	}
+	if f := read(); f.Generation != gen || len(f.Pending) != 0 {
+		t.Errorf("the file was written anew: %+v", f)
+	}
+	if w := r.s.Written(); w.PendingFiles-before.PendingFiles != 3 {
+		t.Errorf("%d writes for three delays", w.PendingFiles-before.PendingFiles)
+	}
+	if l, _ := storedPending(r.dir); len(l) != 3 {
+		t.Fatalf("storage has %d delays", len(l))
+	}
+	// one is cancelled, the others come due: records of their numbers
+	r.s.Engine().CancelPending(r.s.Engine().PendingActions()[0].ID)
+	r.step(5 * time.Second)
+	if l, _ := storedPending(r.dir); len(l) != 2 {
+		t.Errorf("after the cancel: %d", len(l))
+	}
+	r.step(time.Minute)
+	if l, _ := storedPending(r.dir); len(l) != 0 {
+		t.Errorf("after they came due: %d", len(l))
+	}
+	// a record cut short: dropped and said, the next one follows the whole ones
+	if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	r.step(5 * time.Second)
+	f, err := os.OpenFile(file+".delta", os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = f.WriteString(gen + ` 00000000 {"set":[{"id":99`)
+	f.Close()
+	var said []string
+	l, _ := (&Service{o: Options{Dir: r.dir, Log: func(f string, a ...any) { said = append(said, f) }}}).loadPending()
+	if !strings.Contains(strings.Join(said, "\n"), "the last change of the delayed activities was not written whole") {
+		t.Errorf("logs: %v", said)
+	}
+	if len(l) != 1 {
+		t.Errorf("after the cut: %d delays", len(l))
+	}
+	if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	r.step(5 * time.Second)
+	if l, _ := storedPending(r.dir); len(l) != 2 {
+		t.Errorf("a record after the cut one: %d", len(l))
+	}
+	r.step(time.Minute)
+	// records of another generation, or that are no record, count for nothing
+	_ = os.WriteFile(file+".delta", []byte("other 00000000 {}\n"), 0o600)
+	if l, _ := storedPending(r.dir); len(l) != 0 {
+		t.Errorf("another generation's record: %d", len(l))
+	}
+	d := store.Delta{Path: file + ".delta"}
+	if _, err := d.Append(gen, []byte(`{"set":"x"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Append(gen, []byte(`{"set":[{"id":"x"}]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := storedPending(r.dir); len(l) != 0 {
+		t.Errorf("records that are none: %d", len(l))
+	}
+	_ = os.Remove(file + ".delta")
+	_ = os.Mkdir(file+".delta", 0o755)
+	if l, ok := storedPending(r.dir); !ok || len(l) != 0 {
+		t.Errorf("a file of records nobody can read: %d, %v", len(l), ok)
+	}
+	_ = os.Remove(file + ".delta")
+	// past the limit the whole file again, and the records start anew
+	if pendingLimit(0) != 32<<10 || pendingLimit(100<<10) != 200<<10 {
+		t.Errorf("limit: %d, %d", pendingLimit(0), pendingLimit(100<<10))
+	}
+	whole := r.s.Written().PendingBytes
+	for i := 0; read().Generation == gen; i++ {
+		if i > 400 {
+			t.Fatalf("no whole file after %d records", i)
+		}
+		if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+			t.Fatal(err)
+		}
+		r.step(5 * time.Second)
+	}
+	if st, _ := os.Stat(file + ".delta"); st.Size() != 0 {
+		t.Errorf("the records after the whole file: %d bytes", st.Size())
+	}
+	if r.s.Written().PendingBytes-whole > 2*pendingLimit(0) {
+		t.Errorf("%d bytes for the delays", r.s.Written().PendingBytes-whole)
+	}
+	if l, _ := storedPending(r.dir); len(l) != len(r.s.Engine().PendingActions()) {
+		t.Errorf("after the whole file: %d, the engine %d", len(l), len(r.s.Engine().PendingActions()))
+	}
+	// the stop writes the whole file when records were appended, and nothing when none were
+	if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	r.step(5 * time.Second)
+	gen = read().Generation
+	if err := r.s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if read().Generation == gen {
+		t.Error("the stop did not write the whole file")
+	}
+	// (a start numbers the delays anew: the first write after it is of all of them)
+	r.clock.Advance(2 * time.Minute)
+	r.open()
+	_ = r.s.Close()
+	r.open()
+	if err := r.s.Close(); err != nil || r.s.Written().PendingFiles != 0 {
+		t.Errorf("a stop with nothing to write wrote the delays: %v %+v", err, r.s.Written())
+	}
+	// a file of a version before (no generation) is read, and the next write is whole
+	_ = os.WriteFile(file, []byte(`{"pending":[]}`+"\n"), 0o600)
+	r.open()
+	if err := r.s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	r.step(5 * time.Second)
+	if f := read(); f.Generation == "" || len(f.Pending) != 1 {
+		t.Errorf("after the old version's file: %+v", f)
+	}
+	_ = r.s.Close()
 }

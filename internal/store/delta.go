@@ -2,9 +2,12 @@ package store
 
 import (
 	"bytes"
+	"compress/flate"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"hash/crc32"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -163,4 +166,51 @@ func SyncDir(dir string) error {
 		err = cerr
 	}
 	return err
+}
+
+// Clear empties the file (after the file it continues was written anew: its records belong to
+// the generation before).
+func (d *Delta) Clear() error {
+	d.size, d.known = 0, true
+	err := os.Truncate(d.Path, 0)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// packMin is the least size of a record worth compressing.
+const packMin = 512
+
+// Pack answers a record compressed for a line of the file - "z" and the deflated record in
+// base64 - when that is shorter, else the record itself (a JSON record never begins with "z").
+// The state's records are mostly the same names and times again: they shrink to a fraction.
+func Pack(record []byte) []byte {
+	if len(record) < packMin {
+		return record
+	}
+	var buf bytes.Buffer
+	zw, _ := flate.NewWriter(&buf, flate.BestCompression) // (a valid level: no error)
+	_, _ = zw.Write(record)                               // (into memory: nothing can fail)
+	_ = zw.Close()
+	out := make([]byte, 1+base64.RawStdEncoding.EncodedLen(buf.Len()))
+	out[0] = 'z'
+	base64.RawStdEncoding.Encode(out[1:], buf.Bytes())
+	if len(out) >= len(record) {
+		return record
+	}
+	return out
+}
+
+// Unpack answers the record a line of the file holds: Pack's undone.
+func Unpack(b []byte) ([]byte, error) {
+	if len(b) == 0 || b[0] != 'z' {
+		return b, nil
+	}
+	raw := make([]byte, base64.RawStdEncoding.DecodedLen(len(b)-1))
+	n, err := base64.RawStdEncoding.Decode(raw, b[1:])
+	if err != nil {
+		return nil, err
+	}
+	return io.ReadAll(flate.NewReader(bytes.NewReader(raw[:n])))
 }

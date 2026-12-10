@@ -968,40 +968,44 @@ func TestTheRunTraceSurvivesARestart(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	file := filepath.Join(dir, "state", "trace.jsonl")
+	base := filepath.Join(dir, "state", "trace")
 	lines := func() int {
-		b, err := os.ReadFile(file)
-		if errors.Is(err, os.ErrNotExist) {
-			return 0
-		}
+		t.Helper()
+		seg := store.Segments{Path: base, Max: engine.TraceKept}
+		l, err := seg.Load()
 		if err != nil {
 			t.Fatal(err)
 		}
-		return strings.Count(string(b), "\n")
+		return len(l)
 	}
-	// an entry goes to disk once it is settled: the interface has answered by then
+	// the trace lives in memory: a turn of the state does not write it
 	run(s)
 	if err := s.SaveState(false); err != nil || lines() != 0 {
+		t.Fatalf("a turn of the state wrote the trace (%d lines), %v", lines(), err)
+	}
+	// its write (every TraceEvery) takes an entry once it is settled: the interface has
+	// answered by then
+	if err := s.saveTrace(false); err != nil || lines() != 0 {
 		t.Fatalf("a fresh entry was written (%d lines), %v", lines(), err)
 	}
 	clock.Advance(11 * time.Second)
 	run(s)
-	if err := s.SaveState(false); err != nil || lines() != 1 {
+	if err := s.saveTrace(false); err != nil || lines() != 1 {
 		t.Fatalf("%d lines, %v", lines(), err)
 	}
-	if err := s.SaveState(false); err != nil || lines() != 1 {
+	if err := s.saveTrace(false); err != nil || lines() != 1 {
 		t.Fatalf("written twice: %d lines, %v", lines(), err)
 	}
 	// the stop writes the rest; the next start has all of it and counts on
 	if err := s.Close(); err != nil || lines() != 2 {
 		t.Fatalf("after the stop: %d lines, %v", lines(), err)
 	}
-	// (a line cut short by a power cut is left out)
-	f, err := os.OpenFile(file, os.O_APPEND|os.O_WRONLY, 0o600)
+	// (a write cut short by a power cut is left out)
+	f, err := os.OpenFile(s.trace.Current(), os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _ = f.WriteString(`{"seq":3,"program":"spaet`)
+	_, _ = f.Write([]byte{0x1f, 0x8b, 8, 0, 0, 0})
 	f.Close()
 	s = start()
 	back := s.Engine().Trace(0)
@@ -1015,15 +1019,16 @@ func TestTheRunTraceSurvivesARestart(t *testing.T) {
 	if len(back) != 3 || !back[2].Delayed || back[2].Seq != 3 || back[0].Steps[0].Ran.IsZero() {
 		t.Fatalf("the delay that came due: %+v", back)
 	}
-	if err := s.Close(); err != nil || lines() != 4 { // the cut line stays, closed off
+	if err := s.Close(); err != nil || lines() != 3 {
 		t.Fatalf("after the second stop: %d lines, %v", lines(), err)
 	}
-	// a ring that cannot be read or written: said, and the addon runs without it
-	if err := os.Remove(file); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(file, 0o755); err != nil {
-		t.Fatal(err)
+	// files that cannot be read or written: said, and the addon runs without them
+	for i := range 2 {
+		p := fmt.Sprintf("%s.%d.gz", base, i)
+		_ = os.Remove(p)
+		if err := os.Mkdir(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	logs = nil
 	s = start()
@@ -1032,8 +1037,89 @@ func TestTheRunTraceSurvivesARestart(t *testing.T) {
 	}
 	run(s)
 	if err := s.Close(); err == nil {
-		t.Error("a ring that cannot be written is no error")
+		t.Error("a trace that cannot be written is no error")
 	}
+}
+
+// The run trace of a version before (one file of lines, trace.jsonl) is read once, written into
+// the compressed files with the trace's next write, and then removed.
+func TestTheOldRunTraceIsTakenOver(t *testing.T) {
+	dir := t.TempDir()
+	clock := engine.NewFakeClock(time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC))
+	start := func() *Service {
+		s, err := Open(Options{Dir: dir, Clock: clock})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	s := start()
+	later(t, s)
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	old := filepath.Join(dir, "state", "trace.jsonl")
+	at := clock.Now().Add(-time.Hour).Format(time.RFC3339)
+	text := `{"seq":7,"program":"spaeter","time":"` + at + `","trigger":"user","block":1}` + "\n" +
+		`{"seq":8,"program":"spaeter","time":"` + at + `","trigger":"user","block":1}` + "\n" + `{"seq":9,"prog`
+	if err := os.WriteFile(old, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s = start()
+	if back := s.Engine().Trace(0); len(back) != 2 || back[1].Seq != 8 {
+		t.Fatalf("the old file's entries: %+v", back)
+	}
+	// the numbers go on after them
+	if err := s.Engine().RunProgram("spaeter", model.RunThen); err != nil {
+		t.Fatal(err)
+	}
+	if back := s.Engine().Trace(0); back[len(back)-1].Seq != 9 {
+		t.Errorf("counted on from %d", back[len(back)-1].Seq)
+	}
+	if _, err := os.Stat(old); err != nil {
+		t.Error("the old file went before its entries were written")
+	}
+	if err := s.saveTrace(false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); err == nil {
+		t.Error("the old file is still there")
+	}
+	seg := store.Segments{Path: filepath.Join(dir, "state", "trace"), Max: engine.TraceKept}
+	if l, _ := seg.Load(); len(l) != 2 {
+		t.Errorf("%d entries written", len(l))
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	// an old file beside the new ones (a cut before it was removed) goes at the start; one
+	// with no entry at all too
+	for _, text := range []string{"x\n", `{"seq":1}` + "\n"} {
+		if err := os.WriteFile(old, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s = start()
+		if _, err := os.Stat(old); err == nil {
+			t.Errorf("%q: the old file is still there", text)
+		}
+		if back := s.Engine().Trace(0); len(back) != 3 {
+			t.Errorf("%q: %d entries", text, len(back))
+		}
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// the old file empty, no new ones: removed
+	_ = os.Remove(filepath.Join(dir, "state", "trace.0.gz"))
+	_ = os.Remove(filepath.Join(dir, "state", "trace.1.gz"))
+	if err := os.WriteFile(old, []byte("x\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s = start()
+	if _, err := os.Stat(old); err == nil {
+		t.Error("an old file without entries is still there")
+	}
+	_ = s.Close()
 }
 
 // Computed values through the service: made with their inputs checked, kept free of circles,

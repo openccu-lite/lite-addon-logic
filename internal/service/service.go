@@ -10,7 +10,9 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -80,12 +82,13 @@ type Service struct {
 	queue *repo.Queue
 	eng   *engine.Engine
 	state store.StateFile
-	// trace is the run trace's ring on disk; traceSaved the number of the newest entry in it
-	trace      store.Ring
+	// trace is the run trace on disk (written every TraceEvery and at the stop); traceSaved
+	// the number of the newest entry in it; traceOld says the entries came from the file of a
+	// version before (trace.jsonl), which goes once they are written
+	trace      store.Segments
 	traceMu    sync.Mutex
 	traceSaved uint64
-	// traceUnsettled says the last write left entries that were too new (traceSettle)
-	traceUnsettled bool
+	traceOld   bool
 	// logs is the journal of the logged variables' changes (varlog.go); logWait holds lines
 	// that could not be written
 	logs    store.Journal
@@ -172,7 +175,7 @@ func Open(o Options) (*Service, error) {
 		return nil, err
 	}
 	s := &Service{o: o, tree: tree, state: store.StateFile{Path: filepath.Join(o.Dir, "state", "state.json")},
-		trace: store.Ring{Path: filepath.Join(o.Dir, "state", "trace.jsonl"), Max: engine.TraceKept}}
+		trace: store.Segments{Path: filepath.Join(o.Dir, "state", "trace"), Max: engine.TraceKept}}
 	s.logs = newLogJournal(s.logPath())
 	s.saver.written.Since = time.Now()
 	if o.Clock != nil {
@@ -484,44 +487,60 @@ func (s *Service) SaveSoon() <-chan struct{} { return s.saveSoon }
 // interface has answered its writes, and the entry says so.
 const traceSettle = 10 * time.Second
 
-// loadTrace gives the engine the run trace the ring on disk kept. A line that is no entry (a
-// write cut short) is left out.
+// TraceEvery is how often the run trace's new entries go to storage (and at the stop): the
+// trace lives in memory, and a power cut costs at most its last quarter of an hour. Under a
+// steady load of runs that is one write in fifteen minutes instead of one with every turn of
+// the state.
+const TraceEvery = 15 * time.Minute
+
+// tracePath is the run trace's file of the versions before the two compressed ones.
+func (s *Service) tracePath() string { return filepath.Join(s.o.Dir, "state", "trace.jsonl") }
+
+// loadTrace gives the engine the run trace kept on disk. A line that is no entry is left out.
 func (s *Service) loadTrace() {
 	lines, err := s.trace.Load()
 	if err != nil {
 		s.logf("the run trace could not be read: %v", err)
-		return
+	}
+	if len(lines) == 0 {
+		// the file of a version before: read once, written into the new files with the next
+		// write of the trace, then removed
+		if lines, err = store.ReadLines(s.tracePath(), engine.TraceKept); err != nil {
+			s.logf("the run trace could not be read: %v", err)
+		}
+		s.traceOld = true
+	} else if err := os.Remove(s.tracePath()); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		s.logf("the run trace's old file could not be removed: %v", err)
 	}
 	runs := make([]engine.Run, 0, len(lines))
+	var last uint64
 	for _, l := range lines {
 		var r engine.Run
-		if json.Unmarshal(l, &r) == nil && r.Seq > s.traceSaved {
+		if json.Unmarshal(l, &r) == nil && r.Seq > last {
 			runs = append(runs, r)
-			s.traceSaved = r.Seq
+			last = r.Seq
 		}
+	}
+	switch {
+	case s.traceOld && len(runs) == 0:
+		s.traceOld = false
+		_ = os.Remove(s.tracePath())
+	case !s.traceOld:
+		s.traceSaved = last
 	}
 	s.eng.ImportTrace(runs)
 }
 
-// traceLeft says whether the last saveTrace left entries that were not settled yet.
-func (s *Service) traceLeft() bool {
-	s.traceMu.Lock()
-	defer s.traceMu.Unlock()
-	return s.traceUnsettled
-}
-
-// saveTrace appends the run trace's new entries to the ring on disk: those that are settled,
-// or all of them (at a stop).
+// saveTrace writes the run trace's new entries to storage: those that are settled, or all of
+// them (at a stop).
 func (s *Service) saveTrace(all bool) error {
 	s.traceMu.Lock()
 	defer s.traceMu.Unlock()
 	cut := s.eng.Now().Add(-traceSettle)
 	var lines [][]byte
 	last := s.traceSaved
-	s.traceUnsettled = false
 	for _, r := range s.eng.Trace(s.traceSaved) {
 		if !all && r.Time.After(cut) {
-			s.traceUnsettled = true
 			break
 		}
 		b, err := json.Marshal(r)
@@ -540,6 +559,12 @@ func (s *Service) saveTrace(all bool) error {
 		return err
 	}
 	s.traceSaved = last
+	if s.traceOld && len(lines) > 0 {
+		s.traceOld = false
+		if err := os.Remove(s.tracePath()); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
 	return nil
 }
 

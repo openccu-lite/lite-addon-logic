@@ -1268,8 +1268,9 @@ und schnell nur, was nicht verloren gehen darf:
 | --- | --- | --- |
 | Eine [Verzögerung](#schedule-delays), die gesetzt, abgebrochen oder ausgeführt wurde | innerhalb von 5 Sekunden | die letzten Sekunden |
 | Was Sie auf der Seite eingeben; ein [Alarm](#alarms), der ausgelöst oder bestätigt wird; eine Bearbeitung, ein Import | innerhalb von 5 Sekunden – innerhalb einer halben Minute, wenn eines auf das andere folgt | die letzten Sekunden |
-| Ein Wert, den ein Programm oder andere Software geändert hat; ein Programm, das lief, mit seinem Eintrag im [Verlauf](#trace); was eine Zeile mit *bei Änderung auslösen* zuletzt sah; eine Änderung einer [protokollierten](#variable-page) Variable; der Tageswechsel eines [Gerätehelfers](#helpers) | innerhalb von 20 Sekunden; kommen solche Änderungen laufend, im **Takt der Änderungen**: alle 15 Minuten, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag, nie länger als der Abstand; `changes_minutes` in der Datei) | höchstens dieser Takt: 15 Minuten |
+| Ein Wert, den ein Programm oder andere Software geändert hat; ein Programm, das lief; was eine Zeile mit *bei Änderung auslösen* zuletzt sah; eine Änderung einer [protokollierten](#variable-page) Variable; der Tageswechsel eines [Gerätehelfers](#helpers) | innerhalb von 20 Sekunden; kommen solche Änderungen laufend, im **Takt der Änderungen**: alle 15 Minuten, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag, nie länger als der Abstand; `changes_minutes` in der Datei) | höchstens dieser Takt: 15 Minuten |
 | Was von selbst wiederkommt: das Zählen der Gerätehelfer, [berechnete Werte](#computed), der Zeitpunkt eines Schreibens, das keinen Wert geändert hat | im **Abstand**: alle 6 Stunden, wenn nichts anderes eingestellt ist (1 Minute bis 1 Tag; `save_minutes` in der Datei) | nichts, das verloren bleibt – siehe unten |
+| Die Einträge im [Verlauf](#trace) | alle 15 Minuten, nur die neuen, komprimiert | höchstens die letzten 15 Minuten des Verlaufs – sonst nichts |
 
 - **Ein Beenden verliert nichts.** Wird das Addon oder das System beendet, neu gestartet oder aktualisiert, wird vorher
   alles geschrieben.
@@ -1279,6 +1280,9 @@ und schnell nur, was nicht verloren gehen darf:
   stimmen wieder. Der Tageswechsel wird geschrieben, wenn er geschieht, *gestern* bleibt also richtig. Es fehlt nur,
   was ein Gerät gezählt hat, bevor es in genau dieser Zeit selbst neu startete oder sein Zähler von vorn begann.
 - **Ein berechneter Wert** wird neu berechnet, sobald seine Eingänge melden.
+- **Der Verlauf** wird im Speicher gehalten und alle 15 Minuten sowie bei jedem Beenden geschrieben; jeder Eintrag
+  wird einmal geschrieben. Nach einem Stromausfall endet er höchstens 15 Minuten vor dem Ausfall; die Programme, die
+  Werte der Variablen und die Verzögerungen berührt das nicht.
 - **Ein Wert, den ein Programm** in den letzten Minuten vor einem Stromausfall **geändert hat**, kann danach der ältere
   sein – höchstens so viele Minuten, wie *Geänderte Werte spätestens nach* sagt, und nur, wenn Programme laufend
   Werte ändern: Eine Änderung nach einer ruhigen Zeit wird innerhalb von 20 Sekunden geschrieben, was auch
@@ -1287,11 +1291,13 @@ und schnell nur, was nicht verloren gehen darf:
   Minute etwa so viele wie vor dieser Einstellung), ein längerer weniger.
 - Wann immer etwas geschrieben wird, geht alles mit, was sich in diesem Augenblick unterscheidet: auch die Zähler, so
   wie sie stehen.
-- Geschrieben wird nur, was sich geändert hat. Die Änderungen werden an eine kleine Datei angehängt
-  (`state/state.delta` im Datenordner des Addons), neben dem ganzen Zustand (`state/state.json`, der vorige als
-  `state.json.1`); der ganze Zustand wird beim Beenden geschrieben und wenn die Änderungen groß geworden sind. Eine
-  Zeile, die ein Stromausfall mittendrin beendet hat, wird erkannt und ausgelassen; alles davor zählt. Eine Sicherung
-  des Systems nimmt diese Dateien, wie sie sind.
+- Geschrieben wird nur, was sich geändert hat. Die Änderungen werden komprimiert an eine kleine Datei angehängt
+  (`state/state.json.delta` im Datenordner des Addons), neben dem ganzen Zustand (`state/state.json`, der vorige als
+  `state.json.1`); der ganze Zustand wird beim Beenden geschrieben und wenn die Änderungen groß geworden sind. Die
+  Verzögerungen ebenso: die hinzugekommenen und weggefallenen werden an `state/pending.json.delta` neben der ganzen
+  Liste (`state/pending.json`) angehängt. Der Verlauf steht in `state/trace.0.gz` und `state/trace.1.gz`, die
+  abwechselnd benutzt werden. Eine Zeile oder ein Eintrag, die ein Stromausfall mittendrin beendet hat, wird erkannt
+  und ausgelassen; alles davor zählt. Eine Sicherung des Systems nimmt diese Dateien, wie sie sind.
 - Mit einem Abstand von wenigen Minuten schreibt das Addon etwa so oft, wie es das ohne diese Einstellung täte: Auf
   einer Speicherkarte lassen Sie ihn bei Stunden. Die Zeile unter der Einstellung sagt, wie oft das Addon seit seinem
   Start geschrieben hat.
