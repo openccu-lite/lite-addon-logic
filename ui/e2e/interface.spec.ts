@@ -158,7 +158,8 @@ test.describe('the Logic interface', () => {
             expect(await rpc('getValue', 'var-sun-elevation:1', 'VALUE_KNOWN')).toContain('<boolean>1</boolean>');
             await put(undefined);
             await expect.poll(sub.events).toContain('var-sun-azimuth:1 VALUE_KNOWN=false');
-            expect(sub.events()).toContain('var-sun-elevation:1 VALUE_KNOWN=false');
+            // (each value has its own event: the elevation's comes a moment after the azimuth's)
+            await expect.poll(sub.events).toContain('var-sun-elevation:1 VALUE_KNOWN=false');
         } finally {
             await rpc('init', sub.url, '');
             await sub.close();
