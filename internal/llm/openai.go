@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 // The OpenAI-compatible adapter: chat completions over plain net/http with a streamed answer.
@@ -70,11 +71,17 @@ func (p *openAIProvider) statusError(resp *http.Response) *Error {
 			}
 		}
 	}
-	if msg == "" {
+	if msg == "" || strings.HasPrefix(msg, "<") {
+		// nothing, or a web page (a base address that is a site, not an interface): the
+		// status says more than its markup
 		msg = resp.Status
 	}
 	if len(msg) > 500 {
-		msg = msg[:500] + "…"
+		cut := 500
+		for cut > 0 && !utf8.RuneStart(msg[cut]) {
+			cut--
+		}
+		msg = msg[:cut] + "…"
 	}
 	code := codeOfStatus(resp.StatusCode)
 	if code == CodeRequest && strings.Contains(strings.ToLower(msg), "tool") && (strings.Contains(strings.ToLower(msg), "support") || strings.Contains(msg, "not")) {

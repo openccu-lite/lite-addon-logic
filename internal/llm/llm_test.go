@@ -413,3 +413,23 @@ func TestCostAndUsage(t *testing.T) {
 		t.Fatal("codes")
 	}
 }
+
+func TestErrorPagesAndLongMessages(t *testing.T) {
+	long := strings.Repeat("ä", 400) // 800 bytes, cut at a rune's start
+	for body, want := range map[string]string{
+		"<!DOCTYPE html>\n<html><head>…": "404 Not Found (HTTP 404)",
+		long:                             strings.Repeat("ä", 250) + "… (HTTP 404)",
+	} {
+		ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(body))
+		}))
+		p, _ := llm.New(llm.Config{Kind: llm.KindOpenAI, BaseURL: ts.URL + "/v1", Model: "m"})
+		_, err := p.Models(context.Background())
+		ts.Close()
+		var e *llm.Error
+		if !errors.As(err, &e) || e.Msg != want {
+			t.Fatalf("%q: %v", body[:10], err)
+		}
+	}
+}
