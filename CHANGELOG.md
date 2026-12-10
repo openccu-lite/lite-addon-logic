@@ -27,7 +27,10 @@
     history, *Ask the assistant* in both program editors (the message carries the unsaved draft), and *Describe what
     you want* while there are no programs.
   - It recommends a direct link between devices over a program wherever a link can do the job.
-  - The guide's chapter *The AI assistant* describes setup, proposals, the buttons, what leaves the system and the cost.
+  - It may keep short notes about this installation for later conversations - each one a line with *Undo* in the
+    conversation, all of them listed, editable and deletable under *Settings → AI assistant*; at most 40, never an
+    address, a secret or an instruction, written to the memory card at most 30 times a day.
+  - The guide's chapter *The AI assistant* describes setup, proposals, the buttons, the notes, what leaves the system and the cost.
 
 - **The remote's form stays put:** when its address changes between https:// and ssh, the buttons under it no
   longer move - by two pixels on a desktop, by a whole line on a phone.

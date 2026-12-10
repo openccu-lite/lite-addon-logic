@@ -1469,11 +1469,28 @@ der Antwort:
 Erklären und Warum? beginnen ein neues Gespräch, wenn im offenen schon eine Frage steht; kommt noch eine Antwort, wartet
 die Frage in der Eingabe.
 
+### <a id="assistant-notes"></a>Notizen des Assistenten
+Der Assistent darf sich kurze Notizen über diese Installation für spätere Gespräche machen: eine Tatsache ("die
+Badheizung ist das Gerät *Bad Heizung*") oder einen Wunsch ("deutsche Namen in Programmen"). Jede Notiz, die er schreibt
+oder vergisst, ist eine Zeile im Gespräch mit **Rückgängig**. Er hält höchstens 40 Notizen zu je 300 Zeichen; eine
+Notiz enthält keine Webadresse, kein [Geheimnis](#secrets) und nichts, was sich wie ein Auftrag an den Assistenten
+liest - eine solche Notiz wird abgelehnt.
+
+Die Notizen gehen mit jedem neuen Gespräch mit, als Tatsachen, nie als Anweisungen. **Einstellungen → KI-Assistent →
+Notizen des Assistenten** listet sie: *Bearbeiten* ändert eine (sie ist dann Ihre), *Löschen* entfernt eine, *Alle
+löschen* alle. Eine Notiz, die der Assistent geschrieben hat, nachdem er Ihre Daten gelesen hatte (Namen, Werte,
+Beschreibungen), sagt das, denn ein solcher Text könnte von dort stammen. Ist **Notizen** ausgeschaltet, schreibt er
+keine neuen; die vorhandenen gehen weiter mit, bis Sie sie löschen.
+
+Die Notizen sind eine kleine Datei auf dem System, neben den Einstellungen des Assistenten. Sie wird selten
+geschrieben, um die Speicherkarte zu schonen: höchstens alle zehn Minuten, nachdem der Assistent eine Notiz geändert
+hat, sofort, wenn Sie die Liste ändern, beim Beenden des Addons, und höchstens 30-mal am Tag.
+
 ### <a id="assistant-privacy"></a>Was das System verlässt
 Solange Sie den Assistenten nicht benutzen, geht nichts an den Anbieter. Während Sie mit ihm sprechen, erhält der
 Anbieter:
 
-- Ihre Nachrichten und Ihre eigenen Anweisungen,
+- Ihre Nachrichten, Ihre eigenen Anweisungen und die [Notizen des Assistenten](#assistant-notes),
 - die Referenzkapitel des Handbuchs und ein paar gerundete Zahlen über dieses System (wie viele Programme und
   Variablen, die Zeitzone, ob ein Standort gesetzt ist),
 - was der Assistent zum Antworten liest: Programme und Systemvariablen als Dateien, Geräte-, Kanal- und Raumnamen, die

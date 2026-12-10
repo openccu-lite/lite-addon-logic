@@ -274,6 +274,3 @@ func (x *assistantAPI) proposal(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 	}
 }
-
-// (the memory notes' routes: task 81)
-func (x *assistantAPI) noteRoutes(api *http.ServeMux) {}

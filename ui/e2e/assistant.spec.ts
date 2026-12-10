@@ -23,6 +23,7 @@ async function script(request: APIRequestContext, rules: unknown[]) {
 async function reset(request: APIRequestContext) {
     const list = await (await request.get('api/v1/assistant/conversations')).json();
     for (const c of list.conversations) await request.delete(`api/v1/assistant/conversations/${c.id}`, {headers: H});
+    expect((await request.delete('api/v1/assistant/notes', {headers: H})).status()).toBe(204);
     expect((await request.put('api/v1/assistant/config', {headers: H, data: NONE})).ok()).toBeTruthy();
 }
 
@@ -468,6 +469,95 @@ test('the context buttons: explain a program and a problem, why a run went so, a
     await openProgram();
     await expect(page.getByTestId('program-explain')).toHaveCount(0);
     await request.delete(`api/v1/programs/${key}`, {headers: H});
+});
+
+test('notes of the assistant: a line with Undo in the conversation, the list in Settings, edited, deleted, switched off', async ({page, request}, info) => {
+    const p = info.project.name;
+    await reset(request);
+    await configured(request);
+    const fact = `Der Flur heißt bei ${p} Diele.`;
+    const rules = (forget = '') => [
+        {when: 'QQ-remember', reply: {calls: [{name: 'remember', input: {text: fact}}]}},
+        {when: 'QQ-forget', reply: {calls: [{name: 'forget', input: {id: forget}}]}},
+        {when: 'result:remember', reply: {text: 'Gemerkt.'}},
+        {when: 'result:forget', reply: {text: 'Vergessen.'}},
+    ];
+    await script(request, rules());
+    const kept = async () => ((await (await request.get('api/v1/assistant/notes')).json()).notes as {id: string; text: string}[]);
+
+    await openPanel(page);
+    const panel = page.getByTestId('assistant');
+    let answers = 0;
+    const ask = async (text: string) => {
+        await panel.getByTestId('assistant-text').fill(text);
+        await panel.getByTestId('assistant-text').press('Enter');
+        answers++;
+        await expect(panel.getByTestId('assistant-answer')).toHaveCount(answers);
+        await expect(panel.getByTestId('assistant-send')).toBeVisible();
+    };
+    // written: a line with Undo; undone, the line says so and keeps its height
+    await ask('QQ-remember');
+    const line = panel.getByTestId('assistant-note').last();
+    await expect(line).toHaveAttribute('data-action', 'remembered');
+    await expect(line).toContainText(`Noted: ${fact}`);
+    expect((await kept()).map((n) => n.text)).toEqual([fact]);
+    const height = (await line.boundingBox())!.height;
+    await line.getByTestId('assistant-note-undo').click();
+    await expect(line.getByTestId('assistant-note-undone')).toHaveText('Undone');
+    expect((await line.boundingBox())!.height).toBe(height);
+    expect(await kept()).toEqual([]);
+    // forgotten: Undo puts it back
+    await ask('QQ-remember again');
+    const id = (await kept())[0]!.id;
+    await script(request, rules(id));
+    await ask('QQ-forget');
+    const gone = panel.getByTestId('assistant-note').last();
+    await expect(gone).toHaveAttribute('data-action', 'forgot');
+    await expect(gone).toContainText(`Forgot: ${fact}`);
+    expect(await kept()).toEqual([]);
+    await gone.getByTestId('assistant-note-undo').click();
+    await expect(gone.getByTestId('assistant-note-undone')).toBeVisible();
+    expect((await kept()).map((n) => n.id)).toEqual([id]);
+
+    // Settings lists it: edited (the person's then, the row keeps its height), deleted, all deleted
+    await page.goto('./');
+    await page.getByRole('tab', {name: 'Settings'}).click();
+    const notes = page.getByTestId('assistant-notes');
+    await expect(notes.getByTestId('help-assistant-notes')).toHaveAttribute('href', /#assistant-notes$/);
+    const row = notes.getByTestId('assistant-noterow');
+    await expect(row).toHaveCount(1);
+    await expect(row.getByTestId('assistant-note-text')).toHaveText(fact);
+    await expect(row.getByTestId('assistant-note-by')).toHaveText('by the assistant');
+    await expect(notes.getByTestId('assistant-notes-count')).toHaveText('1 of 40');
+    const rowHeight = (await row.boundingBox())!.height;
+    await row.getByTestId('assistant-note-edit').click();
+    expect((await row.boundingBox())!.height).toBe(rowHeight);
+    await row.getByTestId('assistant-note-input').fill('https://example.org');
+    await row.getByTestId('assistant-note-save').click();
+    await expect(notes.getByTestId('assistant-notes-message')).toContainText('address');
+    await row.getByTestId('assistant-note-input').fill(`${fact} Immer.`);
+    await row.getByTestId('assistant-note-save').click();
+    await expect(row.getByTestId('assistant-note-text')).toHaveText(`${fact} Immer.`);
+    await expect(row.getByTestId('assistant-note-by')).toHaveText('written or changed by you');
+    expect((await kept())[0]!.text).toBe(`${fact} Immer.`);
+    await row.getByTestId('assistant-note-delete').click();
+    await expect(notes.getByTestId('assistant-notes-empty')).toBeVisible();
+    for (const text of ['Eins.', 'Zwei.']) expect((await request.post('api/v1/assistant/notes', {headers: H, data: {text}})).status()).toBe(201);
+    await page.reload();
+    await page.getByRole('tab', {name: 'Settings'}).click();
+    await expect(row).toHaveCount(2);
+    await notes.getByTestId('assistant-notes-clear').click();
+    await page.getByTestId('confirm-notes-clear-yes').click();
+    await expect(notes.getByTestId('assistant-notes-empty')).toBeVisible();
+    expect(await kept()).toEqual([]);
+
+    // switched off: saved, and the assistant gets no note tools
+    const section = page.getByTestId('settings-assistant');
+    await section.getByTestId('assistant-notes-on').uncheck();
+    await section.getByTestId('assistant-general-save').click();
+    await expect(section.getByTestId('assistant-general-message')).toHaveText('The settings were saved.');
+    expect((await (await request.get('api/v1/assistant/config')).json()).notes).toBe(false);
+    await reset(request);
 });
 
 test('the daily limit stops a conversation, and a provider error is said in words', async ({page, request}) => {

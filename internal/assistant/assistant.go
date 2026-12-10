@@ -375,6 +375,9 @@ func (a *Assistant) Close() {
 	for _, c := range cs {
 		c.Stop()
 	}
+	if a.o.Notes != nil {
+		a.o.Notes.Close()
+	}
 }
 
 // View answers a conversation's state.

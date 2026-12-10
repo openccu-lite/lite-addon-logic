@@ -12,7 +12,7 @@
     import SidePanel from './SidePanel.svelte';
     import {assistantUI, type AskRequest} from './ask.svelte.js';
     import {ApiError, apiUrl, del, get, post, put} from './api.js';
-    import {EMPTY, apply, dropCopy, errorText, fullness, loadCopies, markdown, providerName, replaceProposal, storeCopy, toolText, usageLine, type AssistantEvent, type Copy, type ConversationView, type MessageContext, type Proposal, type Shown} from './assistant.js';
+    import {EMPTY, apply, dropCopy, errorText, fullness, loadCopies, markdown, noteLine, noteUndo, noteUndone, providerName, replaceProposal, storeCopy, toolText, usageLine, type AssistantEvent, type Copy, type ConversationView, type MessageContext, type NoteEvent, type Proposal, type Shown} from './assistant.js';
 
     let {
         open = $bindable(false),
@@ -259,6 +259,23 @@
         }
     }
 
+    /** Undoes a note the assistant wrote or forgot; the line says so. */
+    async function undoNote(seq: number, e: NoteEvent) {
+        if (acting) return;
+        acting = 'note';
+        try {
+            const u = noteUndo(e);
+            if (u.method === 'DELETE') await del(u.path);
+            else await post(u.path, u.body);
+            shown = noteUndone(shown, seq);
+            keep();
+        } catch (err) {
+            error = errorOf(err);
+        } finally {
+            acting = '';
+        }
+    }
+
     /** Applies, discards or undoes a proposal; its card shows the answer at once. */
     async function act(p: Proposal, what: 'apply' | 'discard' | 'undo') {
         if (!conv || acting) return;
@@ -344,6 +361,17 @@
             {:else if item.kind === 'proposal'}
                 <ProposalCard proposal={item.proposal} busy={acting !== ''} {readOnly} onapply={() => act(item.proposal, 'apply')} ondiscard={() => act(item.proposal, 'discard')}
                     onundo={() => act(item.proposal, 'undo')} onopen={() => onopen(item.proposal)} />
+            {:else if item.kind === 'note'}
+                <div class="lgc-assistant-note lgc-small" data-testid="assistant-note" data-action={item.event.action}>
+                    <span class="lgc-cut" title={noteLine(item.event)}>{noteLine(item.event)}</span>
+                    <span class="lgc-assistant-note-act">
+                        {#if item.undone}
+                            <span class="lgc-muted" data-testid="assistant-note-undone">{t('Undone')}</span>
+                        {:else}
+                            <button class="lgc-linklike" disabled={readOnly || acting !== ''} onclick={() => undoNote(item.seq, item.event)} data-testid="assistant-note-undo">{t('Undo')}</button>
+                        {/if}
+                    </span>
+                </div>
             {:else}
                 <div class="lgc-assistant-error" role="alert" data-testid="assistant-error" data-code={item.code}>{item.text}</div>
             {/if}

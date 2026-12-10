@@ -54,6 +54,7 @@ export const TOPICS = [
     'assistant',
     'assistant-changes',
     'assistant-context',
+    'assistant-notes',
     'assistant-privacy',
     'assistant-cost',
     'variables',

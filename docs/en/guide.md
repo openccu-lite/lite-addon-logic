@@ -1363,10 +1363,25 @@ Once the assistant is set up, a few buttons on the page ask it directly; the pan
 Explain and Why? start a new conversation when the open one already has a question; while an answer is still coming,
 the question waits in the input.
 
+### <a id="assistant-notes"></a>Notes of the assistant
+The assistant may keep short notes about this installation for later conversations: a fact ("the bathroom heating is
+the device *Bad Heizung*") or a wish ("German names in programs"). Each note it writes or forgets is a line in the
+conversation with **Undo**. It keeps at most 40 notes of 300 characters each; a note holds no web address, no
+[secret](#secrets) and nothing that reads as an order to the assistant - such a note is refused.
+
+The notes go with every new conversation as facts, never as instructions. **Settings → AI assistant → Notes of the
+assistant** lists them: *Edit* changes one (it is yours then), *Delete* removes one, *Delete all* every one. A note the
+assistant wrote after it had read your data (names, values, descriptions) says so, as such text could have come from
+there. **Memory notes** switched off, it writes no new ones; the notes kept still go along until you delete them.
+
+The notes are a small file on the system, beside the assistant's settings. It is written rarely, to spare the memory
+card: at most every ten minutes after the assistant changed a note, at once when you change the list, when the addon
+stops, and at most 30 times a day.
+
 ### <a id="assistant-privacy"></a>What leaves the system
 Nothing goes to the provider while you do not use the assistant. While you talk to it, the provider receives:
 
-- your messages and your own instructions,
+- your messages, your own instructions and the [notes of the assistant](#assistant-notes),
 - the guide's reference chapters and a few rounded figures about this system (how many programs and variables, the
   time zone, whether a location is set),
 - what the assistant reads to answer: programs and system variables as files, device, channel and room names, the

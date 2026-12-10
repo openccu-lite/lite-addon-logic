@@ -19,6 +19,9 @@ import {
     loadCopies,
     markdown,
     newForm,
+    noteLine,
+    noteUndo,
+    noteUndone,
     proposalState,
     proposalTitle,
     providerName,
@@ -28,6 +31,7 @@ import {
     toolText,
     usageLine,
     type AssistantEvent,
+    type NoteEvent,
     type Copy,
     type Proposal,
     type UsageEvent,
@@ -141,7 +145,7 @@ describe('the assistant on the page', () => {
         s = apply(s, [ev(18, {type: 'user'}), ev(19, {type: 'text'}), ev(20, {type: 'state'}), ev(21, {type: 'usage'}), ev(22, {type: 'error'})]);
         expect(s.items.at(-2)).toMatchObject({kind: 'answer', text: ''});
         expect(s.usage?.today).toBe(25_000);
-        // a note is for a later phase: kept as seen, not shown yet
+        // a note event without its note shows nothing
         expect(apply(s, [ev(23, {type: 'note'})]).items).toHaveLength(s.items.length);
     });
 
@@ -262,5 +266,27 @@ describe('the assistant on the page', () => {
         storeCopy(copy('z'));
         expect(loadCopies().map((c) => c.id)).toEqual(['z']);
         expect(dropCopy('z')).toEqual([]);
+    });
+});
+
+describe('the notes in the conversation', () => {
+    const note = {id: 'n3', text: 'Der Flur heißt Diele.', created: '2026-12-10T12:00:00Z', by: 'assistant' as const};
+    it('are a line each, with what Undo does, and a line whose Undo was used says so', () => {
+        i18n.language = 'en';
+        const kept: NoteEvent = {action: 'remembered', note};
+        const gone: NoteEvent = {action: 'forgot', note};
+        const shown = apply(EMPTY, [
+            {seq: 1, type: 'note', time: '', note: kept},
+            {seq: 2, type: 'note', time: '', note: gone},
+        ] as AssistantEvent[]);
+        expect(shown.items.map((i) => i.kind)).toEqual(['note', 'note']);
+        expect(noteLine(kept)).toBe('Noted: Der Flur heißt Diele.');
+        expect(noteLine(gone)).toBe('Forgot: Der Flur heißt Diele.');
+        expect(noteUndo(kept)).toEqual({method: 'DELETE', path: 'api/v1/assistant/notes/n3'});
+        expect(noteUndo(gone)).toEqual({method: 'POST', path: 'api/v1/assistant/notes', body: {note}});
+        const after = noteUndone(shown, 2);
+        expect(after.items.map((i) => (i.kind === 'note' ? !!i.undone : null))).toEqual([false, true]);
+        i18n.language = 'de';
+        expect(noteLine(kept)).toBe('Gemerkt: Der Flur heißt Diele.');
     });
 });

@@ -155,6 +155,23 @@ export interface AssistantEvent {
     usage?: UsageEvent;
     code?: string;
     proposal?: Proposal;
+    note?: NoteEvent;
+}
+
+/** A memory note the assistant keeps across conversations (Settings lists them). */
+export interface Note {
+    id: string;
+    text: string;
+    created: string;
+    by: 'assistant' | 'person';
+    /** written after the assistant had read the person's data in that conversation */
+    after_data?: boolean;
+}
+
+/** A note the assistant wrote or forgot: a line in the conversation, with Undo. */
+export interface NoteEvent {
+    action: 'remembered' | 'forgot';
+    note: Note;
 }
 
 export interface ConversationView {
@@ -306,7 +323,8 @@ export type Item =
     | {kind: 'answer'; seq: number; text: string}
     | {kind: 'tool'; seq: number; tool: ToolEvent}
     | {kind: 'error'; seq: number; code: string; text: string}
-    | {kind: 'proposal'; seq: number; proposal: Proposal};
+    | {kind: 'proposal'; seq: number; proposal: Proposal}
+    | {kind: 'note'; seq: number; event: NoteEvent; undone?: boolean};
 
 export interface Shown {
     items: Item[];
@@ -353,6 +371,9 @@ export function apply(shown: Shown, events: AssistantEvent[]): Shown {
             case 'proposal':
                 put(items, e.proposal!, e.seq);
                 break;
+            case 'note':
+                if (e.note) items.push({kind: 'note', seq: e.seq, event: e.note});
+                break;
             case 'error':
                 items.push({kind: 'error', seq: e.seq, code: e.code ?? '', text: errorText(e.code, e.text)});
                 break;
@@ -374,6 +395,21 @@ function put(items: Item[], proposal: Proposal, seq: number) {
     const at = items.findIndex((i) => i.kind === 'proposal' && i.proposal.id === proposal.id);
     if (at >= 0) items[at] = {kind: 'proposal', seq: items[at]!.seq, proposal};
     else items.push({kind: 'proposal', seq, proposal});
+}
+
+/** A note line whose Undo was used: it says so, and Undo is gone. */
+export function noteUndone(shown: Shown, seq: number): Shown {
+    return {...shown, items: shown.items.map((i) => (i.kind === 'note' && i.seq === seq ? {...i, undone: true} : i))};
+}
+
+/** The line of a note the assistant wrote or forgot. */
+export function noteLine(e: NoteEvent): string {
+    return e.action === 'remembered' ? t('Noted: {text}', {text: e.note.text}) : t('Forgot: {text}', {text: e.note.text});
+}
+
+/** What a note line's Undo does: forget a written note, put a forgotten one back. */
+export function noteUndo(e: NoteEvent): {method: 'DELETE' | 'POST'; path: string; body?: unknown} {
+    return e.action === 'remembered' ? {method: 'DELETE', path: `api/v1/assistant/notes/${e.note.id}`} : {method: 'POST', path: 'api/v1/assistant/notes', body: {note: e.note}};
 }
 
 /** What an apply, discard or undo answered, shown at once (the events bring it again). */

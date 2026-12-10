@@ -41,7 +41,7 @@ func newAssistantEnv(t *testing.T, token string, rules ...fakellm.Rule) *assista
 	t.Cleanup(fs.Close)
 	e := &env{t: t, svc: svc, sys: &fakeSystem{}, now: time.Unix(1800000000, 0)}
 	o := Options{Service: svc, System: e.sys, Now: func() time.Time { return e.now }}
-	a := assistant.New(assistant.Options{Settings: assistant.OpenSettings(t.TempDir(), nil), Backend: NewAssistantBackend(o), Applier: NewAssistantApplier(o)})
+	a := assistant.New(assistant.Options{Settings: assistant.OpenSettings(t.TempDir(), nil), Backend: NewAssistantBackend(o), Applier: NewAssistantApplier(o), Notes: assistant.OpenNotes(t.TempDir(), nil, nil)})
 	t.Cleanup(a.Close)
 	o.Assistant = a
 	o.Wrap = func(h http.Handler) http.Handler {

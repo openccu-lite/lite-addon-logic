@@ -66,7 +66,8 @@ func (a *Assistant) dynamic(lang string) string {
 		b.WriteString(ins)
 		b.WriteString("\n")
 	}
-	if a.o.Notes != nil && !a.o.Settings.Config().NoNotes {
+	// the notes the assistant kept go along even when it may not write new ones
+	if a.o.Notes != nil && (!a.o.Settings.Config().NoNotes || len(a.o.Notes.List()) > 0) {
 		b.WriteString("\n# Memory notes\n\n")
 		b.WriteString(a.o.Notes.Prompt())
 	}

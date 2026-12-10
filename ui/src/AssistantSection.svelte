@@ -5,6 +5,7 @@
     // off, and this section is the only place that shows it.
     import {i18n, t} from 'occulite-ui/i18n';
 
+    import AssistantNotes from './AssistantNotes.svelte';
     import ConfirmDialog from './ConfirmDialog.svelte';
     import HelpLink from './HelpLink.svelte';
     import {ApiError, get, post, put} from './api.js';
@@ -26,6 +27,7 @@
 
     // the general settings follow what is stored until somebody types
     let runtime = $state(true);
+    let notesOn = $state(true);
     let limit = $state('');
     let instructions = $state('');
     let touched = $state(false);
@@ -37,6 +39,7 @@
         loaded = true;
         if (!touched) {
             runtime = c.runtime_values;
+            notesOn = c.notes;
             limit = c.daily_limit ? String(c.daily_limit) : '';
             instructions = c.instructions;
         }
@@ -155,7 +158,7 @@
                 runtime_values: runtime,
                 daily_limit: n,
                 instructions,
-                notes: config.notes,
+                notes: notesOn,
             });
             touched = false;
             take(c);
@@ -280,6 +283,14 @@
                 <HelpLink topic="assistant-privacy" />
             </span>
         </label>
+        <label class="lgc-field lgc-assistant-check">
+            <span>{t('Memory notes')}</span>
+            <span class="lgc-assistant-switch">
+                <input type="checkbox" bind:checked={notesOn} onchange={() => (touched = true)} data-testid="assistant-notes-on" />
+                {t('the assistant may keep notes about this installation for later conversations')}
+                <HelpLink topic="assistant-notes" />
+            </span>
+        </label>
         <label class="lgc-field">
             <span>{t('Daily limit')}</span>
             <input class="hmm-input lgc-num-input" type="text" inputmode="numeric" bind:value={limit} oninput={() => (touched = true)} placeholder={t('none')} data-testid="assistant-limit" />
@@ -298,6 +309,7 @@
             {#if generalError}<span class="lgc-bad" title={generalError}>{generalError}</span>{:else if generalSaved}{generalSaved}{:else}&nbsp;{/if}
         </p>
     </form>
+    <AssistantNotes />
 </section>
 <ConfirmDialog
     open={ask === 'remove'}

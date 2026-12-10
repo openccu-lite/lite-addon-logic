@@ -3521,3 +3521,55 @@ button.lgc-ed-convert {
     flex-wrap: wrap;
     gap: 16px;
 }
+
+/* the memory notes (task 81): a line in the conversation with Undo in a box of its own, and
+   the list in Settings, whose rows keep their height when a note is edited */
+.lgc-assistant-note {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 2px 0;
+    color: var(--hmm-text-muted, #777);
+}
+
+.lgc-assistant-note > .lgc-cut {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lgc-assistant-note-act {
+    flex: none;
+    min-width: 7rem;
+    text-align: right;
+}
+
+.lgc-assistant-notes {
+    margin-top: 16px;
+}
+
+.lgc-assistant-noterow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 3.2rem;
+    border-top: 1px solid var(--hmm-border, #ddd);
+}
+
+.lgc-assistant-notetext {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lgc-assistant-noteedit {
+    display: flex;
+    flex: 1 1 auto;
+    gap: 8px;
+    min-width: 0;
+}
+
+.lgc-assistant-noteedit > input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
