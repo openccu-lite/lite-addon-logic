@@ -12,6 +12,9 @@
   stays behind. A battery device that is asleep gets the rest when it wakes up. *Test: short / long* makes the
   receiver act as on a key press; a deleted link can be made again with *Undo*. Changing links needs the level
   *configure* or above.
+- **Users at *configure* and *operate* open Logic's page** with the Direct links tab alone: *configure* makes and
+  changes links, *operate* sees them. Programs, variables, settings, the assistant and the import stay with
+  *administer*.
 - **A journal of link changes** (*Changes*): who changed which link through Logic, when, and what it was before and
   after; a link's page shows its own entries.
 - **An expert view** (*Settings → Direct links*), kept with the user account: a device's internal links, the central

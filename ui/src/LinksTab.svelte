@@ -28,7 +28,8 @@
         query: LinksQuery;
         /** `<iface>/<sender>/<receiver>` (a link) or `outputs/<iface>/<id>` (an output), '' for the list. */
         item?: string;
-        onprogram: (key: string) => void;
+        /** Opens a program; absent where the session may not see the programs (configure, operate). */
+        onprogram?: (key: string) => void;
     } = $props();
 
     let list = $state<LinkList | null>(null);

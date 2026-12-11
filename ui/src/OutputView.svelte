@@ -15,7 +15,7 @@
         onback,
         onlink,
         onprogram,
-    }: {iface: string; id: string; onback: () => void; onlink: (item: string) => void; onprogram: (key: string) => void} = $props();
+    }: {iface: string; id: string; onback: () => void; onlink: (item: string) => void; onprogram?: (key: string) => void} = $props();
 
     let out = $state<Output | null>(null);
     let error = $state('');
@@ -71,8 +71,8 @@
                                 <div>
                                 {#each c.feeders as f, i (i)}
                                     <div class="lgc-cut" data-testid="output-feeder" data-kind={f.kind}>
-                                        {#if f.kind === 'program' && f.program}
-                                            <button class="lgc-linklike" onclick={() => onprogram(f.program!)}>{feederText(f, out.family)}</button>
+                                        {#if f.kind === 'program' && f.program && onprogram}
+                                            <button class="lgc-linklike" onclick={() => onprogram?.(f.program!)}>{feederText(f, out.family)}</button>
                                         {:else if (f.kind === 'link' || f.kind === 'internal') && f.sender}
                                             <button class="lgc-linklike" onclick={() => onlink(`${out!.interface}/${f.sender}/${c.address}`)}>{feederText(f, out.family)}</button>
                                             {#if f.kind === 'internal'}<span class="lgc-muted lgc-small">({t('device key')})</span>{/if}

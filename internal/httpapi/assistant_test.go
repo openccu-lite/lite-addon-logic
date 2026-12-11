@@ -46,9 +46,9 @@ func newAssistantEnv(t *testing.T, token string, rules ...fakellm.Rule) *assista
 	o.Assistant = a
 	o.Wrap = func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			info := &addonkit.SessionInfo{User: "anna"}
+			info := &addonkit.SessionInfo{User: "anna", Level: addonkit.LevelAdmin}
 			if token != "" {
-				info = &addonkit.SessionInfo{Token: token}
+				info = &addonkit.SessionInfo{Token: token, Level: addonkit.LevelAdmin}
 			}
 			h.ServeHTTP(w, addonkit.WithSession(r, info))
 		})

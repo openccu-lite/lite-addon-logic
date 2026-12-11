@@ -33,7 +33,7 @@
         canChange?: boolean;
         onback: () => void;
         onoutput: (iface: string, id: string) => void;
-        onprogram: (key: string) => void;
+        onprogram?: (key: string) => void;
         onremoved?: (s: Snapshot, title: string) => void;
     } = $props();
 
@@ -159,7 +159,7 @@
         {#if detail.programs?.length}
             <p class="lgc-notice" data-testid="link-programs">
                 ⚠ {t('Logic programs switch the same channel:')}
-                {#each detail.programs as p, i (p.key)}{i ? ', ' : ' '}<button class="lgc-linklike" onclick={() => onprogram(p.key)}>{p.name}</button>{/each}
+                {#each detail.programs as p, i (p.key)}{i ? ', ' : ' '}{#if onprogram}<button class="lgc-linklike" onclick={() => onprogram?.(p.key)}>{p.name}</button>{:else}{p.name}{/if}{/each}
             </p>
         {/if}
         {#if canChange}

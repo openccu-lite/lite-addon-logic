@@ -48,19 +48,19 @@ type linksAPI struct {
 }
 
 func (a *linksAPI) routes(mux *http.ServeMux) {
-	handle(mux, "GET /api/v1/links", a.list)
-	handle(mux, "POST /api/v1/links/reload", a.reload)
-	handle(mux, "GET /api/v1/links/candidates", a.candidates)
-	handle(mux, "GET /api/v1/links/{iface}/{sender}/{receiver}", a.link)
-	handle(mux, "GET /api/v1/links/senders", a.senders)
-	handle(mux, "GET /api/v1/links/draft", a.draft)
-	handle(mux, "GET /api/v1/links/journal", a.journalList)
-	handle(mux, "POST /api/v1/links/plan", a.plan)
-	handle(mux, "POST /api/v1/links/apply", a.apply)
-	handle(mux, "DELETE /api/v1/links/{iface}/{sender}/{receiver}", a.remove)
-	handle(mux, "POST /api/v1/links/{iface}/{sender}/{receiver}/test", a.test)
-	handle(mux, "GET /api/v1/outputs", a.outputs)
-	handle(mux, "GET /api/v1/outputs/{iface}/{id}", a.output)
+	handleOpen(mux, "GET /api/v1/links", a.list)
+	handleOpen(mux, "POST /api/v1/links/reload", a.reload)
+	handleOpen(mux, "GET /api/v1/links/candidates", a.candidates)
+	handleOpen(mux, "GET /api/v1/links/{iface}/{sender}/{receiver}", a.link)
+	handleOpen(mux, "GET /api/v1/links/senders", a.senders)
+	handleOpen(mux, "GET /api/v1/links/draft", a.draft)
+	handleOpen(mux, "GET /api/v1/links/journal", a.journalList)
+	handleOpen(mux, "POST /api/v1/links/plan", a.plan)
+	handleOpen(mux, "POST /api/v1/links/apply", a.apply)
+	handleOpen(mux, "DELETE /api/v1/links/{iface}/{sender}/{receiver}", a.remove)
+	handleOpen(mux, "POST /api/v1/links/{iface}/{sender}/{receiver}/test", a.test)
+	handleOpen(mux, "GET /api/v1/outputs", a.outputs)
+	handleOpen(mux, "GET /api/v1/outputs/{iface}/{id}", a.output)
 }
 
 func lang(r *http.Request) string {
@@ -170,28 +170,30 @@ func (a *linksAPI) output(w http.ResponseWriter, r *http.Request) {
 
 // The session's tier decides what it may do with links (decided 2026-12-11): configure and above
 // make, change and remove them; operate sees them and may set a virtual channel's level; read only
-// sees. The kit's session names admin, user and guest - openccu-lite's administer is admin, its
-// configure and operate are both user - so a user session is taken as operate: it cannot be told
-// from configure, and a write must not open up by doubt. (Logic's page asks for admin today, so
-// only administer sessions reach these routes; the check holds where that ever changes.)
+// sees. The kit keeps openccu-lite's tier beside its level (SessionInfo.Tier); where there is none
+// (an API token, a system that answers a role only) the level stands for it: admin is administer,
+// user is operate - a write never opens up by doubt.
 func tierOf(r *http.Request) string {
 	s := addonkit.FromRequest(r)
 	if s == nil {
 		// development without the session check
-		return "administer"
+		return addonkit.TierAdminister
+	}
+	if s.Tier != "" {
+		return s.Tier
 	}
 	switch s.Level {
 	case addonkit.LevelAdmin:
-		return "administer"
+		return addonkit.TierAdminister
 	case addonkit.LevelUser:
-		return "operate"
+		return addonkit.TierOperate
 	}
-	return "read"
+	return addonkit.TierRead
 }
 
 func canChange(r *http.Request) bool {
 	t := tierOf(r)
-	return t == "administer" || t == "configure"
+	return t == addonkit.TierAdminister || t == addonkit.TierConfigure
 }
 
 // who names the session's user for the journal.

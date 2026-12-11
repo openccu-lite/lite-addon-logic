@@ -2,7 +2,7 @@ module github.com/openccu-lite/lite-addon-logic
 
 go 1.26.0
 
-require github.com/hobbyquaker/ccu-addon-kit/go v0.0.0-20261125220423-1f064ae6e9c8
+require github.com/hobbyquaker/ccu-addon-kit/go v0.0.0-20261211133456-895ca9245dfe
 
 require github.com/yuin/goldmark v1.8.7
 

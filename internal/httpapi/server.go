@@ -57,9 +57,32 @@ type server struct {
 	o Options
 }
 
+// handle serves a route only to an administer session (and to a token of Full access): the
+// programs, the variables, the settings, the assistant and the import. The page itself admits
+// configure and operate sessions too (cmd/logic's checker needs user), for the direct links.
 func handle(mux *http.ServeMux, pattern string, h http.HandlerFunc) {
 	Routes = append(Routes, pattern)
+	mux.HandleFunc(pattern, administer(h))
+}
+
+// handleOpen serves a route to every session the page admits - administer, configure and
+// operate (and a token of the scope addon:logic): the direct links, whose handlers decide by
+// the session's tier what it may change, the account's settings, the health and the session.
+func handleOpen(mux *http.ServeMux, pattern string, h http.HandlerFunc) {
+	Routes = append(Routes, pattern)
 	mux.HandleFunc(pattern, h)
+}
+
+// administer refuses a session below administer with 403 forbidden. Without a session (the
+// development daemon without the check) everything is served.
+func administer(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if s := addonkit.FromRequest(r); s != nil && !addonkit.Admits(addonkit.LevelAdmin, s.Level) {
+			addonkit.WriteError(w, http.StatusForbidden, "forbidden", "this needs a session of the level administer")
+			return
+		}
+		next(w, r)
+	}
 }
 
 // New builds the handler.
@@ -68,7 +91,8 @@ func New(o Options) http.Handler {
 	s := &server{o: o}
 	Routes = nil
 	api := http.NewServeMux()
-	handle(api, "GET /api/v1/health", s.health)
+	handleOpen(api, "GET /api/v1/health", s.health)
+	handleOpen(api, "GET /api/v1/session", session)
 	if o.DevClock != nil {
 		handle(api, "GET /api/v1/dev/clock", s.devClock)
 		handle(api, "POST /api/v1/dev/clock", s.devClock)
@@ -84,8 +108,8 @@ func New(o Options) http.Handler {
 		if o.Links != nil {
 			(&linksAPI{l: o.Links, journal: o.Journal}).routes(api)
 		}
-		handle(api, "GET /api/v1/preferences", s.prefsGet)
-		handle(api, "PUT /api/v1/preferences", s.prefsPut)
+		handleOpen(api, "GET /api/v1/preferences", s.prefsGet)
+		handleOpen(api, "PUT /api/v1/preferences", s.prefsPut)
 		handle(api, "GET /api/v1/overview", a.overview)
 		handle(api, "POST /api/v1/programs", a.createProgram)
 		handle(api, "PUT /api/v1/programs/{key}", a.updateProgram)
@@ -204,4 +228,16 @@ func (s *server) guide(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(page)
+}
+
+// session tells the page what this session may do: administer sees every tab; configure and
+// operate see the direct links only (configure changes them, operate sees them and may set a
+// level).
+func session(w http.ResponseWriter, r *http.Request) {
+	s := addonkit.FromRequest(r)
+	writeJSON(w, http.StatusOK, map[string]any{
+		"tier":       tierOf(r),
+		"administer": s == nil || addonkit.Admits(addonkit.LevelAdmin, s.Level),
+		"can_change": canChange(r),
+	})
 }

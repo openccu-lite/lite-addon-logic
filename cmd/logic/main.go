@@ -227,7 +227,10 @@ func run(o options) error {
 	}()
 	logf("the interface %s answers on %s", rpciface.Interface, il.Addr())
 
-	wrap := func(h http.Handler) http.Handler { return h }
+	// without the session check (development and the page's tests) a request may name the tier it
+	// stands for in X-Logic-Dev-Tier (administer, configure, operate, read): the routes then
+	// answer as for such a session. Never without -no-session-check.
+	wrap := devTier
 	// the account's settings of the addon (the expert view): with the system, in memory without
 	// the session check
 	var userPrefs httpapi.Prefs = &prefs.Client{Base: o.base, Addon: o.id}
@@ -235,7 +238,7 @@ func run(o options) error {
 		userPrefs = &prefs.Memory{}
 	}
 	if !o.noSession {
-		c := addonkit.NewChecker(addonkit.SessionOptions{Base: o.base, Need: addonkit.LevelAdmin, AddonID: o.id, OnRefused: func(r *http.Request, reason string) {
+		c := addonkit.NewChecker(addonkit.SessionOptions{Base: o.base, Need: addonkit.LevelUser, AddonID: o.id, OnRefused: func(r *http.Request, reason string) {
 			logf("refused %s %s: %s", r.Method, r.URL.Path, reason)
 		}})
 		wrap = c.Handler
@@ -386,4 +389,16 @@ func programWriters(svc *service.Service) map[string][]links.ProgramRef {
 		}
 	}
 	return out
+}
+
+// devTier attaches a session of the tier a request names in X-Logic-Dev-Tier (development only:
+// the daemon serves it only without the session check); a request without it has no session,
+// which the routes take as administer.
+func devTier(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if t := addonkit.TierOf(r.Header.Get("X-Logic-Dev-Tier")); t != "" {
+			r = addonkit.WithSession(r, &addonkit.SessionInfo{User: "dev-" + t, Level: addonkit.LevelOf(t, ""), Tier: t})
+		}
+		next.ServeHTTP(w, r)
+	})
 }

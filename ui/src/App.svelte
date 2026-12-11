@@ -48,6 +48,10 @@
     let linkOpen = $state(first.tab === 'links' ? first.item : '');
     let version = $state('');
     let loadError = $state('');
+    // what this session may do (api/v1/session): administer sees every tab; configure and operate
+    // see the direct links only - configure changes them, operate sees them (decided 2026-12-11)
+    let access = $state<{tier: string; administer: boolean; can_change: boolean} | null>(null);
+    const administer = $derived(access?.administer ?? false);
     let overview = $state<Overview | null>(null);
 
     // the import
@@ -61,6 +65,7 @@
     const message = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
     async function refresh() {
+        if (!administer) return;
         try {
             overview = await get<Overview>('api/v1/overview');
             loadError = '';
@@ -70,6 +75,7 @@
     }
 
     async function refreshImport() {
+        if (!administer) return;
         try {
             const st = await get<{system: boolean; pending?: Preview}>('api/v1/import');
             system = st.system;
@@ -102,15 +108,10 @@
             (h) => (version = h.version),
             (e: Error) => (loadError = e.message),
         );
-        get<Codes>('api/v1/import/codes').then(
-            (c) => (codes = c),
-            () => {},
-        );
-        refresh();
-        refreshImport();
-        get<AssistantConfig>('api/v1/assistant/config').then(
-            (c) => (assistantUI.ready = c.ready),
-            () => {},
+        // (a session that cannot be asked is taken as administer: the routes refuse what it may not)
+        get<{tier: string; administer: boolean; can_change: boolean}>('api/v1/session').then(
+            (a) => start(a),
+            () => start({tier: 'administer', administer: true, can_change: true}),
         );
         const timer = setInterval(() => {
             if (document.visibilityState === 'visible') refresh();
@@ -121,6 +122,31 @@
             window.removeEventListener('popstate', onHash);
         };
     });
+
+    // the page as this session may see it: everything for administer, the direct links alone else
+    function start(a: {tier: string; administer: boolean; can_change: boolean}) {
+        access = a;
+        if (!a.administer) {
+            if (tab !== 'links') {
+                inPlace = true;
+                openProgram = '';
+                historyProgram = '';
+                linkOpen = '';
+                tab = 'links';
+            }
+            return;
+        }
+        get<Codes>('api/v1/import/codes').then(
+            (c) => (codes = c),
+            () => {},
+        );
+        refresh();
+        refreshImport();
+        get<AssistantConfig>('api/v1/assistant/config').then(
+            (c) => (assistantUI.ready = c.ready),
+            () => {},
+        );
+    }
 
     // an action: do it, say what went wrong, show the new state
     async function act(f: () => Promise<unknown>): Promise<boolean> {
@@ -186,6 +212,7 @@
     let editorDirty = $state(false);
     let wanted = $state<Route | null>(null);
     function go(to: string) {
+        if (!administer && to !== 'links') return;
         if (to !== tab) show({tab: to, item: to === 'history' ? historyProgram : ''});
         // (the links tab's button shows its list, also from a link or an output)
         else if (to === 'links' && linkOpen) show({tab: to, item: ''});
@@ -295,16 +322,20 @@
         importError = '';
     }
 
-    const tabs = $derived([
-        {id: 'programs', label: t('Programs')},
-        {id: 'links', label: t('Direct links')},
-        {id: 'variables', label: t('System variables')},
-        {id: 'schedule', label: t('Schedule')},
-        {id: 'triggers', label: t('Triggers')},
-        {id: 'history', label: t('History')},
-        {id: 'import', label: t('Import')},
-        {id: 'settings', label: t('Settings')},
-    ]);
+    const tabs = $derived(
+        access && !administer
+            ? [{id: 'links', label: t('Direct links')}]
+            : [
+                  {id: 'programs', label: t('Programs')},
+                  {id: 'links', label: t('Direct links')},
+                  {id: 'variables', label: t('System variables')},
+                  {id: 'schedule', label: t('Schedule')},
+                  {id: 'triggers', label: t('Triggers')},
+                  {id: 'history', label: t('History')},
+                  {id: 'import', label: t('Import')},
+                  {id: 'settings', label: t('Settings')},
+              ],
+    );
     const alarms = $derived(overview?.alarms.length ?? 0);
 
     // the AI assistant: its button in the bar only once a provider is set up (until then it is
@@ -328,9 +359,9 @@
             {#if assistantUI.ready}
                 <button class="hmm-button lgc-assistant-toggle" class:lgc-assistant-on={assistantOpen} onclick={() => (assistantOpen = !assistantOpen)} aria-pressed={assistantOpen} title={t('AI assistant')} data-testid="assistant-toggle">{t('Assistant')}</button>
             {/if}
-            <button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
+            {#if administer}<button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
                 {t('{n} alarms', {n: alarms}, alarms)}
-            </button>
+            </button>{/if}
             {#if version}<span class="hmm-header-text" title={t('Version {v}', {v: version})} data-testid="version">{t('Version {v}', {v: version})}</span>{/if}
             <HelpLink topic="overview" />
             {#if !theme.followsShell}
@@ -349,7 +380,11 @@
     {/each}
     <div class="lgc-beside">
     <main class="lgc-page" data-testid="page-{tab}">
-        {#if tab === 'import'}
+        {#if tab === 'links' && access}
+            <LinksTab bind:query={linksQuery} bind:item={linkOpen} onprogram={administer ? openIn : undefined} />
+        {:else if !administer}
+            <p class="lgc-muted">{t('Loading…')}</p>
+        {:else if tab === 'import'}
             <ImportTab {system} {preview} {applied} {codes} busy={importBusy} error={importError} onread={read} onapply={apply} ondiscard={discard}
                 ondone={() => { applied = null; go('programs'); }} />
         {:else if !overview}
@@ -358,8 +393,6 @@
             <ProgramsTab {overview} bind:open={openProgram} bind:proposal={proposalEdit} bind:table={tables.programs} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
                 onsave={saveProgram} ondelete={deleteProgram} ondirty={(d) => (editorDirty = d)} onrefresh={refresh}
                 onlink={(item) => show({tab: 'links', item})} />
-        {:else if tab === 'links'}
-            <LinksTab bind:query={linksQuery} bind:item={linkOpen} onprogram={openIn} />
         {:else if tab === 'schedule'}
             <ScheduleTab {overview} onopen={openIn} onrun={runPending} oncancel={cancelPending} />
         {:else if tab === 'triggers'}

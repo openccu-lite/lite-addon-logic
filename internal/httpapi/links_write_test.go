@@ -116,8 +116,9 @@ func TestLinkWriteRoutes(t *testing.T) {
 	}
 }
 
-// The session's tier: administer changes links, a user session (configure or operate - the kit
-// does not tell them apart) only sets a level, a guest nothing; the journal names who it was.
+// The session's tier: administer and configure change links, operate only sets a level (and a
+// user level without a tier - a token of addon:logic - is taken as operate), a guest nothing;
+// the journal names who it was.
 func TestLinkTiers(t *testing.T) {
 	fl := &fakeLinks{}
 	a := &linksAPI{l: fl}
@@ -140,6 +141,13 @@ func TestLinkTiers(t *testing.T) {
 		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "POST", "/api/v1/links/I/A:1/B:1/test", "", 403, ""},
 		{&addonkit.SessionInfo{Level: addonkit.LevelGuest, Public: true}, "POST", "/api/v1/links/apply", level, 403, ""},
 		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "POST", "/api/v1/links/plan", plan, 200, "check HmIP-RF 1"},
+		{&addonkit.SessionInfo{User: "carl", Level: addonkit.LevelUser, Tier: "configure"}, "POST", "/api/v1/links/apply", plan, 200, "apply HmIP-RF 1 carl"},
+		{&addonkit.SessionInfo{User: "carl", Level: addonkit.LevelUser, Tier: "configure"}, "DELETE", "/api/v1/links/I/A:1/B:1", "", 200, "remove I A:1 B:1 carl"},
+		{&addonkit.SessionInfo{User: "carl", Level: addonkit.LevelUser, Tier: "configure"}, "POST", "/api/v1/links/I/A:1/B:1/test", "", 200, ""},
+		{&addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}, "POST", "/api/v1/links/apply", plan, 403, ""},
+		{&addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}, "POST", "/api/v1/links/apply", level, 200, "apply HmIP-RF 1 olga"},
+		{&addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}, "DELETE", "/api/v1/links/I/A:1/B:1", "", 403, ""},
+		{&addonkit.SessionInfo{User: "rita", Level: addonkit.LevelGuest, Tier: "read"}, "POST", "/api/v1/links/apply", level, 403, ""},
 	} {
 		fl.asked = nil
 		req := httptest.NewRequest(c.method, c.url, strings.NewReader(c.body))
@@ -160,6 +168,9 @@ func TestLinkTiers(t *testing.T) {
 		{&addonkit.SessionInfo{Level: addonkit.LevelAdmin}, "administer", true},
 		{&addonkit.SessionInfo{Level: addonkit.LevelUser}, "operate", false},
 		{&addonkit.SessionInfo{Level: addonkit.LevelGuest}, "read", false},
+		{&addonkit.SessionInfo{Level: addonkit.LevelUser, Tier: "configure"}, "configure", true},
+		{&addonkit.SessionInfo{Level: addonkit.LevelUser, Tier: "operate"}, "operate", false},
+		{&addonkit.SessionInfo{Level: addonkit.LevelAdmin, Tier: "administer"}, "administer", true},
 	} {
 		req := httptest.NewRequest("GET", "/api/v1/links", nil)
 		w := httptest.NewRecorder()
@@ -168,6 +179,67 @@ func TestLinkTiers(t *testing.T) {
 		_ = json.Unmarshal(w.Body.Bytes(), &out)
 		if out["tier"] != c.tier || out["can_change"] != c.change {
 			t.Errorf("%v: %v", c.s.Level, out)
+		}
+	}
+}
+
+// The page admits configure and operate sessions for the direct links; every other route of
+// the API stays administer's. /session tells the page which it is.
+func TestRouteTiers(t *testing.T) {
+	e := newEnv(t)
+	h := New(Options{Service: e.svc, System: e.sys, Links: &fakeLinks{}, Prefs: &prefs.Memory{}, Version: "t"})
+	call := func(s *addonkit.SessionInfo, method, url string) (int, map[string]any) {
+		req := httptest.NewRequest(method, url, nil)
+		if s != nil {
+			req = addonkit.WithSession(req, s)
+		}
+		if method != "GET" {
+			req.Header.Set("X-CCU-Addon-Request", "1")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		var out map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &out)
+		return w.Code, out
+	}
+	admin := &addonkit.SessionInfo{User: "anna", Level: addonkit.LevelAdmin, Tier: "administer"}
+	configure := &addonkit.SessionInfo{User: "carl", Level: addonkit.LevelUser, Tier: "configure"}
+	operate := &addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}
+	unknown := &addonkit.SessionInfo{User: "uwe", Level: addonkit.LevelUnknown}
+	for _, c := range []struct {
+		s           *addonkit.SessionInfo
+		method, url string
+		status      int
+	}{
+		{admin, "GET", "/api/v1/overview", 200},
+		{nil, "GET", "/api/v1/overview", 200},
+		{configure, "GET", "/api/v1/overview", 403},
+		{operate, "GET", "/api/v1/overview", 403},
+		{unknown, "GET", "/api/v1/overview", 403},
+		{configure, "GET", "/api/v1/settings", 403},
+		{operate, "POST", "/api/v1/programs/x/run", 403},
+		{configure, "GET", "/api/v1/import", 403},
+		{configure, "GET", "/api/v1/links", 200},
+		{operate, "GET", "/api/v1/links", 200},
+		{operate, "GET", "/api/v1/outputs", 400}, // (passed the gate: it asks for a device)
+		{operate, "GET", "/api/v1/preferences", 200},
+		{operate, "GET", "/api/v1/health", 200},
+		{unknown, "GET", "/api/v1/links", 200},
+	} {
+		if status, out := call(c.s, c.method, c.url); status != c.status {
+			t.Errorf("%v %s %s: %d %v", c.s, c.method, c.url, status, out)
+		}
+	}
+	for _, c := range []struct {
+		s          *addonkit.SessionInfo
+		tier       string
+		administer bool
+		change     bool
+	}{{admin, "administer", true, true}, {nil, "administer", true, true}, {configure, "configure", false, true}, {operate, "operate", false, false},
+		{unknown, "read", false, false}, {&addonkit.SessionInfo{Token: "ci", Level: addonkit.LevelAdmin}, "administer", true, true}} {
+		_, out := call(c.s, "GET", "/api/v1/session")
+		if out["tier"] != c.tier || out["administer"] != c.administer || out["can_change"] != c.change {
+			t.Errorf("%v: %v", c.s, out)
 		}
 	}
 }

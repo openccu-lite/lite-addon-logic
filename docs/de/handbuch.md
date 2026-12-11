@@ -1168,7 +1168,10 @@ anderen Browser, in der Geräteverwaltung -, sagt die Seite das, liest neu und l
 statt die andere zu überschreiben.
 
 Verknüpfungen anlegen, ändern und löschen kann eine Sitzung mit der Stufe *konfigurieren* oder höher; mit der Stufe
-*bedienen* sind sie nur zu sehen.
+*bedienen* sind sie nur zu sehen. Ein Benutzer mit *konfigurieren* oder *bedienen* findet auf der Seite von Logic nur
+den Reiter *Verknüpfungen*: Programme, Systemvariablen, Einstellungen, Assistent und Import bleiben der Stufe
+*verwalten* vorbehalten. Schaltet ein Programm denselben Empfänger, sieht ein solcher Benutzer dessen Namen, ohne
+Weg dorthin.
 
 ### <a id="links-expert"></a>Expertenansicht
 

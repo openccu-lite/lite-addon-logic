@@ -1088,7 +1088,9 @@ device management - the page says so, reads it again and has the change checked 
 other one.
 
 Making, changing and deleting links needs a session at the level *configure* or above; at *operate* they can only be
-seen.
+seen. A user at *configure* or *operate* finds Logic's page with the tab *Direct links* alone: the programs, the system
+variables, the settings, the assistant and the import stay with the level *administer*. Where a link's receiver is also
+switched by a program, such a user sees the program's name, without a way to it.
 
 ### <a id="links-expert"></a>Expert view
 
