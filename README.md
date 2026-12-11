@@ -2,7 +2,7 @@
 
 **Programme und Systemvariablen für [openccu-lite](https://github.com/openccu-lite/openccu-lite)** · [English](README.en.md)
 
-> **Vorabversion: 1.0.0-beta.9.** Braucht openccu-lite 2.0.0-rc.1 oder neuer. Vieles ist noch nicht im Alltag
+> **Vorabversion: 1.0.0-beta.10.** Braucht openccu-lite 2.0.0-rc.1 oder neuer. Vieles ist noch nicht im Alltag
 > erprobt: Getestet wurde auf Testsystemen und gegen ein simuliertes System, einige Geräteformulare, die Anzeige des
 > HmIP-WRCD und die Zähler-Helfer noch an keinem echten Gerät. Rückmeldungen und Fehler bitte als
 > [Issue im Logic-Repository](https://github.com/openccu-lite/lite-addon-logic/issues).
@@ -130,6 +130,19 @@ Nummern gibt es auf openccu-lite nicht mehr. Der Import löst sie deshalb beim L
 
 Logic merkt sich je Quelle, welches Objekt der CCU zu welcher Datei wurde. Deshalb trifft ein zweiter Import die
 richtigen Dateien, auch wenn man inzwischen etwas umbenannt hat.
+
+## Der KI-Assistent
+
+Wer möchte, holt sich Hilfe von einem KI-Modell: Der Assistent erklärt, was ein Programm tut, findet heraus, warum
+eines nicht gelaufen ist, und schlägt neue Programme und Änderungen vor - in einer Seitenleiste neben der Seite, auf
+dem Telefon über die ganze Ansicht. Er ändert nichts selbst: Jeder Vorschlag kommt als Karte mit den geänderten
+Zeilen und einem Probelauf, übernommen wird er erst mit einem Klick, und *Rückgängig* stellt den Stand davor wieder
+her.
+
+Der Assistent ist **aus, bis Sie ihn einrichten**, und braucht dafür **einen eigenen Zugang bei einem Anbieter**:
+einen API-Schlüssel von Anthropic oder OpenRouter, oder einen eigenen Server mit OpenAI-kompatibler Schnittstelle
+im Heimnetz (Ollama, LM Studio, vLLM). Solange Sie ihn nicht benutzen, geht nichts nach außen; was er sendet, wenn
+Sie ihn fragen, beschreibt das Handbuch im Kapitel [Der KI-Assistent](docs/de/handbuch.md#assistant).
 
 ## Für andere Software
 

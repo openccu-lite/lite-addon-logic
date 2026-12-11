@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.0.0-beta.10] - 2026-12-11
+
+The eleventh pre-release, for openccu-lite 2.0.0-rc.1 and later. **An AI assistant that explains programs, finds out
+why one did not run and proposes new ones - off until you set it up, and only with an account of your own at a
+provider** (an API key from Anthropic or OpenRouter, or a server of your own such as Ollama). Also new: a source
+editor for programs.
+
 - **An AI assistant, off until you set it up:** under *Settings → AI assistant* a provider is entered - Anthropic,
   OpenRouter, or a server of your own with an OpenAI-compatible interface (Ollama, LM Studio, vLLM) - and from then on
   the bar has an *Assistant* button that opens a panel beside the page.

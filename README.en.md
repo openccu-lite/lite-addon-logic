@@ -2,7 +2,7 @@
 
 **Programs and system variables for [openccu-lite](https://github.com/openccu-lite/openccu-lite)** · [Deutsch](README.md)
 
-> **Pre-release: 1.0.0-beta.9.** Needs openccu-lite 2.0.0-rc.1 or newer. Much of it has not yet been tried in
+> **Pre-release: 1.0.0-beta.10.** Needs openccu-lite 2.0.0-rc.1 or newer. Much of it has not yet been tried in
 > daily use: it was tested on test systems and against a simulated system, and some of the device forms, the
 > HmIP-WRCD's display and the counter helpers have not yet run on a real device. Feedback and bugs please as an
 > [issue in the Logic repository](https://github.com/openccu-lite/lite-addon-logic/issues).
@@ -127,6 +127,18 @@ no longer exist on openccu-lite. The import therefore resolves them while readin
 
 Logic remembers per source which CCU object became which file. So a second import hits the right files, even if
 something has been renamed in the meantime.
+
+## The AI assistant
+
+If you want, an AI model helps you: the assistant explains what a program does, finds out why one did not run, and
+proposes new programs and changes - in a panel beside the page, over the whole view on a phone. It changes nothing
+by itself: every proposal comes as a card with the changed lines and a dry run, it is applied only with a click, and
+*Undo* puts back what was there before.
+
+The assistant is **off until you set it up**, and it needs **an account of your own with a provider**: an API key
+from Anthropic or OpenRouter, or a server of your own with an OpenAI-compatible interface in your home network
+(Ollama, LM Studio, vLLM). While you do not use it, nothing goes out; what it sends when you ask it is described in
+the guide's chapter [The AI assistant](docs/en/guide.md#assistant).
 
 ## For other software
 
