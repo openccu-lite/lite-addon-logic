@@ -143,8 +143,14 @@ test('the search, and a variable that programs use cannot be removed', async ({p
     await expect(regen).toBeVisible();
     await expect(regen.getByTestId('variable-delete')).toBeDisabled();
     // the column Programs has their number, and their names at the pointer
-    await expect(regen.getByTestId('variable-users')).not.toHaveText('0');
-    await expect(regen.getByTestId('variable-users')).toHaveAttribute('title', /\S/);
+    if (test.info().project.name.startsWith('phone')) {
+        // (a phone's card: their number in words, their names at the disabled Delete)
+        await expect(regen.getByTestId('variable-card-line')).toContainText(/\d+ programs?/);
+        await expect(regen.getByTestId('variable-delete')).toHaveAttribute('title', /^Used by: \S/);
+    } else {
+        await expect(regen.getByTestId('variable-users')).not.toHaveText('0');
+        await expect(regen.getByTestId('variable-users')).toHaveAttribute('title', /\S/);
+    }
     await page.getByTestId('variable-list-search').fill('gibt es nicht');
     await expect(page.getByText('No variable matches the search.')).toBeVisible();
     // the CCU's counter variables are internal: hidden until asked for
