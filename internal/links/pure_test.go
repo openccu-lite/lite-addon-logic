@@ -137,3 +137,16 @@ func TestWeekEntries(t *testing.T) {
 		t.Error("TargetBit")
 	}
 }
+
+// Without the device-configuration data a channel offers every rule its description lists;
+// values that are no rule are left out.
+func TestRuleOptions(t *testing.T) {
+	got := ruleOptions(ParamDesc{ValueList: []string{"LOGIC_INACTIVE", "LOGIC_OR", "NOT_A_RULE"}}, nil)
+	if len(got) != 2 || got[0].Rule != "LOGIC_INACTIVE" || got[1].Rule != "LOGIC_OR" || got[1].Text != "" {
+		t.Errorf("no words: %+v", got)
+	}
+	got = ruleOptions(ParamDesc{ValueList: []string{"LOGIC_INACTIVE", "LOGIC_OR"}}, map[string]string{"LOGIC_OR": "OR"})
+	if len(got) != 1 || got[0].Text != "OR" {
+		t.Errorf("narrowed: %+v", got)
+	}
+}

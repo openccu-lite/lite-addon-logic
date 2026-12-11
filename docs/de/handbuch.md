@@ -1270,7 +1270,33 @@ Darunter stehen das **Ergebnis** - die Formel mit den Regeln und, wo alle Pegel 
 die **Aktion bei Spannungszufuhr** je Kanal. Die Aktion bei Spannungszufuhr ist eine Einstellung im Gerät und wird in
 der Geräteverwaltung geändert.
 
-Eine geänderte Regel wirkt erst ab der nächsten Pegeländerung eines der drei Kanäle.
+Über der Tabelle zeigt die **Kette** dieselbe Formel von links nach rechts: 0, dann jeder Kanal mit seiner Regel und
+seinem Pegel, dann der Ausgang.
+
+**Eine Regel ändern** (Sitzungen ab *konfigurieren*): *Regel…* an einem Kanal öffnet seine Regel mit der Auswahl, die
+die CCU-Oberfläche für das Gerät anbietet (Schaltaktoren 7, Dimmer und Jalousien alle 17; Jalousien und farbige
+Leuchten eine zweite Regel). Bevor etwas geschrieben wird, zeigt eine **Wahrheitstabelle** den Ausgang für jeden
+Ein/Aus-Zustand von A, B und C, mit der Regel jetzt und danach; die Zeilen, die sich ändern, sind markiert. Auf A macht
+eine Regel wie UND den Kanal wirkungslos: Das Gerät beginnt bei 0, und 0 UND A bleibt 0 - die Seite warnt. *Übernehmen*
+schreibt nur einen Wert, den das Gerät für die Regel kennt. Eine geänderte Regel wirkt **ab der nächsten
+Pegeländerung** eines der drei Kanäle (an den Geräten gemessen); *Jetzt anwenden* sendet den Pegel von A erneut, das
+ist eine solche Änderung. *Rückgängig* stellt die Regel zurück.
+
+**Einen Pegel setzen** (Sitzungen ab *bedienen*): *Pegel…* setzt einen Kanal ein oder aus oder auf einen Prozentwert,
+wie es ein Tastendruck oder ein Programm täte - die Rettung für ein B oder C, das eingeschaltet geblieben ist. Seine
+Verknüpfungen und Programme setzen ihn bei ihrer nächsten Änderung wieder. Der Ausgang meldet seinen neuen Zustand
+einige Sekunden später.
+
+**Die Gerätetasten auf C** (Expertenansicht, *konfigurieren*): Ein Gerät mit eigenen Tasten (ein Dimmer mit seiner
+Taste) verknüpft sie mit A. *Gerätetasten auf C verschieben…* verschiebt diese internen Verknüpfungen in einem Schritt
+mit denselben Werten auf C; die Tasten wirken dann über C und seine Regel, Verknüpfungen und Programme behalten A.
+*Rückgängig* verschiebt sie zurück.
+
+**Verknüpfen mit B oder C**: Geht eine neue Verknüpfung auf B oder C, nennt der Verknüpfungseditor die Regel dieses
+Kanals und fragt, ob sie passt; *Regel prüfen* öffnet sie hier.
+
+**Ein Programm, das A, B oder C liest,** liest einen Eingang, nicht den Ausgang. Seine Seite sagt das unter der
+Bedingung und nennt den Kanal, der den Ausgang meldet.
 
 ### <a id="bridges"></a>Brücken zwischen Schnittstellen
 

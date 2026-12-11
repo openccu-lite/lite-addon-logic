@@ -142,6 +142,9 @@ export interface OutputChannel {
     rule_2_text?: string;
     rule_label?: string;
     rule_2_label?: string;
+    /** The rules the channel takes, with the WebUI's words (its family's list). */
+    rule_options?: {rule: string; text?: string}[];
+    rule_2_options?: {rule: string; text?: string}[];
     level?: Level;
     level_2?: Level;
     powerup?: {jump: string; on_level?: number};
@@ -164,6 +167,8 @@ export interface Output {
     result?: Level;
     computed?: number;
     week_channel?: string;
+    /** The interface's link list as read: a plan made here names it. */
+    links_revision?: string;
     errors?: string[];
 }
 
@@ -496,4 +501,38 @@ export function programChannels(p: Pick<Program, 'rules'>): string[] {
             else if (a.kind === 'channel' && a.channel) out.add(a.channel);
         }
     return [...out].sort();
+}
+
+/** One output of a device (api/v1/outputs?device=): its virtual channels and the channel that reports it. */
+export interface OutputRef {
+    interface: string;
+    id: string;
+    name?: string;
+    family: string;
+    combinable: boolean;
+    channels: string[];
+    transmitter?: string;
+}
+
+/** The channels a program's conditions and triggers read, as `Interface/ADDRESS:CH`. */
+export function conditionChannels(p: Pick<Program, 'rules'>): string[] {
+    const out = new Set<string>();
+    for (const rule of p.rules) for (const g of rule.when?.groups ?? []) for (const l of g.lines) if (l.device) out.add(`${l.device.interface}/${l.device.address}`);
+    return [...out].sort();
+}
+
+/**
+ * A condition on a virtual channel (A, B or C of an output that combines them) reads an input,
+ * not the output: the channel that reports the output is the transmitter (links-plan §1.6). The
+ * answer maps each such channel to its output; channels of no such output are left out.
+ */
+export function virtualReads(channels: readonly string[], outputs: readonly OutputRef[]): Record<string, OutputRef> {
+    const out: Record<string, OutputRef> = {};
+    for (const c of channels) {
+        const iface = c.slice(0, c.indexOf('/'));
+        const addr = c.slice(c.indexOf('/') + 1);
+        const o = outputs.find((x) => x.interface === iface && x.combinable && x.transmitter && x.channels.includes(addr));
+        if (o) out[c] = o;
+    }
+    return out;
 }

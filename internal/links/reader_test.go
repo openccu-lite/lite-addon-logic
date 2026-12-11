@@ -235,6 +235,10 @@ func TestOutputs(t *testing.T) {
 	if c.Role != "override" || a.Powerup == nil || a.Powerup.Jump != "OFF" {
 		t.Errorf("C %+v A powerup %+v", c, a.Powerup)
 	}
+	// a switch takes the WebUI's seven rules, each with its words; the plan names the list it was read from
+	if len(a.RuleOptions) != 7 || a.RuleOptions[0].Rule != "LOGIC_OR" || a.RuleOptions[1].Text == "" || len(a.Rule2Options) != 0 || o.LinksRevision == "" {
+		t.Errorf("switch rules %+v revision %q", a.RuleOptions, o.LinksRevision)
+	}
 	// a dimmer: levels, the device's own key as an internal feeder
 	o, err = r.Output(ctx, "HmIP-RF", "00000000000006:2", "de")
 	if err != nil {
@@ -244,11 +248,14 @@ func TestOutputs(t *testing.T) {
 	for _, f := range o.Channels[0].Feeders {
 		kinds[f.Kind]++
 	}
+	if len(o.Channels[0].RuleOptions) != 17 {
+		t.Errorf("dimmer rules %+v", o.Channels[0].RuleOptions)
+	}
 	if o.Family != "dimmer" || kinds["internal"] != 1 || kinds["link"] != 2 || o.Channels[0].Level == nil || o.Channels[0].Level.Param != "LEVEL" {
 		t.Errorf("dimmer %+v feeders %v", o, kinds)
 	}
 	// a blind: two rules
-	if o, err = r.Output(ctx, "HmIP-RF", "00000000000004:3", "en"); err != nil || o.Channels[0].Rule2 == "" || o.Channels[0].Rule2Text == "" {
+	if o, err = r.Output(ctx, "HmIP-RF", "00000000000004:3", "en"); err != nil || o.Channels[0].Rule2 == "" || o.Channels[0].Rule2Text == "" || len(o.Channels[0].Rule2Options) == 0 {
 		t.Errorf("blind: %v %+v", err, o)
 	}
 	for _, c := range [][2]string{{"Nowhere", "x:1"}, {"HmIP-RF", "00000000000010:1"}} {

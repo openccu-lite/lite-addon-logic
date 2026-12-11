@@ -10,7 +10,7 @@
     import TriggerList from './TriggerList.svelte';
     import VersionsDialog from './VersionsDialog.svelte';
     import {get} from './api.js';
-    import {endName, linkItem, programChannels, type LinkList, type LinkRow} from './links.js';
+    import {conditionChannels, endName, linkItem, outputItem, programChannels, virtualReads, type LinkList, type LinkRow, type OutputRef} from './links.js';
     import {askAssistant, assistantUI} from './ask.svelte.js';
     import {actionText, blockText, dateTime, edgeText, lineNumbers, lineText, programState, ruleHeading, runTrigger, wallTime, type Context, type Overview, type ProgramView, type TimeLine} from './model.js';
 
@@ -68,6 +68,22 @@
             () => (links = {}),
         );
     });
+    // a condition on A, B or C of an output reads an input, not the output: the hint names the
+    // channel that reports the output (links-plan §1.6)
+    let virtual = $state<Record<string, OutputRef>>({});
+    $effect(() => {
+        const channels = conditionChannels(view.program);
+        const devices = [...new Set(channels.map((c) => c.slice(0, c.indexOf(':') < 0 ? c.length : c.indexOf(':'))))];
+        if (devices.length === 0) {
+            virtual = {};
+            return;
+        }
+        Promise.all(devices.map((d) => get<{outputs: OutputRef[]}>(`api/v1/outputs?device=${encodeURIComponent(d)}`).then((o) => o.outputs, () => [] as OutputRef[]))).then(
+            (all) => (virtual = virtualReads(channels, all.flat())),
+        );
+    });
+    const lineChannel = (line: {device?: {interface: string; address: string}}) => (line.device ? `${line.device.interface}/${line.device.address}` : '');
+
     const actionChannel = (a: (typeof view.program.rules)[number]['then'][number]) =>
         a.kind === 'set' && a.device ? `${a.device.interface}/${a.device.address}` : a.kind === 'channel' && a.channel ? a.channel : '';
 
@@ -200,6 +216,13 @@
                                 <span class="lgc-line-comparison">{#if lt.not}<strong>{t('not')}</strong> {/if}{lt.comparison}</span>
                                 <span class="lgc-line-mode">{lt.mode}</span>
                             </div>
+                            {@const read = virtual[lineChannel(line)]}
+                            {#if read}
+                                <p class="lgc-muted lgc-small lgc-indent" data-testid="line-virtual">
+                                    ⚠ {t('This channel is an input of an output (A, B or C), not the output itself: its state is reported by channel {channel}.', {channel: read.transmitter ?? ''})}
+                                    {#if onlink}<button class="lgc-linklike" onclick={() => onlink(outputItem(read.interface, read.id))} data-testid="line-virtual-output">{t('Show the output')}</button>{/if}
+                                </p>
+                            {/if}
                             {#if line.time}
                                 {@const tl = times[numbers[ri]?.[gi]?.[li] ?? 0]}
                                 <div class="lgc-timeline lgc-small" data-testid="time-line">

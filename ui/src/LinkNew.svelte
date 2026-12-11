@@ -17,7 +17,7 @@
     import {ApiError, del, get, post} from './api.js';
     import {createPlan, newLinkItem, parseNewLink, proposedName, type Edit, type Plan, type PlanResult, type Snapshot} from './link-edit.js';
     import {applyPairs, common, fitsChosen, madePairs, pairKey, pairStatus, pairText, pairsOf, pairsSummary, removePairs, undoRemoved, type PairResult} from './link-multi.js';
-    import {endName, endsDevices, letterText, type LinkDetail, type LinkEnd} from './links.js';
+    import {endName, endsDevices, letterText, outputItem, ruleWord, type LinkDetail, type LinkEnd, type Output} from './links.js';
     import {userPrefs} from './prefs.svelte.js';
 
     interface Candidate extends LinkEnd {
@@ -107,6 +107,22 @@
         );
     });
     const chosen = $derived(asked.receivers.map((a) => (candidates ?? []).find((c) => c.address === a)).filter((c): c is Candidate => !!c));
+
+    // a link to B or C asks whether that channel's rule fits what the link is for (links-plan
+    // §3.3): the rule in words, and the output view's rule editor one click away
+    const limits = $derived(chosen.filter((c) => c.letter && c.letter !== 'A' && !c.single && c.output));
+    let outputsRead = $state<Record<string, Output>>({});
+    $effect(() => {
+        for (const c of limits) {
+            const key = `${c.interface}/${c.output}`;
+            if (outputsRead[key]) continue;
+            get<Output>(`api/v1/outputs/${encodeURIComponent(c.interface)}/${encodeURIComponent(c.output!)}?lang=${i18n.language === 'de' ? 'de' : 'en'}`).then(
+                (o) => (outputsRead = {...outputsRead, [key]: o}),
+                () => {},
+            );
+        }
+    });
+    const limitRule = (c: Candidate) => outputsRead[`${c.interface}/${c.output}`]?.channels.find((x) => x.address === c.address);
     const first = $derived(chosen[0]);
     const receiverColumns = $derived<DataTableColumn<Candidate>[]>([
         {key: 'pick', label: '', width: 40, fixed: true, sortable: false, filterable: false},
@@ -360,6 +376,15 @@
 
             {#if sender && first}
                 <h3>3. {t('What should happen?')}</h3>
+                {#each limits as c (c.address)}
+                    {@const r = limitRule(c)}
+                    {#if r?.rule}
+                        <p class="lgc-notice" data-testid="link-new-limit" data-letter={c.letter}>
+                            {t('{letter} of {output} joins by {rule}: {words} Is that what this link is for?', {letter: c.letter ?? '', output: outputsRead[`${c.interface}/${c.output}`]?.transmitter_name || endName(c), rule: ruleWord(r.rule), words: r.rule_text ? r.rule_text + '.' : ''})}
+                            <button class="lgc-linklike" onclick={() => onopen(`${outputItem(c.interface, c.output!)}?rule=${encodeURIComponent(c.address)}`)} data-testid="link-new-limit-rule">{t('Check the rule')}</button>
+                        </p>
+                    {/if}
+                {/each}
                 {#if !draft}
                     <p class="lgc-muted">{t('Loading…')}</p>
                 {:else}

@@ -32,17 +32,47 @@ type OutputChannel struct {
 	// Rule and Rule2 are LOGIC_COMBINATION and LOGIC_COMBINATION_2 by name ("" where the channel
 	// has none); RuleText and Rule2Text the WebUI's words for them, RuleLabel and Rule2Label its
 	// labels of the two parameters (empty without the device-configuration data).
-	Rule       string   `json:"rule,omitempty"`
-	Rule2      string   `json:"rule_2,omitempty"`
-	RuleText   string   `json:"rule_text,omitempty"`
-	Rule2Text  string   `json:"rule_2_text,omitempty"`
-	RuleLabel  string   `json:"rule_label,omitempty"`
-	Rule2Label string   `json:"rule_2_label,omitempty"`
-	Level      *Level   `json:"level,omitempty"`
-	Level2     *Level   `json:"level_2,omitempty"`
-	Powerup    *Powerup `json:"powerup,omitempty"`
-	Feeders    []Feeder `json:"feeders"`
-	Role       string   `json:"role,omitempty"`
+	Rule       string `json:"rule,omitempty"`
+	Rule2      string `json:"rule_2,omitempty"`
+	RuleText   string `json:"rule_text,omitempty"`
+	Rule2Text  string `json:"rule_2_text,omitempty"`
+	RuleLabel  string `json:"rule_label,omitempty"`
+	Rule2Label string `json:"rule_2_label,omitempty"`
+	// RuleOptions and Rule2Options are the rules the channel takes (its description's VALUE_LIST,
+	// in enum order, narrowed to the WebUI's list for the channel's family where the
+	// device-configuration data has one), with the WebUI's words; empty where it has no such
+	// parameter.
+	RuleOptions  []RuleOption `json:"rule_options,omitempty"`
+	Rule2Options []RuleOption `json:"rule_2_options,omitempty"`
+	Level        *Level       `json:"level,omitempty"`
+	Level2       *Level       `json:"level_2,omitempty"`
+	Powerup      *Powerup     `json:"powerup,omitempty"`
+	Feeders      []Feeder     `json:"feeders"`
+	Role         string       `json:"role,omitempty"`
+}
+
+// RuleOption is a rule a virtual channel can be set to, with the WebUI's words for it.
+type RuleOption struct {
+	Rule string `json:"rule"`
+	Text string `json:"text,omitempty"`
+}
+
+// ruleOptions answers the rules a parameter takes: the description's VALUE_LIST in enum order,
+// narrowed to the WebUI's options where words is not empty (switches offer 7 of the 17).
+func ruleOptions(p ParamDesc, words map[string]string) []RuleOption {
+	out := []RuleOption{}
+	for _, v := range p.ValueList {
+		rule, ok := RuleOf(v)
+		if !ok {
+			continue
+		}
+		text, known := words[rule]
+		if len(words) > 0 && !known {
+			continue
+		}
+		out = append(out, RuleOption{Rule: rule, Text: text})
+	}
+	return out
 }
 
 // Output is the output view's model: "what drives this output?".
@@ -61,6 +91,8 @@ type Output struct {
 	// the levels and rules give by the formula, where every level and rule is known.
 	Result   *Level   `json:"result,omitempty"`
 	Computed *float64 `json:"computed,omitempty"`
+	// LinksRevision is the interface's link list as read (a plan made here names it).
+	LinksRevision string `json:"links_revision"`
 	// WeekChannel is the device's week-program channel ("" for none).
 	WeekChannel string `json:"week_channel,omitempty"`
 	// Errors are reads that failed (the view shows what it has).
@@ -141,7 +173,8 @@ func (r *Reader) Output(ctx context.Context, iface, id, lang string) (*Output, e
 	names := r.namesOf(ctx)
 	devDesc := st.channels[dev]
 	o := &Output{Interface: iface, ID: id, Device: dev, DeviceName: names.Name(iface, dev), DeviceType: devDesc.Type,
-		Transmitter: vo.Transmitter, TransmitterName: names.Name(iface, vo.Transmitter), Family: vo.Family, Combinable: vo.Combinable}
+		Transmitter: vo.Transmitter, TransmitterName: names.Name(iface, vo.Transmitter), Family: vo.Family, Combinable: vo.Combinable,
+		LinksRevision: st.rev}
 	fail := func(err error) { o.Errors = append(o.Errors, err.Error()) }
 
 	// the levels the system has: the virtual channels' and the transmitter's
@@ -202,15 +235,23 @@ func (r *Reader) Output(ctx context.Context, iface, id, lang string) (*Output, e
 		} else {
 			ch.Rule, _ = RuleOf(values["LOGIC_COMBINATION"])
 			ch.Rule2, _ = RuleOf(values["LOGIC_COMBINATION_2"])
+			var words, words2 map[string]string
 			if r.Data != nil {
 				fields := r.Data.RuleFields(vc.Type, lang, LogicRules)
 				f, f2 := fields["LOGIC_COMBINATION"], fields["LOGIC_COMBINATION_2"]
 				ch.RuleLabel, ch.RuleText = f.Label, f.Options[ch.Rule]
+				words, words2 = f.Options, f2.Options
 				if ch.Rule2 != "" {
 					ch.Rule2Label, ch.Rule2Text = f2.Label, f2.Options[ch.Rule2]
 				}
 			}
 			if desc, err := r.description(ctx, iface, st, vc.Address, "MASTER"); err == nil {
+				if p, ok := desc["LOGIC_COMBINATION"]; ok {
+					ch.RuleOptions = ruleOptions(p, words)
+				}
+				if p, ok := desc["LOGIC_COMBINATION_2"]; ok {
+					ch.Rule2Options = ruleOptions(p, words2)
+				}
 				if _, ok := values["POWERUP_JUMPTARGET"]; ok {
 					ch.Powerup = &Powerup{Jump: enumName(values["POWERUP_JUMPTARGET"], desc["POWERUP_JUMPTARGET"])}
 					if l, ok := values["POWERUP_ON_LEVEL"].(float64); ok {

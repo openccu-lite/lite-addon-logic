@@ -63,6 +63,7 @@ func (a *linksAPI) routes(mux *http.ServeMux) {
 	handleOpen(mux, "GET /api/v1/links/pending", a.pending)
 	handleOpen(mux, "POST /api/v1/links/plan", a.plan)
 	handleOpen(mux, "POST /api/v1/links/apply", a.apply)
+	handleOpen(mux, "POST /api/v1/links/compose", a.compose)
 	handleOpen(mux, "DELETE /api/v1/links/{iface}/{sender}/{receiver}", a.remove)
 	handleOpen(mux, "POST /api/v1/links/{iface}/{sender}/{receiver}/test", a.test)
 	handleOpen(mux, "GET /api/v1/outputs", a.outputs)
@@ -79,7 +80,11 @@ func lang(r *http.Request) string {
 // linksFail answers an error of the reader.
 func linksFail(w http.ResponseWriter, err error) {
 	var check *links.CheckError
+	var compose *links.ComposeError
 	switch {
+	case errors.As(err, &compose):
+		addonkit.WriteError(w, http.StatusUnprocessableEntity, "invalid", compose.Msg)
+		return
 	case errors.Is(err, links.ErrNotFound):
 		addonkit.WriteError(w, http.StatusNotFound, "not-found", "no such link, channel or output")
 		return
@@ -293,6 +298,34 @@ func (a *linksAPI) plan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"plan": out, "can_change": canChange(r)})
+}
+
+// composeRequest is what the output view asks of compose: changes at the level of a rule, a
+// move or a profile, against the link list it read.
+type composeRequest struct {
+	Interface string         `json:"interface"`
+	Revision  string         `json:"revision"`
+	Changes   []links.Change `json:"changes"`
+}
+
+// compose turns changes (a rule, the device's keys moved from A to C) into the plan that makes
+// them, the plan that undoes them, the changes in words, the warnings and the truth table -
+// the assistant's proposals' code path. Nothing is written; apply writes the plan.
+func (a *linksAPI) compose(w http.ResponseWriter, r *http.Request) {
+	var req composeRequest
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req); err != nil || req.Interface == "" || len(req.Changes) == 0 {
+		addonkit.WriteError(w, http.StatusBadRequest, "invalid", "compose takes {interface, revision, changes}")
+		return
+	}
+	if !mayWrite(w, r, links.Plan{Steps: []links.Step{{Op: "master"}}}) {
+		return
+	}
+	out, err := a.l.Compose(r.Context(), req.Interface, req.Revision, req.Changes, lang(r))
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // apply applies a plan and answers what became of each step.

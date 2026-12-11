@@ -23,6 +23,8 @@ import {
     parseLinksQuery,
     powerupText,
     programChannels,
+    conditionChannels,
+    virtualReads,
     reportTime,
     roleText,
     ruleWord,
@@ -221,6 +223,27 @@ describe('programChannels', () => {
                 ],
             }),
         ).toEqual(['HmIP-RF/A:1', 'HmIP-RF/B:1']);
+    });
+});
+
+describe('conditions on a virtual channel', () => {
+    it('lists the channels a program reads, and finds those that are A, B or C of an output', () => {
+        const line = (address: string) => ({device: {interface: 'HmIP-RF', address, param: 'STATE'}, trigger: 'change'});
+        const channels = conditionChannels({
+            rules: [
+                {when: {op: 'all', groups: [{op: 'all', lines: [line('X:3'), {variable: 'v', trigger: 'change'}]}]}, then: []},
+                {when: {op: 'any', groups: [{op: 'any', lines: [line('X:1'), line('Y:1')]}]}, then: []},
+                {then: []},
+            ],
+        } as never);
+        expect(channels).toEqual(['HmIP-RF/X:1', 'HmIP-RF/X:3', 'HmIP-RF/Y:1']);
+        const outputs = [
+            {interface: 'HmIP-RF', id: 'X:1', family: 'switch', combinable: true, channels: ['X:2', 'X:3', 'X:4'], transmitter: 'X:1'},
+            {interface: 'HmIP-RF', id: 'Y:2', family: 'switch', combinable: false, channels: ['Y:1'], transmitter: 'Y:0'},
+        ];
+        expect(Object.keys(virtualReads(channels, outputs))).toEqual(['HmIP-RF/X:3']);
+        expect(virtualReads(channels, outputs)['HmIP-RF/X:3']!.transmitter).toBe('X:1');
+        expect(virtualReads(['BidCos-RF/X:3'], outputs)).toEqual({});
     });
 });
 

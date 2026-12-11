@@ -61,6 +61,8 @@ describe('the direct links routes', () => {
         ['#/links/HmIP-RF//0002:3', {tab: 'links', item: ''}],
         ['#/outputs/HmIP-RF/0014:1', {tab: 'links', item: 'outputs/HmIP-RF/0014:1'}],
         ['#/outputs/HmIP-RF', {tab: 'links', item: ''}],
+        ['#/outputs/HmIP-RF/0014:5?rule=0014:8', {tab: 'links', item: 'outputs/HmIP-RF/0014:5?rule=0014:8'}],
+        ['#/outputs/HmIP-RF/0014:5?other=1', {tab: 'links', item: 'outputs/HmIP-RF/0014:5'}],
         ['#/links/journal', {tab: 'links', item: 'journal'}],
         ['#/bridges', {tab: 'links', item: 'bridges'}],
         ['#/bridges/new', {tab: 'links', item: 'bridges/new'}],
@@ -79,6 +81,7 @@ describe('the direct links routes', () => {
     it.each([
         [{tab: 'links', item: 'HmIP-RF/0001:1/0002:3'}, '#/links/HmIP-RF/0001:1/0002:3'],
         [{tab: 'links', item: 'outputs/HmIP-RF/0014:1'}, '#/outputs/HmIP-RF/0014:1'],
+        [{tab: 'links', item: 'outputs/HmIP-RF/0014:5?rule=0014:8'}, '#/outputs/HmIP-RF/0014:5?rule=0014:8'],
         [{tab: 'links', item: 'BidCos-RF/A B:1/C:2'}, '#/links/BidCos-RF/A%20B:1/C:2'],
         [{tab: 'links', item: ''}, '#/links'],
         [{tab: 'links', item: 'journal'}, '#/links/journal'],

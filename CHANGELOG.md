@@ -37,6 +37,12 @@
 - The addon now asks for the API scope `rpc:configure` (was `rpc:operate`) to write links.
 - **An output view** for channels with virtual channels: the three virtual channels with their combination rule,
   every link, program and week program that feeds them, the formula and the value it gives.
+- **The output view changes the virtual channels**: a channel's rule is chosen from the rules the device offers, with
+  a table of what the output does before and after and a warning where A could never switch it on; it takes effect
+  at the next level change, or at once with *Apply now*, and *Undo* puts it back. A channel's level is set directly
+  (also at *operate*); in the expert view the device's own keys move from A to C. A new link to B or C asks whether
+  that channel's rule fits, and a program that reads A, B or C is told that the output's own channel reports what
+  the device does.
 - A program's page names the direct links that control the same channels.
 - **The AI assistant prefers a direct link** where two devices can do a task by themselves, and proposes a program
   where a link cannot. It reads the links, the profiles a pair of channels offers and what an output's virtual

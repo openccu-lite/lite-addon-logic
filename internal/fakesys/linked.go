@@ -109,6 +109,41 @@ func simDescriptions(path string) (map[string]map[string]any, error) {
 	return f.Descriptions, nil
 }
 
+// forwardLevel also sends a recorded setValue of a virtual receiver's STATE, LEVEL or LEVEL_2 to
+// the simulator, whose device logic then combines the output: the output view's level and rule
+// specs see the effect. Every other write stays only recorded.
+func (s *Server) forwardLevel(ctx context.Context, iface, method, param string, body []byte) {
+	if method != "setValue" || (param != "STATE" && param != "LEVEL" && param != "LEVEL_2") {
+		return
+	}
+	_, _, params, err := decodeRequest(body)
+	if err != nil || len(params) != 3 {
+		return
+	}
+	addr, _ := params[0].(string)
+	if !s.virtualReceiver(iface, addr) {
+		return
+	}
+	_, _, _ = s.simCall(ctx, iface, method, params)
+}
+
+// virtualReceiver says whether the simulator's channel is a virtual receiver.
+func (s *Server) virtualReceiver(iface, addr string) bool {
+	s.mu.Lock()
+	sim := s.procs[iface] != nil
+	s.mu.Unlock()
+	if !sim {
+		return false
+	}
+	for _, d := range s.Lite.Devices[iface] {
+		if d["ADDRESS"] == addr {
+			t, _ := d["TYPE"].(string)
+			return strings.HasSuffix(t, "_VIRTUAL_RECEIVER")
+		}
+	}
+	return false
+}
+
 // simCall sends one call to the simulator's interface and answers lite-rpc's way: the result
 // as JSON, or the process's fault, or -32000 when it does not answer.
 func (s *Server) simCall(ctx context.Context, iface, method string, params []any) (any, *rpcFault, bool) {

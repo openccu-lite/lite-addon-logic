@@ -122,8 +122,9 @@
 {:else if item === 'new' || item.startsWith('new?')}
     <LinkNew {item} {canChange} onback={() => { item = ''; load(); }} onitem={(i) => (item = i)} onopen={(i) => { item = i; load(); }} />
 {:else if item.startsWith('outputs/')}
-    {@const [, iface = '', id = ''] = item.split('/')}
-    <OutputView {iface} {id} onback={() => (item = '')} onlink={(i) => (item = i)} {onprogram} />
+    {@const [path = '', query = ''] = item.split('?')}
+    {@const [, iface = '', id = ''] = path.split('/')}
+    <OutputView {iface} {id} tier={list?.tier ?? ''} rule={new URLSearchParams(query).get('rule') ?? ''} onback={() => (item = '')} onlink={(i) => (item = i)} {onprogram} />
 {:else if item}
     {@const [iface = '', sender = '', receiver = ''] = item.split('/')}
     <LinkDetailView {iface} {sender} {receiver} {canChange} onback={() => { item = ''; load(); }} onoutput={(i, o) => (item = outputItem(i, o))} {onprogram} onremoved={wasRemoved} />

@@ -310,6 +310,7 @@ func (s *Server) Handler() http.Handler {
 			s.mu.Lock()
 			s.writes = append(s.writes, wr)
 			s.mu.Unlock()
+			s.forwardLevel(r.Context(), wr.Interface, req.Method, wr.Param, body)
 			w.Header().Set("Content-Type", "application/json")
 			_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": nil})
 			return

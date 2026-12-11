@@ -1,0 +1,11 @@
+name: Treppe B lesen
+note: Reads B of the stairs output - an input, not the output (the page says so).
+active: false
+rules:
+  - when:
+      all:
+        - all:
+            - device: HmIP-RF/00000000000014:7/STATE
+              is: true
+              trigger: change
+    then: []

@@ -55,6 +55,9 @@ func TestLinkWriteRoutes(t *testing.T) {
 		{"DELETE", "/links/HmIP-RF/A:1/B:1", nil, 200, "remove HmIP-RF A:1 B:1 "},
 		{"POST", "/links/HmIP-RF/A:1/B:1/test", map[string]any{"long": true}, 200, "test HmIP-RF A:1 B:1 true"},
 		{"POST", "/links/HmIP-RF/A:1/B:1/test", nil, 200, "test HmIP-RF A:1 B:1 false"},
+		{"POST", "/links/compose", map[string]any{"interface": "HmIP-RF", "revision": "r1", "changes": []map[string]any{{"op": "rule", "channel": "V:3", "rule": "LOGIC_AND"}}}, 200, "compose HmIP-RF r1 1"},
+		{"POST", "/links/compose", map[string]any{"interface": "HmIP-RF", "changes": []any{}}, 400, ""},
+		{"POST", "/links/compose", "{", 400, ""},
 	} {
 		fl.asked = nil
 		status, out := e.do(c.method, c.path, c.body)
@@ -101,6 +104,11 @@ func TestLinkWriteRoutes(t *testing.T) {
 			}
 		}
 	}
+	// a change compose cannot make: 422 with its words
+	fl.fail = &links.ComposeError{Change: 0, Msg: "V:3 has this rule already"}
+	if status, out := e.do("POST", "/links/compose", map[string]any{"interface": "HmIP-RF", "changes": []map[string]any{{"op": "rule"}}}); status != 422 || out["message"] != "V:3 has this rule already" {
+		t.Errorf("compose refused: %d %v", status, out)
+	}
 	fl.fail = &links.CheckError{Problems: []links.Problem{{Parameter: "X", Message: "is above 1"}}}
 	if _, out := e.do("POST", "/links/plan", plan); out["problems"] == nil {
 		t.Errorf("the problems: %v", out)
@@ -126,6 +134,7 @@ func TestLinkTiers(t *testing.T) {
 	a.routes(mux)
 	plan := `{"interface":"HmIP-RF","steps":[{"op":"link","sender":"A:1","receiver":"B:1"}]}`
 	level := `{"interface":"HmIP-RF","steps":[{"op":"level","channel":"V:1","parameter":"STATE","value":true}]}`
+	compose := `{"interface":"HmIP-RF","revision":"r","changes":[{"op":"rule","channel":"V:3","rule":"LOGIC_AND"}]}`
 	for _, c := range []struct {
 		s           *addonkit.SessionInfo
 		method, url string
@@ -148,6 +157,8 @@ func TestLinkTiers(t *testing.T) {
 		{&addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}, "POST", "/api/v1/links/apply", level, 200, "apply HmIP-RF 1 olga"},
 		{&addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}, "DELETE", "/api/v1/links/I/A:1/B:1", "", 403, ""},
 		{&addonkit.SessionInfo{User: "rita", Level: addonkit.LevelGuest, Tier: "read"}, "POST", "/api/v1/links/apply", level, 403, ""},
+		{&addonkit.SessionInfo{User: "carl", Level: addonkit.LevelUser, Tier: "configure"}, "POST", "/api/v1/links/compose", compose, 200, "compose HmIP-RF r 1"},
+		{&addonkit.SessionInfo{User: "olga", Level: addonkit.LevelUser, Tier: "operate"}, "POST", "/api/v1/links/compose", compose, 403, ""},
 	} {
 		fl.asked = nil
 		req := httptest.NewRequest(c.method, c.url, strings.NewReader(c.body))

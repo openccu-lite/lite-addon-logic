@@ -37,7 +37,10 @@ export function parseRoute(hash: string, tabs: readonly string[]): Route | null 
     const [tab = '', item = '', ...more] = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/');
     if (tab === 'outputs' && tabs.includes('links')) {
         const parts = [item, ...more].map(decode);
-        return {tab: 'links', item: parts.length === 2 && parts.every(Boolean) ? ['outputs', ...parts].join('/') : ''};
+        // (?rule=<address>: that channel's rule editor opens at once)
+        const rule = new URLSearchParams(query).get('rule');
+        const ok = parts.length === 2 && parts.every(Boolean);
+        return {tab: 'links', item: ok ? ['outputs', ...parts].join('/') + (rule ? '?rule=' + rule : '') : ''};
     }
     if (tab === 'bridges' && tabs.includes('links')) {
         const id = decode(item);
@@ -59,10 +62,11 @@ export function routeHash(route: Route): string {
     if (route.tab === 'links' && route.item) {
         // (an address's colon stays as it is: `#/links/HmIP-RF/0001…:1/0002…:3`)
         const enc = (p: string) => encodeURIComponent(p).replace(/%3A/g, ':');
-        const parts = route.item.split('/');
+        const [path = '', query = ''] = route.item.split('?');
+        const parts = path.split('/');
         if (route.item === 'bridges') return '#/bridges';
         if (parts[0] === 'bridges') return '#/bridges/' + enc(route.item.slice('bridges/'.length));
-        if (parts[0] === 'outputs') return '#/outputs/' + parts.slice(1).map(enc).join('/');
+        if (parts[0] === 'outputs') return '#/outputs/' + parts.slice(1).map(enc).join('/') + (query ? '?' + query : '');
         return '#/links/' + parts.map(enc).join('/');
     }
     return `#/${route.tab}` + (route.item && WITH_ITEM.includes(route.tab) ? '/' + encodeURIComponent(route.item) : '');

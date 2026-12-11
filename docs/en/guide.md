@@ -1187,7 +1187,30 @@ Below are the **result** - the formula with the rules and, where every level is 
 **action when the device gets power** for each channel. That action is a setting in the device and is changed in the
 device management.
 
-A changed rule takes effect only at the next level change of one of the three channels.
+Above the table the **chain** shows the same formula left to right: 0, then each channel with its rule and level,
+then the output.
+
+**Changing a rule** (sessions at *configure* and above): *Rule…* on a channel opens its rule with the choices the
+CCU's interface offers for the device (switch actuators 7, dimmers and blinds all 17; blinds and coloured lights a
+second rule). Before anything is written, a **truth table** shows the output for every on/off state of A, B and C,
+with the rule now and afterwards; the rows that change are marked. On A, a rule like AND makes A useless: the device
+starts from 0, and 0 AND A stays 0 - the page warns. *Apply* writes only a value the device lists for the rule. A
+changed rule takes effect **at the next level change** of one of the three channels (measured on the devices); *Apply
+now* sends A's level again, which is such a change. *Undo* puts the rule back.
+
+**Setting a level** (sessions at *operate* and above): *Level…* sets a channel on or off, or to a percentage, as a key
+press or a program would - the rescue for a B or C left on. Its links and programs set it again at their next change.
+The output reports its new state a few seconds later.
+
+**The device's own keys on C** (expert view, *configure*): a device with keys of its own (a dimmer with its button)
+links them to A. *Move the device's keys to C…* moves those internal links to C in one step, with the same values;
+the keys then act through C and its rule, links and programs keep A. *Undo* moves them back.
+
+**Linking to B or C**: when a new link goes to B or C, the link editor says which rule that channel has and asks
+whether it fits; *Check the rule* opens it here.
+
+**A program that reads A, B or C** reads an input, not the output. Its page says so under the condition and names
+the channel that reports the output.
 
 ### <a id="bridges"></a>Bridges between interfaces
 
