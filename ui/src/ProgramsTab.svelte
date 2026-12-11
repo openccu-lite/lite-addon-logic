@@ -149,7 +149,7 @@
     const cardLine = (p: ProgramView) => {
         const triggers = triggerSummary(p, ctx);
         const next = nextTime(p);
-        return [triggers.length > 0 ? triggers.join(', ') : t('no trigger'), next ? t('next run {time}', {time: next}) : ''].filter(Boolean).join(' · ');
+        return [triggers.length > 0 ? triggers.join(', ') : t('no trigger'), next ? t('next run') + ' ' + next : ''].filter(Boolean).join(' · ');
     };
 </script>
 
@@ -211,6 +211,8 @@
                     {#snippet card(p)}
                         <!-- a phone: the name with its state and switch, then what triggers it and when it runs next -->
                         {@const st = programState(p)}
+                        {@const next = nextTime(p)}
+                        {@const triggers = triggerSummary(p, ctx)}
                         <div class="lgc-card-line">
                             <button class="lgc-linklike lgc-cut lgc-card-name" title={nameTitle(p.program.name, p.program.note)} onclick={() => (open = p.program.key)} data-testid="program-open">{p.program.name}</button>
                             <!-- (a pill only for what needs attention - its place is kept, so the name keeps its width) -->
@@ -218,7 +220,8 @@
                             {@render toggle(p)}
                         </div>
                         <div class="lgc-card-line">
-                            <span class="lgc-cut lgc-muted" title={cardLine(p)} data-testid="program-card-line">{cardLine(p)}</span>
+                            <span class="lgc-cut lgc-muted" title={cardLine(p)} data-testid="program-card-line"
+                                >{triggers.length > 0 ? triggers.join(', ') : t('no trigger')}{#if next}{' · ' + t('next run') + ' '}<span data-testid="program-next">{next}</span>{/if}</span>
                         </div>
                     {/snippet}
                     {#snippet cell(p, column)}

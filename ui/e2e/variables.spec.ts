@@ -118,7 +118,7 @@ test('an alarm: triggered, listed as an alarm message, acknowledged', async ({pa
     await expect(alarmCount(page)).toHaveText('1');
     // the count of the alarm messages is a system value
     await expect(page.getByTestId('variable-alarm-messages').getByTestId('value')).toHaveText('1');
-    await expect(page.getByTestId('variable-alarm-messages')).toContainText('system value');
+    if (!test.info().project.name.startsWith('phone')) await expect(page.getByTestId('variable-alarm-messages')).toContainText('system value'); // (no marks on a phone's card)
     await expect(page.getByTestId('variable-alarm-messages').getByTestId('variable-edit')).toHaveCount(0);
 
     await messages.getByTestId(`alarm-${key}`).getByTestId('acknowledge').click();

@@ -55,11 +55,11 @@ test('a device helper: added, counting, set, switched off, removed', async ({pag
     const today = `energy-today-waschmaschine-${p}`;
     const yesterday = `energy-yesterday-waschmaschine-${p}`;
     const row = page.getByTestId(`variable-${total}`);
-    await expect(row.getByTestId('flag-helper')).toBeVisible();
+    if (!test.info().project.name.startsWith('phone')) await expect(row.getByTestId('flag-helper')).toBeVisible(); // (no marks on a phone's card)
     await expect(row.getByTestId('variable-type')).toHaveText('Number');
     // the day values are shown, not entered; the total takes a value
     for (const key of [today, yesterday]) {
-        await expect(page.getByTestId(`variable-${key}`).getByTestId('flag-helper')).toBeVisible();
+        if (!test.info().project.name.startsWith('phone')) await expect(page.getByTestId(`variable-${key}`).getByTestId('flag-helper')).toBeVisible(); // (no marks on a phone's card)
         await expect(page.getByTestId(`variable-${key}`).getByTestId('value-set')).toHaveCount(0);
         expect(await page.getByTestId(`variable-${key}`).getByTestId('value').evaluate((el) => el.tagName)).toBe('SPAN');
     }
@@ -91,7 +91,7 @@ test('a device helper: added, counting, set, switched off, removed', async ({pag
     await edit.getByTestId('var-helper-off').check();
     await edit.getByTestId('var-save').click();
     await expect(edit).toHaveCount(0);
-    await expect(row.getByTestId('flag-helper-off')).toBeVisible();
+    if (!test.info().project.name.startsWith('phone')) await expect(row.getByTestId('flag-helper-off')).toBeVisible(); // (no marks on a phone's card)
     await report(5010);
     await page.getByTestId(`variable-${today}`).getByTestId('variable-edit').click();
     await expect(edit.getByTestId('var-helper-off')).toHaveCount(0); // said on the total only
@@ -132,7 +132,7 @@ test.describe('in German', () => {
         await dialog.getByTestId('helper-save').click();
         await expect(dialog).toHaveCount(0);
         const key = `regenmenge-garten-${p}`;
-        await expect(page.getByTestId(`variable-${key}`).getByTestId('flag-helper')).toHaveText('Helfer');
+        if (!test.info().project.name.startsWith('phone')) await expect(page.getByTestId(`variable-${key}`).getByTestId('flag-helper')).toHaveText('Helfer'); // (no marks on a phone's card)
         await expect(page.getByTestId(`variable-regen-heute-garten-${p}`)).toHaveCount(0);
         expect((await request.delete(`api/v1/helpers/${key}`, {headers: H})).ok()).toBeTruthy();
     });

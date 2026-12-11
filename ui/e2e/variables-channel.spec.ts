@@ -20,7 +20,10 @@ test('a variable assigned to a channel: picked, listed, on the interface and in 
     try {
         await page.goto('./#/variables');
         const row = page.getByTestId(`variable-${key}`);
-        await expect(row.getByTestId('variable-channel')).toHaveText('–');
+        // (a phone's card names the channel in its second line, where there is one)
+        const phone = test.info().project.name.startsWith('phone');
+        if (phone) await expect(row.getByTestId('variable-card-line')).not.toContainText('Stehlampe');
+        else await expect(row.getByTestId('variable-channel')).toHaveText('–');
         await row.getByTestId('variable-edit').click();
         const dialog = page.getByTestId('variable-dialog');
         await expect(dialog.getByTestId('var-channel')).toHaveText('no channel');
@@ -36,7 +39,8 @@ test('a variable assigned to a channel: picked, listed, on the interface and in 
         await expect(dialog.getByTestId('var-channel-help')).toContainText("Shown at this channel in the system's Control");
         await dialog.getByTestId('var-save').click();
         await expect(dialog).toHaveCount(0);
-        await expect(row.getByTestId('variable-channel')).toHaveText('Stehlampe');
+        if (phone) await expect(row.getByTestId('variable-card-line')).toContainText('Stehlampe');
+        else await expect(row.getByTestId('variable-channel')).toHaveText('Stehlampe');
 
         // the interface and the metadata
         const desc = await (await request.post(RPC, {data: call('getDeviceDescription', `var-${key}`), headers: {'Content-Type': 'text/xml'}})).text();
@@ -48,7 +52,8 @@ test('a variable assigned to a channel: picked, listed, on the interface and in 
         await dialog.getByTestId('var-channel-clear').click();
         await expect(dialog.getByTestId('var-channel')).toHaveText('no channel');
         await dialog.getByTestId('var-save').click();
-        await expect(row.getByTestId('variable-channel')).toHaveText('–');
+        if (phone) await expect(row.getByTestId('variable-card-line')).not.toContainText('Stehlampe');
+        else await expect(row.getByTestId('variable-channel')).toHaveText('–');
         await expect.poll(async () => (await channels())[ref]).toBeUndefined();
         const after = await (await request.post(RPC, {data: call('getDeviceDescription', `var-${key}`), headers: {'Content-Type': 'text/xml'}})).text();
         expect(after).not.toContain('LOGIC_CHANNEL');

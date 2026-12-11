@@ -52,7 +52,7 @@ test('a dew point from a device, a difference from it, a program on the differen
     const dew = `taupunkt-${p}`;
     const row = page.getByTestId(`variable-${dew}`);
     await expect(row.getByTestId('variable-type')).toHaveText('Computed');
-    await expect(row.getByTestId('flag-computed')).toBeVisible();
+    if (!test.info().project.name.startsWith('phone')) await expect(row.getByTestId('flag-computed')).toBeVisible(); // (no marks on a phone's card)
     // its value is shown, not entered
     await expect(row.getByTestId('value-set')).toHaveCount(0);
     expect(await row.getByTestId('value').evaluate((el) => el.tagName)).toBe('SPAN');

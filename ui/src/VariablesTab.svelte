@@ -195,13 +195,15 @@
                 <HelpLink topic="lists" />
             {/snippet}
             {#snippet card(v)}
+                {@const rest = cardLine(v).slice(t('type.' + variableTypeId(v)).length)}
                 <!-- a phone: the name and the value, then what the left-out columns say and the buttons -->
                 <div class="lgc-card-line">
                     <span class="lgc-cut lgc-card-name" title={nameTitle(variableName(v.def), v.def.note)}>{variableName(v.def)}</span>
                     <span class="lgc-card-value">{@render valueControl(v)}</span>
                 </div>
                 <div class="lgc-card-line">
-                    <span class="lgc-cut lgc-muted" title={cardLine(v)} data-testid="variable-card-line">{cardLine(v)}</span>
+                    <span class="lgc-cut lgc-muted" title={cardLine(v)} data-testid="variable-card-line"
+                        ><span data-testid="variable-type">{t('type.' + variableTypeId(v))}</span>{rest}</span>
                     {#if !v.system}
                         <span class="lgc-cell-buttons">
                             <button class="hmm-button" onclick={() => (open = v.def.key)} data-testid="variable-edit">{t('Edit')}</button>
