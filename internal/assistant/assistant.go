@@ -72,7 +72,11 @@ type Assistant struct {
 	reads map[string]*tool
 	mu    sync.Mutex
 	convs map[string]*Conversation
-	// the tokens used today (local time), for the daily limit; counted since the start
+	// the tokens used today (local time), for the daily limit; counted since the start. They
+	// have a lock of their own, taken last: a conversation's view reads them with the
+	// conversation locked, and mu is held while the conversations are locked one by one, so
+	// mu here would be taken in both orders (B-37: the daemon stood still).
+	dayMu     sync.Mutex
 	day       string
 	dayTokens int
 }
@@ -483,18 +487,18 @@ func (a *Assistant) usageLocked(c *Conversation, step llm.Usage) UsageEvent {
 		cost := c.cost
 		u.Cost, u.Approx = &cost, c.approx
 	}
-	a.mu.Lock()
+	a.dayMu.Lock()
 	if a.day == a.o.Now().Format("2006-01-02") {
 		u.Today = a.dayTokens
 	}
-	a.mu.Unlock()
+	a.dayMu.Unlock()
 	return u
 }
 
 // spend counts tokens against the day.
 func (a *Assistant) spend(n int) {
-	a.mu.Lock()
-	defer a.mu.Unlock()
+	a.dayMu.Lock()
+	defer a.dayMu.Unlock()
 	day := a.o.Now().Format("2006-01-02")
 	if a.day != day {
 		a.day, a.dayTokens = day, 0
@@ -508,8 +512,8 @@ func (a *Assistant) overLimit() bool {
 	if limit <= 0 {
 		return false
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
+	a.dayMu.Lock()
+	defer a.dayMu.Unlock()
 	return a.day == a.o.Now().Format("2006-01-02") && a.dayTokens >= limit
 }
 

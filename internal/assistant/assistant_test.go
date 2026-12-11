@@ -565,3 +565,43 @@ func TestEditorDraftContext(t *testing.T) {
 		t.Errorf("second request: %s", s)
 	}
 }
+
+// A conversation's view (its lock, then the day's tokens) and a look-up of the conversations
+// (the assistant's lock, then each conversation's) at the same time: the two locks were taken in
+// opposite orders, and the daemon stood still - every later request on the assistant hung
+// (the e2e "a proposal" and "context buttons" on phone-dark, 2026-12-11).
+func TestViewAndLookupDoNotDeadlock(t *testing.T) {
+	r := newRig(t)
+	c, err := r.a.Create("admin", "", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := 0; i < 4; i++ {
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 2000; j++ {
+				r.a.View(c)
+				r.a.account(c, llm.Usage{Input: 1})
+			}
+		}()
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 2000; j++ {
+				_, _ = r.a.Get(c.ID)
+				_ = r.a.List()
+			}
+		}()
+	}
+	go func() {
+		wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("View and Get/List lock each other out")
+	}
+}

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed: the assistant could stop answering for good** until the addon was restarted: when the page asked for a
+  conversation at the same moment as another request looked the conversations up, both waited for each other.
 - **A system variable assigned to a channel**, as on the CCU: *Assigned channel* in the variable's dialog, a column
   **Channel** in the list; a device helper's variables count as assigned to its channel. The import takes the CCU's
   assignment over (also when only the channel's list holds it) and says so in the report. Other software reads it as
