@@ -49,7 +49,7 @@ test.describe('a desktop window', () => {
                 const p = await shown(programs);
                 expect(p).not.toContain('note');
                 expect(p).toEqual(expect.arrayContaining(['state', 'name', 'triggers', 'active']));
-                expect(p.at(-1)).toBe('active');
+                expect(p[0]).toBe('active');
                 await fits(page, programs);
                 // the description is still in the name's tooltip
                 await expect(page.getByTestId('program-lang').getByTestId('program-open')).toHaveAttribute('title', /\nDiese Beschreibung ist absichtlich so lang/);

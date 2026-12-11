@@ -42,8 +42,6 @@
         /** An assistant's proposal to open in the editor: the program it changes ('' a new one). */
         proposal?: {key: string; program: Program} | null;
         onactive: (key: string, active: boolean) => void;
-        /** no longer used: "evaluate at system start" is set in the editor (the page still hands it over) */
-        onatstart?: (key: string, atStart: boolean) => void;
         onrun: (key: string, mode: string) => void;
         onimport: () => void;
         onsettings: () => void;
@@ -209,15 +207,15 @@
                         <HelpLink topic="lists" />
                     {/snippet}
                     {#snippet card(p)}
-                        <!-- a phone: the name with its state and switch, then what triggers it, when it runs next and its marks -->
+                        <!-- a phone: the switch, the name and its state, then what triggers it, when it runs next and its marks -->
                         {@const st = programState(p)}
                         {@const next = nextTime(p)}
                         {@const triggers = triggerSummary(p, ctx)}
                         <div class="lgc-card-line">
+                            {@render toggle(p)}
                             <button class="lgc-linklike lgc-cut lgc-card-name" title={nameTitle(p.program.name, p.program.note)} onclick={() => (open = p.program.key)} data-testid="program-open">{p.program.name}</button>
                             <!-- (a pill only for what needs attention - its place is kept, so the name keeps its width) -->
                             <span class="lgc-card-state">{#if st.kind !== 'ok'}<span class={'lgc-pill ' + st.kind} data-testid="program-state">{st.label}</span>{/if}</span>
-                            {@render toggle(p)}
                         </div>
                         <div class="lgc-card-line">
                             <span class="lgc-cut lgc-muted" title={cardLine(p)} data-testid="program-card-line"

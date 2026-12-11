@@ -172,7 +172,6 @@
     }
 
     const setActive = (key: string, active: boolean) => act(() => post(`api/v1/programs/${key}/active`, {active}));
-    const setAtStart = (key: string, at_start: boolean) => act(() => post(`api/v1/programs/${key}/at-start`, {at_start}));
     const run = async (key: string, mode: string) => {
         if (await act(() => post(`api/v1/programs/${key}/run`, {mode}))) notices.push('info', mode === 'then' ? t('The first "Then" was run.') : t('The program was evaluated.'));
     };
@@ -484,7 +483,7 @@
         {:else if !overview}
             <p class="lgc-muted">{t('Loading…')}</p>
         {:else if tab === 'programs'}
-            <ProgramsTab {overview} bind:open={openProgram} bind:proposal={proposalEdit} bind:table={tables.programs} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
+            <ProgramsTab {overview} bind:open={openProgram} bind:proposal={proposalEdit} bind:table={tables.programs} onactive={setActive} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
                 onsave={saveProgram} ondelete={deleteProgram} ondirty={(d) => (editorDirty = d)} onrefresh={refresh}
                 onlink={(item) => show({tab: 'links', item})} />
         {:else if tab === 'schedule'}
