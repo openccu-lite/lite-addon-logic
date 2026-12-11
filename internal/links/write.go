@@ -750,6 +750,17 @@ func (r *Reader) Test(ctx context.Context, iface, sender, receiver string, long 
 	if _, ok := linkedIn(st, pair{sender, receiver}); !ok {
 		return ErrNotFound
 	}
+	// A virtual key of the central unit is pressed: hmipserver answers activateLinkParamset
+	// with "Generic error" for one as the sender (measured 2026-12-11 on a wired DRS8), and a
+	// press is what the link reacts to anyway - on every link of that key.
+	if c, ok := st.channels[sender]; ok && IsCentral(c.ParentType) {
+		param := "PRESS_SHORT"
+		if long {
+			param = "PRESS_LONG"
+		}
+		_, err := r.Lite.Call(ctx, iface, "setValue", sender, param, true)
+		return err
+	}
 	_, err := r.Lite.Call(ctx, iface, "activateLinkParamset", receiver, sender, long)
 	return err
 }

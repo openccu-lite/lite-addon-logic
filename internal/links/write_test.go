@@ -468,3 +468,19 @@ func TestDraftAndSenders(t *testing.T) {
 		t.Errorf("senders %d, key %v, central %v", len(s), key, central)
 	}
 }
+
+// A link from a virtual key of the central unit is tested by pressing the key.
+func TestTestCentralKey(t *testing.T) {
+	ctx := context.Background()
+	r := writer(t)
+	const key = "HmIP-RCV-1:5"
+	defer cleanup(t, r, [2]string{key, wRecv1})
+	if res, err := r.Apply(ctx, links.Plan{Interface: "HmIP-RF", Steps: []links.Step{{Op: "add", Sender: key, Receiver: wRecv1}}}, ""); err != nil || res.Status != links.StepDone {
+		t.Fatalf("setup %v %+v", err, res)
+	}
+	for _, long := range []bool{false, true} {
+		if err := r.Test(ctx, "HmIP-RF", key, wRecv1, long); err != nil {
+			t.Errorf("long=%v: %v", long, err)
+		}
+	}
+}
