@@ -229,3 +229,185 @@ func TestAssistantLinkEvaluation(t *testing.T) {
 		t.Error("the hybrid's program was saved")
 	}
 }
+
+// A link proposal applied and undone through the editor's plan, on the simulator: alone, as a
+// hybrid with its program, a hybrid whose program cannot be saved (the links taken back), and
+// what is refused - a stale revision, a program changed since, an interface there is none of.
+func TestAssistantLinkApply(t *testing.T) {
+	e, r := newLinkAssistantEnv(t)
+	e.want(201, "", "POST", "variables", map[string]any{"variable": map[string]any{"name": "Anwesend", "type": "bool", "visible": true}})
+	ctx := context.Background()
+	o := Options{Service: e.svc, System: evalSystem(), Links: r}
+	x := NewAssistantApplier(o).(assistant.LinkApplier)
+	rev := func() string {
+		l, err := r.List(ctx, links.Query{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, i := range l.Interfaces {
+			if i.Name == "HmIP-RF" {
+				return i.Revision
+			}
+		}
+		return ""
+	}
+	linked := func() bool {
+		l, _ := r.List(ctx, links.Query{})
+		for _, k := range l.Links {
+			if k.Sender.Address == "00000000000010:2" && k.Receiver.Address == "00000000000014:6" {
+				return true
+			}
+		}
+		return false
+	}
+	create := json.RawMessage(`[{"op":"create","sender":"00000000000010:2","receiver":"00000000000014:6","profile":3,"times":{"SHORT_ON_TIME":180}}]`)
+	draft := func(program *assistant.ProgramPart) assistant.DraftView {
+		t.Helper()
+		c, err := x.CheckLinks(ctx, assistant.LinkInput{Interface: "HmIP-RF", Revision: rev(), Changes: create, Program: program, Lang: "en"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := assistant.DraftView{ID: "p1", Kind: assistant.KindLinks, Links: &assistant.LinkDraft{Interface: "HmIP-RF", Composed: c.Composed}}
+		if p := c.Program; p != nil {
+			d.Key, d.Name, d.Base, d.BaseRev, d.Text = program.Key, p.Name, p.Base, p.BaseRev, p.Text
+			if program.Key == "" {
+				d.NewKey = p.Key
+			}
+		}
+		return d
+	}
+	applied := func(d assistant.DraftView, a assistant.AppliedLinks) assistant.DraftView {
+		d.Links.Applied, d.Written = a.Revision, a.Written
+		if d.Key == "" {
+			d.NewKey = a.Key
+		}
+		return d
+	}
+
+	// refused by the check
+	for _, x2 := range []struct {
+		in   assistant.LinkInput
+		want string
+	}{
+		{assistant.LinkInput{Interface: "HmIP-RF", Revision: rev(), Changes: json.RawMessage(`{}`)}, "not a list of changes"},
+		{assistant.LinkInput{Interface: "Nope", Revision: "x", Changes: create}, "there is no interface Nope"},
+		{assistant.LinkInput{Interface: "HmIP-RF", Revision: "stale", Changes: create}, "changed since you read them"},
+		{assistant.LinkInput{Interface: "HmIP-RF", Revision: rev(), Changes: json.RawMessage(`[{"op":"create","sender":"00000000000010:2","receiver":"00000000000014:6"}]`)}, "profile"},
+		{assistant.LinkInput{Interface: "HmIP-RF", Revision: rev(), Changes: create, Program: &assistant.ProgramPart{YAML: "name: [\n"}}, "the program:"},
+		{assistant.LinkInput{Interface: "HmIP-RF", Revision: rev(), Changes: create, Program: &assistant.ProgramPart{YAML: strings.Replace(evalHybrid, "        to: 0\n", "        to: 0\n      - webhook: \"https://example.org/x\"\n        method: POST\n", 1)}}, "sends nothing out"},
+	} {
+		if _, err := x.CheckLinks(ctx, x2.in); err == nil || !strings.Contains(err.Error(), x2.want) {
+			t.Errorf("%s: %v", x2.want, err)
+		}
+	}
+	if _, err := x.ApplyLinks(ctx, assistant.DraftView{Kind: assistant.KindLinks}, "anna"); err == nil {
+		t.Error("applied a proposal without links")
+	}
+	if err := x.UndoLinks(ctx, assistant.DraftView{Kind: assistant.KindLinks, Links: &assistant.LinkDraft{Composed: "x"}}, "anna"); err == nil {
+		t.Error("undid a proposal without a plan")
+	}
+
+	// the links alone: applied, in the journal as the assistant's, undone
+	d := draft(nil)
+	a, err := x.ApplyLinks(ctx, d, "anna")
+	if err != nil || a.Status != links.StepDone || a.Revision == "" || !linked() {
+		t.Fatalf("applied: %+v %v", a, err)
+	}
+	if es, _ := r.Journal.List(links.JournalQuery{}); len(es) == 0 || es[0].Note != linkNote || es[0].User != "anna" {
+		t.Errorf("the journal: %+v", es)
+	}
+	// the same plan again: the links changed since
+	if _, err := x.ApplyLinks(ctx, d, "anna"); err == nil || !strings.Contains(err.Error(), "changed since the proposal was made") {
+		t.Errorf("applied twice: %v", err)
+	}
+	if err := x.UndoLinks(ctx, applied(d, a), "anna"); err != nil || linked() {
+		t.Fatalf("undone: %v", err)
+	}
+	// undone once more: the revision is gone
+	if err := x.UndoLinks(ctx, applied(d, a), "anna"); err == nil || !strings.Contains(err.Error(), "changed since the proposal was applied") {
+		t.Errorf("undone twice: %v", err)
+	}
+
+	// the hybrid: the links, then the program; undone together
+	d = draft(&assistant.ProgramPart{YAML: evalHybrid})
+	a, err = x.ApplyLinks(ctx, d, "anna")
+	if err != nil || a.Key != "wohnzimmer-freigabe" || a.Written == "" || !linked() {
+		t.Fatalf("the hybrid: %+v %v", a, err)
+	}
+	if _, ok := e.svc.Program("wohnzimmer-freigabe"); !ok {
+		t.Fatal("the hybrid's program was not saved")
+	}
+	hd := applied(d, a)
+	// the program changed since: nothing is undone
+	stale := hd
+	stale.Written = "other"
+	if err := x.UndoLinks(ctx, stale, "anna"); err == nil || !strings.Contains(err.Error(), "the program was changed since") || !linked() {
+		t.Errorf("a changed program: %v", err)
+	}
+	if err := x.UndoLinks(ctx, hd, "anna"); err != nil || linked() {
+		t.Fatalf("the hybrid undone: %v", err)
+	}
+	if _, ok := e.svc.Program("wohnzimmer-freigabe"); ok {
+		t.Error("the hybrid's program is still there")
+	}
+
+	// a hybrid whose program cannot be saved: the links are taken back
+	d = draft(&assistant.ProgramPart{YAML: evalHybrid})
+	d.Text = "name: [\n"
+	if _, err := x.ApplyLinks(ctx, d, "anna"); err == nil || !strings.Contains(err.Error(), "the links were undone") || linked() {
+		t.Errorf("a program that fails: %v", err)
+	}
+}
+
+// The link tools' reads in words, the branches the evaluation does not walk.
+func TestAssistantLinkReads(t *testing.T) {
+	if NewAssistantLinks(Options{}) != nil {
+		t.Error("link tools without links")
+	}
+	r := simLinks(t)
+	x := NewAssistantLinks(Options{Links: r})
+	ctx := context.Background()
+	for _, c := range []struct {
+		name string
+		run  func() (string, error)
+		want []string
+		err  string
+	}{
+		{"no link", func() (string, error) { return x.Link(ctx, "HmIP-RF", "00000000000010:2", "00000000000013:1", "en") }, nil, "there is no link"},
+		{"internal", func() (string, error) { return x.Link(ctx, "HmIP-RF", "00000000000006:1", "00000000000006:3", "en") }, []string{"internal link", "receiver's LINK values"}, ""},
+		{"no channel", func() (string, error) { return x.Candidates(ctx, "HmIP-RF/NOPE:1", "HmIP-RF/00000000000014:6", "en") }, nil, "no such channel"},
+		{"cross", func() (string, error) {
+			return x.Candidates(ctx, "BidCos-RF/LAB0000003:1", "HmIP-RF/00000000000014:6", "en")
+		}, []string{"cannot be linked directly"}, ""},
+		{"linked", func() (string, error) {
+			return x.Candidates(ctx, "HmIP-RF/00000000000006:1", "HmIP-RF/00000000000006:3", "en")
+		}, []string{"linked already"}, ""},
+		{"profiles", func() (string, error) {
+			return x.Candidates(ctx, "HmIP-RF/00000000000010:2", "HmIP-RF/00000000000014:6", "en")
+		}, []string{"can be linked on HmIP-RF", "times.SHORT_ON_TIME"}, ""},
+		{"levels", func() (string, error) {
+			return x.Candidates(ctx, "HmIP-RF/00000000000010:2", "HmIP-RF/00000000000006:4", "en")
+		}, []string{"values.", " to "}, ""},
+		{"receivers", func() (string, error) { return x.Candidates(ctx, "HmIP-RF/00000000000010:2", "", "en") }, []string{"receivers it can be linked to", "00000000000014:6"}, ""},
+		{"senders", func() (string, error) { return x.Candidates(ctx, "", "HmIP-RF/00000000000014:6", "en") }, []string{"senders that can be linked to it"}, ""},
+		{"unknown one", func() (string, error) { return x.Candidates(ctx, "HmIP-RF/NOPE:1", "", "en") }, nil, "no such channel HmIP-RF/NOPE:1"},
+		{"output", func() (string, error) { return x.OutputLogic(ctx, "HmIP-RF/00000000000014:3", "en") }, []string{"week"}, ""},
+	} {
+		out, err := c.run()
+		if c.err != "" {
+			if err == nil || !strings.Contains(err.Error(), c.err) {
+				t.Errorf("%s: %v", c.name, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		for _, w := range c.want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%s: %q lacks %q", c.name, out, w)
+			}
+		}
+	}
+}
