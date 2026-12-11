@@ -269,11 +269,18 @@ func TestInflightBlocksAndErrorsCount(t *testing.T) {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	mu.Lock()
-	n := len(logs)
-	mu.Unlock()
-	if n < 2 {
-		t.Errorf("logs %v", logs)
+	// the error is counted before its log line is written: wait for the line as well
+	for {
+		mu.Lock()
+		n, got := len(logs), append([]string(nil), logs...)
+		mu.Unlock()
+		if n >= 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("logs %v", got)
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 	// configure changes the timing
 	r.Configure(100*time.Millisecond, 2*time.Second, false)
