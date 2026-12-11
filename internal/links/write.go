@@ -8,8 +8,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"sync"
-	"time"
+
+	"github.com/openccu-lite/lite-addon-logic/internal/pace"
 )
 
 // The write path (links-plan §4.2-4.3): every change of a link - the editor's, later the output
@@ -335,35 +335,14 @@ func sortedKeys[V any](m map[string]V) []string {
 	return out
 }
 
-// radioIface says which interfaces are radio: a write there is paced.
-func radioIface(iface string) bool { return iface == "BidCos-RF" || iface == "HmIP-RF" }
-
-// lock answers the interface's plan lock: one plan at a time per interface.
-func (r *Reader) lock(iface string) *sync.Mutex {
+// pacer is the addon's pacer, or (a reader built without one) a pacer of its own with Gap.
+func (r *Reader) pacer() *pace.Pacer {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.applying == nil {
-		r.applying = map[string]*sync.Mutex{}
+	if r.Pace == nil {
+		r.Pace = &pace.Pacer{Gap: r.Gap}
 	}
-	m := r.applying[iface]
-	if m == nil {
-		m = &sync.Mutex{}
-		r.applying[iface] = m
-	}
-	return m
-}
-
-func (r *Reader) gap(iface string) {
-	if !radioIface(iface) {
-		return
-	}
-	d := r.Gap
-	if d == 0 {
-		d = 300 * time.Millisecond
-	}
-	if d > 0 {
-		time.Sleep(d)
-	}
+	return r.Pace
 }
 
 // read asks a paramset fresh (not from the cache).
@@ -449,16 +428,19 @@ type before struct {
 // order, each awaited, a pause between two on a radio interface; when one fails, what the plan
 // did is undone. who is the session's user, for the journal.
 func (r *Reader) Apply(ctx context.Context, plan Plan, who string) (*Result, error) {
-	m := r.lock(plan.Interface)
-	m.Lock()
-	defer m.Unlock()
+	// the interface's turn: one configuration change at a time there, whoever makes it
+	turn, err := r.pacer().Acquire(ctx, plan.Interface, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer turn.Release()
 	if err := r.ensure(ctx); err != nil {
 		return nil, err
 	}
 	if err := r.Refresh(ctx, plan.Interface); err != nil {
 		return nil, err
 	}
-	plan, err := r.Check(ctx, plan)
+	plan, err = r.Check(ctx, plan)
 	if err != nil {
 		return nil, err
 	}
@@ -503,16 +485,13 @@ func (r *Reader) Apply(ctx context.Context, plan Plan, who string) (*Result, err
 	var deferred []Step
 	failed := -1
 	for i, s := range plan.Steps {
-		if i > 0 {
-			r.gap(iface)
-		}
 		if (s.Op == "link" || s.Op == "info") && waiting[s.pair()] {
 			// the link waits for its device: the rest is sent once the interface lists it
 			deferred = append(deferred, s)
 			res.Steps[i].Status = StepPending
 			continue
 		}
-		err := r.exec(ctx, iface, st, s)
+		err := turn.Write(ctx, func() error { return r.exec(ctx, iface, st, s) })
 		switch {
 		case err == nil:
 			res.Steps[i].Status = StepDone
@@ -537,7 +516,7 @@ func (r *Reader) Apply(ctx context.Context, plan Plan, who string) (*Result, err
 	if failed >= 0 {
 		res.Status = StepFailed
 		res.RolledBack = true
-		res.UndoErrors = r.undo(ctx, iface, st, plan.Steps[:failed], res.Steps[:failed], was, masters)
+		res.UndoErrors = r.undo(ctx, turn, iface, st, plan.Steps[:failed], res.Steps[:failed], was, masters)
 		for i := 0; i < failed; i++ {
 			if res.Steps[i].Status == StepDone || res.Steps[i].Status == StepPending {
 				res.Steps[i].Status = StepUndone
@@ -618,7 +597,7 @@ func differs(written, got map[string]any) []string {
 // undo reverses what the done steps did, last first: a link added is removed, a link changed gets
 // its values, name and description back, a link removed is made again from what it was, a rule
 // gets its old value. A level is not taken back (it is a moment's state). Answers what failed.
-func (r *Reader) undo(ctx context.Context, iface string, st *ifaceState, steps []Step, results []StepResult, was map[pair]*before, masters map[string]map[string]any) []string {
+func (r *Reader) undo(ctx context.Context, turn *pace.Turn, iface string, st *ifaceState, steps []Step, results []StepResult, was map[pair]*before, masters map[string]map[string]any) []string {
 	var inverse []Step
 	added := map[pair]bool{}
 	for i, s := range steps {
@@ -679,8 +658,7 @@ func (r *Reader) undo(ctx context.Context, iface string, st *ifaceState, steps [
 	}
 	var errs []string
 	for _, s := range inverse {
-		r.gap(iface)
-		if err := r.exec(ctx, iface, st, s); err != nil {
+		if err := turn.Write(ctx, func() error { return r.exec(ctx, iface, st, s) }); err != nil {
 			if s.Op == "remove" && !r.listedNow(ctx, iface, s.pair()) {
 				continue
 			}
@@ -808,9 +786,11 @@ func (r *Reader) retryDeferred(ctx context.Context, iface string) {
 	if len(list) == 0 {
 		return
 	}
-	m := r.lock(iface)
-	m.Lock()
-	defer m.Unlock()
+	turn, err := r.pacer().Acquire(ctx, iface, nil)
+	if err != nil {
+		return
+	}
+	defer turn.Release()
 	states, _ := r.snapshot()
 	st := states[iface]
 	if st == nil {
@@ -830,8 +810,7 @@ func (r *Reader) retryDeferred(ctx context.Context, iface string) {
 		var rest []Step
 		var errText string
 		for _, s := range d.steps {
-			r.gap(iface)
-			if err := r.exec(ctx, iface, st, s); err != nil {
+			if err := turn.Write(ctx, func() error { return r.exec(ctx, iface, st, s) }); err != nil {
 				rest = append(rest, s)
 				errText = err.Error()
 			}

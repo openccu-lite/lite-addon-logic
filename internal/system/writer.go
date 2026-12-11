@@ -14,6 +14,7 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
+	"github.com/openccu-lite/lite-addon-logic/internal/pace"
 )
 
 // Caller is the slice of the kit's client the writer uses.
@@ -40,6 +41,10 @@ type Writer struct {
 	Timeout time.Duration
 	// Sleep waits (time.Sleep when nil; a test's hook).
 	Sleep func(time.Duration)
+	// Pace is the addon's one pacer (cmd/logic): when set, the gap is its - kept to the link
+	// plans' and the devices area's writes too - and Gap, Radio and Sleep are not used. A
+	// program's write takes no turn there, so a configuration change does not hold it up.
+	Pace *pace.Pacer
 
 	mu     sync.Mutex
 	queues map[string]chan job
@@ -123,19 +128,28 @@ func (w *Writer) run(iface string, q chan job) {
 	}
 	first := true
 	for j := range q {
-		if !first && isRadio(iface) {
+		if w.Pace == nil && !first && isRadio(iface) {
 			sleep(w.gap())
 		}
 		first = false
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		var err error
-		if j.set != nil {
-			var values map[string]any
-			if values, err = w.fit(ctx, iface, j.ref.Address, j.set); err == nil {
+		send := func() error {
+			if j.set != nil {
+				values, err := w.fit(ctx, iface, j.ref.Address, j.set)
+				if err != nil {
+					return err
+				}
 				_, err = w.Lite.Call(ctx, iface, "putParamset", j.ref.Address, "VALUES", values)
+				return err
 			}
+			_, err := w.Lite.Call(ctx, iface, "setValue", j.ref.Address, j.ref.Param, w.typed(ctx, j.ref, j.value))
+			return err
+		}
+		if w.Pace != nil {
+			err = w.Pace.Write(ctx, iface, send)
 		} else {
-			_, err = w.Lite.Call(ctx, iface, "setValue", j.ref.Address, j.ref.Param, w.typed(ctx, j.ref, j.value))
+			err = send()
 		}
 		cancel()
 		j.done(err)
@@ -148,6 +162,9 @@ func (w *Writer) SetGap(gap time.Duration) {
 	w.mu.Lock()
 	w.Gap = gap
 	w.mu.Unlock()
+	if w.Pace != nil {
+		w.Pace.SetGap(gap)
+	}
 }
 
 func (w *Writer) gap() time.Duration {

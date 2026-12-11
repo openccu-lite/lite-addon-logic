@@ -14,6 +14,8 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/hdc"
+
+	"github.com/openccu-lite/lite-addon-logic/internal/pace"
 )
 
 // ParamDesc is one parameter's description.
@@ -62,9 +64,12 @@ type Reader struct {
 	// again (1 s when zero); Retry how long a failed first read waits (10 s when zero).
 	Settle time.Duration
 	Retry  time.Duration
-	// Gap is the pause between two steps of a plan on a radio interface (300 ms when zero,
-	// none when negative).
-	Gap time.Duration
+	// Pace is the addon's one pacer (cmd/logic): a plan takes its interface's turn and sends
+	// each step through it, so the plans keep their gap to the programs' writes and the devices
+	// area's. Nil: a pacer of the reader's own, with Gap - the pause between two writes on a
+	// radio interface (300 ms when zero, none when negative).
+	Pace *pace.Pacer
+	Gap  time.Duration
 	// Journal records the changes made through Logic (nil: none).
 	Journal *Journal
 
@@ -74,8 +79,7 @@ type Reader struct {
 	revision int64
 	loaded   bool
 	reads    int
-	// applying is the plan lock per interface; deferred the steps waiting for a device
-	applying map[string]*sync.Mutex
+	// deferred are the steps waiting for a device
 	deferred map[string][]deferredSteps
 }
 

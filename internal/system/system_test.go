@@ -15,6 +15,7 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource/fakelite"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
+	"github.com/openccu-lite/lite-addon-logic/internal/pace"
 )
 
 type fakeCaller struct {
@@ -486,4 +487,36 @@ func TestWriteSetIsChecked(t *testing.T) {
 		t.Errorf("after the change: %q", got)
 	}
 	w.Close()
+}
+
+// With the addon's pacer the writer keeps its gap - also to the writes of a configuration change
+// that holds the interface's turn - and SetGap changes the pacer's.
+func TestWriterPaced(t *testing.T) {
+	c := &fakeCaller{}
+	p := &pace.Pacer{Gap: 30 * time.Millisecond}
+	slept := false
+	w := &Writer{Lite: c, Pace: p, Sleep: func(time.Duration) { slept = true }}
+	defer w.Close()
+	ctx := context.Background()
+	turn, err := p.Acquire(ctx, "HmIP-RF", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var planEnd time.Time
+	_ = turn.Write(ctx, func() error { planEnd = time.Now(); return nil })
+	done := make(chan time.Time, 2)
+	w.Write(ref("HmIP-RF/A:1/STATE"), true, func(error) { done <- time.Now() })
+	w.Write(ref("HmIP-RF/A:1/STATE"), false, func(error) { done <- time.Now() })
+	first, second := <-done, <-done
+	turn.Release()
+	if first.Sub(planEnd) < 30*time.Millisecond || second.Sub(first) < 30*time.Millisecond {
+		t.Fatalf("gaps %v %v", first.Sub(planEnd), second.Sub(first))
+	}
+	if slept {
+		t.Fatal("the writer slept on its own")
+	}
+	w.SetGap(time.Second)
+	if p.Gap != time.Second {
+		t.Fatal(p.Gap)
+	}
 }
