@@ -13,14 +13,17 @@
 
     import HelpLink from './HelpLink.svelte';
     import LinkResults from './LinkResults.svelte';
-    import {ApiError, get, post} from './api.js';
-    import {createPlan, newLinkItem, parseNewLink, proposedName, type Edit, type PlanResult} from './link-edit.js';
+    import {ApiError, del, get, post} from './api.js';
+    import {createPlan, newLinkItem, parseNewLink, proposedName, type Edit, type Plan, type PlanResult, type Snapshot} from './link-edit.js';
+    import {applyPairs, common, fitsChosen, madePairs, pairKey, pairStatus, pairText, pairsOf, pairsSummary, removePairs, undoRemoved, type PairResult} from './link-multi.js';
     import {endName, letterText, type LinkDetail, type LinkEnd} from './links.js';
     import {userPrefs} from './prefs.svelte.js';
 
     interface Candidate extends LinkEnd {
         interface: string;
         profiles?: boolean;
+        /** The LINK description identity: several on one side must share it. */
+        identity?: string;
     }
 
     let {
@@ -56,7 +59,8 @@
     });
     const senderKey = (c: Pick<Candidate, 'interface' | 'address'>) => `${c.interface}/${c.address}`;
     // the central unit's virtual keys are the expert view's
-    const offeredSenders = $derived((senders ?? []).filter((c) => !c.central || expert || senderKey(c) === `${asked.iface}/${asked.sender}`));
+    const askedSenders = $derived(asked.senders ?? (asked.sender ? [asked.sender] : []));
+    const offeredSenders = $derived((senders ?? []).filter((c) => !c.central || expert || (c.interface === asked.iface && askedSenders.includes(c.address))));
     const shownSenders = $derived.by(() => {
         const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
         return offeredSenders.filter((c) => {
@@ -75,20 +79,29 @@
         {key: 'device_type', label: t('Device type'), width: 150, minWidth: 100, value: (c) => c.device_type ?? '', emptyLast: true},
         {key: 'type', label: t('Channel type'), width: 210, minWidth: 120, value: (c) => c.type},
     ];
-    const senderColumns = $derived<DataTableColumn<Candidate>[]>([nameColumn, ...endColumns]);
+    const senderColumns = $derived<DataTableColumn<Candidate>[]>([{key: 'pick', label: '', width: 40, fixed: true, sortable: false, filterable: false}, nameColumn, ...endColumns]);
     let senderSort = $state<SortState | undefined>(undefined);
     let senderFilters = $state<Record<string, string>>({});
     const tableHeight = (n: number) => Math.min(12, Math.max(n, 3)) * 34 + 72;
-    const sender = $derived((senders ?? []).find((c) => c.interface === asked.iface && c.address === asked.sender));
+    // the senders chosen (several of one LINK description identity, task 97); the first leads
+    const chosenSenders = $derived(askedSenders.map((a) => (senders ?? []).find((c) => c.interface === asked.iface && c.address === a)).filter((c): c is Candidate => !!c));
+    const sender = $derived(chosenSenders[0]);
+    const fitsSender = (c: Candidate) => fitsChosen(chosenSenders, c);
+    const senderOn = (c: Candidate) => c.interface === asked.iface && askedSenders.includes(c.address);
+    // with one sender chosen the table folds away; "add senders" opens it again
+    let sendersOpen = $state(false);
 
-    // the receivers that fit the sender
+    // the receivers that fit every sender (and are linked with none of them)
     let candidates = $state<Candidate[] | null>(null);
+    const sendersKey = $derived(asked.iface && askedSenders.length ? askedSenders.map((a) => `${asked.iface}/${a}`).join('|') : '');
     $effect(() => {
-        const s = asked.iface && asked.sender ? `${asked.iface}/${asked.sender}` : '';
+        const keys = sendersKey ? sendersKey.split('|') : [];
         candidates = null;
-        if (!s) return;
-        get<{candidates: Candidate[]}>(`api/v1/links/candidates?sender=${encodeURIComponent(s)}&lang=${lang}`).then(
-            (r) => (candidates = r.candidates),
+        if (!keys.length) return;
+        Promise.all(keys.map((s) => get<{candidates: Candidate[]}>(`api/v1/links/candidates?sender=${encodeURIComponent(s)}&lang=${lang}`).then((r) => r.candidates))).then(
+            (lists) => {
+                if (keys.join('|') === sendersKey) candidates = common(lists);
+            },
             (e) => (error = message(e)),
         );
     });
@@ -108,15 +121,22 @@
         return list.sort((a, b) => (a.output && b.output && a.output === b.output ? key(a).localeCompare(key(b)) : 0));
     });
 
+    // a click on a name chooses that sender alone; its box adds it to (or takes it from) the others
     function pick(c: Candidate) {
+        sendersOpen = false;
         onitem(newLinkItem({iface: c.interface, sender: c.address, receivers: [], ...(asked.profile !== undefined ? {profile: asked.profile} : {})}));
+    }
+    function chooseSender(c: Candidate, on: boolean) {
+        sendersOpen = true;
+        const list = on ? [...askedSenders.filter((a) => a !== c.address), c.address] : askedSenders.filter((a) => a !== c.address);
+        onitem(newLinkItem({iface: list.length ? c.interface : '', sender: list[0] ?? '', senders: list, receivers: list.length ? asked.receivers : [], ...(asked.profile !== undefined ? {profile: asked.profile} : {})}));
     }
     function choose(c: Candidate, on: boolean) {
         const receivers = on ? [...asked.receivers.filter((r) => r !== c.address), c.address] : asked.receivers.filter((r) => r !== c.address);
         onitem(newLinkItem({...asked, receivers}));
     }
-    /** Another receiver can join only one of the first one's type: the profile's values are the same. */
-    const fits = (c: Candidate) => !first || first.address === c.address || (c.type === first.type && c.device_type === first.device_type);
+    /** Another receiver can join only one of the first one's LINK description identity: the profile's values are the same. */
+    const fits = (c: Candidate) => fitsChosen(chosen, c);
 
     // the first receiver's draft: the profiles and their values for this pair
     let draft = $state<LinkDetail | null>(null);
@@ -139,20 +159,54 @@
     let failure = $state('');
     const proposed = $derived(sender && first ? proposedName(sender, first) : '');
 
+    // every sender with every receiver; one pair is one plan (one rollback), several are made
+    // one after the other, each its own plan (task 97, as homematic-manager makes them)
+    const pairs = $derived(pairsOf(chosenSenders, chosen));
+    let results = $state<PairResult[] | null>(null);
     async function apply() {
         if (!sender || chosen.length === 0 || !draft) return;
         busy = true;
         failure = '';
         result = null;
+        results = null;
+        removedSet = null;
+        setText = '';
         try {
-            const receivers = chosen.map((c) => ({address: c.address, name: name.trim() || proposedName(sender, c), description}));
-            result = await post<PlanResult>('api/v1/links/apply', createPlan(asked.iface, draft.links_revision, asked.sender, receivers, edit));
+            if (pairs.length === 1) {
+                const receivers = chosen.map((c) => ({address: c.address, name: name.trim() || proposedName(sender, c), description}));
+                result = await post<PlanResult>('api/v1/links/apply', createPlan(asked.iface, draft.links_revision, sender.address, receivers, edit));
+            } else {
+                const list = pairs.map(([s, r]) => ({sender: s.address, receiver: r.address, name: name.trim() || proposedName(s, r), description}));
+                results = await applyPairs((plan: Plan) => post<PlanResult>('api/v1/links/apply', plan), asked.iface, draft.links_revision, list, edit, (done) => (results = done));
+            }
         } catch (e) {
             failure = e instanceof ApiError && e.status === 409 ? t('The links changed meanwhile: check the choice and apply once more.') : message(e);
         }
         busy = false;
     }
     const names = $derived(Object.fromEntries(chosen.map((c) => [c.address, endName(c)])));
+    const senderNames = $derived(Object.fromEntries(chosenSenders.map((c) => [c.address, endName(c)])));
+    const summary = $derived(results ? pairsSummary(results) : null);
+
+    // the whole set removed again, and that removal undone
+    let removedSet = $state<Snapshot[] | null>(null);
+    let setText = $state('');
+    async function removeSet() {
+        if (!results) return;
+        busy = true;
+        const out = await removePairs((p) => del<Snapshot>(`api/v1/links/${encodeURIComponent(asked.iface)}/${encodeURIComponent(p.sender)}/${encodeURIComponent(p.receiver)}`), madePairs(results));
+        removedSet = out.removed;
+        setText = out.errors.length ? t('Not every link could be removed: {errors}', {errors: out.errors.join('; ')}) : t('{n} links removed.', {n: out.removed.length}, out.removed.length);
+        busy = false;
+    }
+    async function undoSet() {
+        if (!removedSet) return;
+        busy = true;
+        const out = await undoRemoved((plan: Plan) => post<PlanResult>('api/v1/links/apply', plan), removedSet);
+        setText = out.errors.length ? t('Undo failed: {error}', {error: out.errors.join('; ')}) : t('{n} links are there again.', {n: out.done}, out.done);
+        removedSet = null;
+        busy = false;
+    }
 </script>
 
 <section class="lgc-section lgc-section-wide" data-testid="link-new">
@@ -163,6 +217,25 @@
     </div>
     {#if !canChange}
         <p class="lgc-notice" data-testid="link-readonly">{t('Changing direct links needs a session at the level "configure" or above.')}</p>
+    {:else if results && !busy}
+        <div class={'lgc-link-results ' + (summary?.status === 'failed' ? 'lgc-warning' : 'lgc-notice')} role="status" data-testid="link-results" data-status={summary?.status}>
+            <p>{summary?.text}</p>
+            <ul>
+                {#each results as r (pairKey(r))}
+                    <li data-testid="link-result" data-status={pairStatus(r)} data-pair={pairKey(r)}><strong>{senderNames[r.sender] ?? r.sender} → {names[r.receiver] ?? r.receiver}</strong>: {pairText(r)}</li>
+                {/each}
+            </ul>
+            {#if summary?.status === 'pending'}<p class="lgc-muted lgc-small">{t('The rest is sent when the device has taken the link; the list marks it until then.')}</p>{/if}
+        </div>
+        {#if setText}<p class="lgc-notice" role="status" data-testid="link-new-set-message">{setText}</p>{/if}
+        <div class="lgc-actions">
+            {#if removedSet}
+                <button class="hmm-button" onclick={undoSet} disabled={busy} data-testid="link-new-undo-set">{t('Undo')}</button>
+            {:else if !setText && madePairs(results).length > 0}
+                <button class="hmm-button" onclick={removeSet} disabled={busy} title={t('Removes the links just made again; Undo makes them again.')} data-testid="link-new-remove-set">{t('Remove these links again')}</button>
+            {/if}
+            <button class="hmm-button lgc-primary" onclick={onback} data-testid="link-new-done">{t('To the list')}</button>
+        </div>
     {:else if result && result.status !== 'failed'}
         <LinkResults {result} {names} />
         <div class="lgc-actions">
@@ -177,11 +250,14 @@
             <h3>1. {t('Sender')}</h3>
             {#if sender}
                 <p class="lgc-row" data-testid="link-new-sender">
-                    <strong>{endName(sender)}</strong>
-                    {#if expert}<span class="lgc-muted lgc-small lgc-mono">{sender.address} · {sender.device_type ?? ''} · {sender.type}</span>{/if}
-                    <button class="lgc-linklike" onclick={() => onitem('new')} disabled={busy} data-testid="link-new-sender-change">{t('another sender')}</button>
+                    <strong class="lgc-cut" title={chosenSenders.map(endName).join(', ')}>{chosenSenders.map(endName).join(', ')}</strong>
+                    {#if expert && chosenSenders.length === 1}<span class="lgc-muted lgc-small lgc-mono">{sender.address} · {sender.device_type ?? ''} · {sender.type}</span>{/if}
+                    <button class="lgc-linklike" onclick={() => onitem('new')} disabled={busy} data-testid="link-new-sender-change">{chosenSenders.length > 1 ? t('other senders') : t('another sender')}</button>
+                    {#if chosenSenders.length === 1 && !sendersOpen}<button class="lgc-linklike" onclick={() => (sendersOpen = true)} disabled={busy} title={t('More senders of the same kind: every sender is linked with every receiver.')} data-testid="link-new-sender-more">{t('add senders')}</button>{/if}
                 </p>
-            {:else}
+            {/if}
+            <!-- several senders of one kind can be ticked; a name chooses that one alone -->
+            {#if !sender || chosenSenders.length > 1 || sendersOpen}
                 <input class="hmm-input lgc-search" type="search" placeholder={t('Search device, room, type…')} aria-label={t('Search device, room, type…')} bind:value={filter} data-testid="link-new-sender-search" />
                 {#if !senders}
                     <p class="lgc-muted">{t('Loading…')}</p>
@@ -189,9 +265,12 @@
                     <div class="lgc-picktable" style:height="{tableHeight(offeredSenders.length)}px" data-testid="link-new-senders">
                         <DataTable rows={offeredSenders} columns={senderColumns} overscan={offeredSenders.length} getId={senderKey} {filter} bind:sort={senderSort} bind:columnFilters={senderFilters}
                             caption={t('Sender')} countText={t('{n} channels', {n: offeredSenders.length}, offeredSenders.length)} showingText={(shown, n) => t('{shown} of {n} channels', {shown, n}, n)}
-                            emptyText={t('Nothing matches.')} noMatchText={t('Nothing matches.')} locale={i18n.language} testId="link-new-sender-table">
+                            emptyText={t('Nothing matches.')} noMatchText={t('Nothing matches.')} locale={i18n.language} rowClass={(c) => (senderOn(c) ? 'lgc-picked' : undefined)} testId="link-new-sender-table">
                             {#snippet cell(c, column)}
-                                {#if column.key === 'name'}
+                                {#if column.key === 'pick'}
+                                    <input type="checkbox" checked={senderOn(c)} disabled={busy || (!senderOn(c) && !fitsSender(c))} onchange={(e) => chooseSender(c, e.currentTarget.checked)} aria-label={endName(c)}
+                                        title={fitsSender(c) ? c.address : t('Of another kind than the first sender: make it a link of its own.')} data-testid="link-new-sender-check" data-address={senderKey(c)} />
+                                {:else if column.key === 'name'}
                                     <span class="lgc-pick-name">
                                         <button class="lgc-linklike lgc-cut" onclick={() => pick(c)} title={[endName(c), roomsOf(c)].filter(Boolean).join(' - ')} data-testid="link-new-sender-option" data-address={senderKey(c)}>{endName(c)}</button>
                                         {#if c.central}<span class="lgc-pill lgc-pill-expert">{t('central')}</span>{/if}
@@ -205,10 +284,11 @@
                 {:else}
                     <ul class="lgc-pick-list" data-testid="link-new-senders">
                         {#each shownSenders as c (senderKey(c))}
-                            <li>
-                                <button class="lgc-linklike lgc-cut" onclick={() => pick(c)} title={c.address} data-testid="link-new-sender-option" data-address={senderKey(c)}>
-                                    {endName(c)}
-                                </button>
+                            <li class:lgc-picked={senderOn(c)}>
+                                <span class="lgc-pick-name">
+                                    <input type="checkbox" checked={senderOn(c)} disabled={busy || (!senderOn(c) && !fitsSender(c))} onchange={(e) => chooseSender(c, e.currentTarget.checked)} aria-label={endName(c)} data-testid="link-new-sender-check" data-address={senderKey(c)} />
+                                    <button class="lgc-linklike lgc-cut" onclick={() => pick(c)} title={c.address} data-testid="link-new-sender-option" data-address={senderKey(c)}>{endName(c)}</button>
+                                </span>
                                 <span class="lgc-muted lgc-small lgc-cut">{(c.rooms ?? []).join(', ')}{expert ? ` · ${c.address} · ${c.type}` : ''}</span>
                                 {#if c.central}<span class="lgc-pill lgc-pill-expert">{t('central')}</span>{/if}
                             </li>
@@ -281,12 +361,12 @@
                     {/await}
                 {/if}
                 <div class="lgc-link-info">
-                    <label class="lgc-field"><span>{t('Name')}</span><input class="hmm-input" bind:value={name} placeholder={chosen.length > 1 ? t('<sender> with <receiver>, for each') : proposed} maxlength="64" disabled={busy} data-testid="link-new-name" /></label>
+                    <label class="lgc-field"><span>{t('Name')}</span><input class="hmm-input" bind:value={name} placeholder={pairs.length > 1 ? t('<sender> with <receiver>, for each') : proposed} maxlength="64" disabled={busy} data-testid="link-new-name" /></label>
                     <label class="lgc-field"><span>{t('Description')}</span><input class="hmm-input" bind:value={description} maxlength="128" disabled={busy} data-testid="link-new-description" /></label>
                 </div>
                 <div class="lgc-actions">
                     <button class="hmm-button lgc-primary" onclick={apply} disabled={busy || !draft || chosen.length === 0} data-testid="link-new-apply">
-                        {chosen.length > 1 ? t('Apply ({n} links)', {n: chosen.length}) : t('Apply')}
+                        {pairs.length > 1 ? t('Apply ({n} links)', {n: pairs.length}) : t('Apply')}
                     </button>
                 </div>
                 <p class="lgc-settings-message" role="status" data-testid="link-new-message">

@@ -189,6 +189,13 @@ func TestCandidates(t *testing.T) {
 	if x, ok := seen["00000000000014:6"]; !ok || x.Letter != "A" || !x.Profiles {
 		t.Errorf("14:6: %+v %v", x, ok)
 	}
+	// the LINK description identity: the same for the actuator's equal channels, another for another type
+	if x, y := seen["00000000000014:6"], seen["00000000000014:10"]; x.Identity == "" || x.Identity != y.Identity || !strings.HasPrefix(x.Identity, "HmIP-RF/HmIPW-DRS8/") {
+		t.Errorf("identities %q %q", x.Identity, y.Identity)
+	}
+	if x, y := seen["00000000000014:6"], seen["00000000000006:3"]; y.Identity == "" || x.Identity == y.Identity {
+		t.Errorf("identities of other types %q %q", x.Identity, y.Identity)
+	}
 	c, err = r.Candidates(ctx, "HmIP-RF/00000000000014:6", false, "en")
 	if err != nil || len(c) == 0 {
 		t.Fatalf("senders: %v %d", err, len(c))

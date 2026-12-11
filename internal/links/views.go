@@ -425,7 +425,7 @@ func (r *Reader) Senders(ctx context.Context, lang string) ([]Candidate, error) 
 				meet = meet || targets[role]
 			}
 			if meet {
-				out = append(out, Candidate{End: endOf(iface, st, names, a, lang), Interface: iface})
+				out = append(out, Candidate{End: endOf(iface, st, names, a, lang), Interface: iface, Identity: identityOf(iface, c)})
 			}
 		}
 	}
@@ -452,6 +452,15 @@ type Candidate struct {
 	Interface string `json:"interface"`
 	// Profiles says homematic-device-config has profiles for the pair (else only "expert").
 	Profiles bool `json:"profiles"`
+	// Identity is the channel's LINK paramset description identity - interface, device type,
+	// firmware and channel type (the description cache's key): several senders or several
+	// receivers of one plan must share it, as homematic-manager's multi-apply asks (the same
+	// parameter can mean something else on another firmware).
+	Identity string `json:"identity"`
+}
+
+func identityOf(iface string, c ChannelDesc) string {
+	return strings.Join([]string{iface, c.ParentType, c.Firmware, c.Type}, "/")
 }
 
 func roles(s string) map[string]bool {
@@ -514,7 +523,7 @@ func (r *Reader) Candidates(ctx context.Context, channel string, asSender bool, 
 		if !meet {
 			continue
 		}
-		cand := Candidate{End: endOf(iface, st, names, a, lang), Interface: iface}
+		cand := Candidate{End: endOf(iface, st, names, a, lang), Interface: iface, Identity: identityOf(iface, c)}
 		if r.Data != nil {
 			t := hdc.ProfileTypes(iface, end(st, recv), end(st, send), q)
 			for _, p := range r.Data.ProfilesFor(t.ReceiverType, t.SenderType) {

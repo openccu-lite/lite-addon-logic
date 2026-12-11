@@ -18,7 +18,8 @@ import (
 	"time"
 )
 
-// SimOptions configure the simulator process.
+// SimOptions configure the simulator process. It runs with --device-logic: links, virtual channels
+// and week programs act as the devices do, so a press of a linked key switches its receiver.
 type SimOptions struct {
 	// Node is the node binary; "node" (from PATH) by default.
 	Node string
@@ -100,7 +101,7 @@ func StartSim(ctx context.Context, o SimOptions) (*Sim, error) {
 	}
 	cmd := exec.Command(o.Node, o.Script,
 		"--listen-address", "127.0.0.1", "--binrpc-port", "0", "--xmlrpc-port", "0", "--wired-port", "0",
-		"--virtual-port", "0", "--control-port", "0", "--no-rega", "--no-behaviors", "--verbosity", "warn",
+		"--virtual-port", "0", "--control-port", "0", "--no-rega", "--no-behaviors", "--device-logic", "--verbosity", "warn",
 		"--devices", o.Devices, "--ports-json", "-")
 	cmd.Stderr = o.Log
 	cmd.SysProcAttr = sysProcAttr()

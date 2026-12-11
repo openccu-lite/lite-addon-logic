@@ -26,7 +26,7 @@ test('the sender: a table to filter and sort on a wide screen, a list on a phone
         await expect(page.getByTestId('link-new-sender-option')).toHaveText(['Wandtaster Flur links', 'Wandtaster Flur rechts']);
     } else {
         const table = page.getByTestId('link-new-sender-table');
-        await expect(table.locator('.hmm-table-head .hmm-th')).toHaveText(['Name', 'Address', 'Device type', 'Channel type']);
+        await expect(table.locator('.hmm-table-head .hmm-th')).toHaveText(['', 'Name', 'Address', 'Device type', 'Channel type']);
         // each column filters by itself
         await table.locator('[data-filter-key="device_type"]').fill('WRC2');
         await expect(page.getByTestId('link-new-sender-option')).toHaveCount(6);

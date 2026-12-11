@@ -16,7 +16,10 @@
   changes links, *operate* sees them. Programs, variables, settings, the assistant and the import stay with
   *administer*.
 - **The new link's sender and receivers are chosen from a table** - name, address, device type and channel type, each
-  column sorted and filtered on its own, a ticked receiver's row marked; on a phone a list under the search.
+  column sorted and filtered on its own, a ticked row marked; on a phone a list under the search.
+- **Several senders with several receivers in one go**: senders of one kind ticked together, every sender linked with
+  every receiver, each link checked, set up and - when it fails - undone on its own; the whole set can be removed
+  again and that undone.
 - **A journal of link changes** (*Changes*): who changed which link through Logic, when, and what it was before and
   after; a link's page shows its own entries.
 - **An expert view** (*Settings → Direct links*), kept with the user account: a device's internal links, the central

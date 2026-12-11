@@ -1137,9 +1137,17 @@ Auf der Seite eines Programms steht unter einer Aktivität, deren Kanal auch per
    Typ wird eine eigene Verknüpfung angelegt.
 
 Beide sind eine Tabelle mit den Spalten **Name**, **Adresse**, **Gerätetyp** und **Kanaltyp**: Jede Spalte sortiert per
-Klick auf ihre Überschrift und hat ein eigenes Filterfeld (*Name* findet auch den Gerätenamen und die Räume); die Zeile
-eines angekreuzten Empfängers ist hervorgehoben. Auf dem Telefon wird die Tabelle zur Liste unter der Suche. Die
-virtuellen Tasten der Zentrale stehen nur in der [Expertenansicht](#links-expert) zur Wahl.
+Klick auf ihre Überschrift und hat ein eigenes Filterfeld (*Name* findet auch den Gerätenamen und die Räume); eine
+angekreuzte Zeile ist hervorgehoben. Auf dem Telefon wird die Tabelle zur Liste unter der Suche. Die virtuellen Tasten
+der Zentrale stehen nur in der [Expertenansicht](#links-expert) zur Wahl.
+
+**Mehrere Sender mit mehreren Empfängern:** Ein Klick auf den Namen eines Senders wählt ihn allein; sein Kästchen (oder
+*Sender hinzufügen*) nimmt weitere Sender dazu - nur derselben Art wie der erste (gleicher Gerätetyp, gleiche Firmware,
+gleicher Kanaltyp, damit ein Wert bei jedem dasselbe bedeutet), und ebenso bei den Empfängern. Dann wird jeder Sender
+mit jedem Empfänger verknüpft, eine Verknüpfung nach der anderen, jede für sich geprüft und eingerichtet: Schlägt eine
+fehl, wird nur sie zurückgenommen und die anderen bleiben; schläft ein Sender, warten seine Verknüpfungen. Das Ergebnis
+nennt jede Verknüpfung; **Diese Verknüpfungen wieder entfernen** entfernt den ganzen Satz, **Rückgängig** legt ihn
+wieder an.
 
 3. **Was soll passieren?** - ein **Profil** wählen (*Schalter ein / aus*, *Treppenhauslicht* …) und seine Werte
    einstellen, wie es die Geräteverwaltung tut. Die Profile und ihre Worte sind die der CCU-Oberfläche. Gibt es für

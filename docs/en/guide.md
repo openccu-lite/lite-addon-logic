@@ -1061,8 +1061,15 @@ link" with the links.
 
 Both are a table with the columns **Name**, **Address**, **Device type** and **Channel type**: each column sorts by a
 click on its label and has a filter field of its own (*Name* finds the device's name and the rooms too); a ticked
-receiver's row is marked. On a phone the table becomes a list under the search. The central unit's virtual keys are
-offered in the [expert view](#links-expert) only.
+row is marked. On a phone the table becomes a list under the search. The central unit's virtual keys are offered in
+the [expert view](#links-expert) only.
+
+**Several senders with several receivers:** a click on a sender's name chooses it alone; ticking it (or *add senders*)
+lets more senders join - only of the same kind as the first (the same device type, firmware and channel type, so a
+value means the same on each), and the same holds for the receivers. Every sender is then linked with every
+receiver, one link after the other, each checked and set up on its own: a link that fails is undone alone and the
+others stay, a sender that is asleep makes its links wait. The result names every link; **Remove these links again**
+removes the whole set, and **Undo** makes it again.
 
 3. **What should happen?** - choose a **profile** (*Switch - on / off*, *Staircase light* …) and set its values as the
    device management does. The profiles and their words are those of the CCU's interface. Where a pair has no

@@ -230,21 +230,29 @@ export function journalTime(iso: string, language: string): string {
 /** The query of a new link's route (`new?sender=HmIP-RF/0001:1&receiver=…&profile=12`). */
 export interface NewLink {
     iface: string;
+    /** The first sender ('' for none). */
     sender: string;
+    /** Every sender (task 97: several with several receivers); the first is `sender`. */
+    senders?: string[];
     receivers: string[];
     profile?: number;
 }
 
 /** Reads a new link's route item; '' parts where it names none. */
 export function parseNewLink(item: string): NewLink {
-    const out: NewLink = {iface: '', sender: '', receivers: []};
+    const out: NewLink = {iface: '', sender: '', senders: [], receivers: []};
     const i = item.indexOf('?');
     if (i < 0) return out;
     const p = new URLSearchParams(item.slice(i + 1));
     const split = (v: string) => (v.includes('/') ? [v.slice(0, v.indexOf('/')), v.slice(v.indexOf('/') + 1)] : ['', v]);
-    const [si, sa] = split(p.get('sender') ?? '');
-    out.iface = si ?? '';
-    out.sender = sa ?? '';
+    for (const v of p.getAll('sender')) {
+        const [si, sa] = split(v);
+        if (sa && (!out.iface || si === out.iface || !si) && !out.senders!.includes(sa)) {
+            out.iface ||= si ?? '';
+            out.senders!.push(sa);
+        }
+    }
+    out.sender = out.senders![0] ?? '';
     for (const r of p.getAll('receiver')) {
         const [ri, ra] = split(r);
         if (ra && (!out.iface || ri === out.iface || !ri)) {
@@ -260,7 +268,7 @@ export function parseNewLink(item: string): NewLink {
 /** The route item of a new link. */
 export function newLinkItem(n: NewLink): string {
     const p = new URLSearchParams();
-    if (n.sender) p.set('sender', `${n.iface}/${n.sender}`);
+    for (const s of n.senders?.length ? n.senders : n.sender ? [n.sender] : []) p.append('sender', `${n.iface}/${s}`);
     for (const r of n.receivers) p.append('receiver', `${n.iface}/${r}`);
     if (n.profile !== undefined) p.set('profile', String(n.profile));
     const s = p.toString();

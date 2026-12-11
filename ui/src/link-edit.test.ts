@@ -114,16 +114,19 @@ describe('the journal', () => {
 
 describe('the new link route', () => {
     it.each([
-        ['new', {iface: '', sender: '', receivers: []}],
-        ['new?sender=HmIP-RF/S:1&receiver=HmIP-RF/R:1&receiver=R:2&receiver=BidCos-RF/X:1&profile=3', {iface: 'HmIP-RF', sender: 'S:1', receivers: ['R:1', 'R:2'], profile: 3}],
-        ['new?receiver=HmIP-RF/R:1&profile=x', {iface: 'HmIP-RF', sender: '', receivers: ['R:1']}],
-        ['new?sender=S:1', {iface: '', sender: 'S:1', receivers: []}],
+        ['new', {iface: '', sender: '', senders: [], receivers: []}],
+        ['new?sender=HmIP-RF/S:1&receiver=HmIP-RF/R:1&receiver=R:2&receiver=BidCos-RF/X:1&profile=3', {iface: 'HmIP-RF', sender: 'S:1', senders: ['S:1'], receivers: ['R:1', 'R:2'], profile: 3}],
+        ['new?receiver=HmIP-RF/R:1&profile=x', {iface: 'HmIP-RF', sender: '', senders: [], receivers: ['R:1']}],
+        ['new?sender=S:1', {iface: '', sender: 'S:1', senders: ['S:1'], receivers: []}],
+        // several senders, of one interface, each once
+        ['new?sender=HmIP-RF/S:1&sender=HmIP-RF/S:2&sender=BidCos-RF/X:1&sender=HmIP-RF/S:1&receiver=R:1', {iface: 'HmIP-RF', sender: 'S:1', senders: ['S:1', 'S:2'], receivers: ['R:1']}],
     ])('%s', (item, want) => {
         expect(parseNewLink(item)).toEqual(want);
     });
     it('round-trips', () => {
-        const n = {iface: 'HmIP-RF', sender: 'S:1', receivers: ['R:1', 'R:2'], profile: 0};
+        const n = {iface: 'HmIP-RF', sender: 'S:1', senders: ['S:1', 'S:2'], receivers: ['R:1', 'R:2'], profile: 0};
         expect(parseNewLink(newLinkItem(n))).toEqual(n);
+        expect(newLinkItem({iface: 'HmIP-RF', sender: 'S:1', receivers: []})).toBe('new?sender=HmIP-RF%2FS%3A1');
         expect(newLinkItem({iface: '', sender: '', receivers: []})).toBe('new');
     });
 });

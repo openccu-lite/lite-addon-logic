@@ -37,7 +37,7 @@
     "@types/leaflet": "1.9.23",
     "@types/node": "^22.20.5",
     "@vitest/coverage-v8": "^5.0.0",
-    "hm-simulator": "git+https://github.com/hobbyquaker/hm-simulator.git#ec9d10e8e4df0d5e7dae3cbe12ef69d81fd0fefc",
+    "hm-simulator": "git+https://github.com/hobbyquaker/hm-simulator.git#2d149222dc74ecce6294704b14c77d49ec2a1943",
     "jsdom": "^30.0.1",
     "svelte-check": "^4.7.6",
     "typescript": "^5.9.3",
