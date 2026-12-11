@@ -14,6 +14,10 @@ export interface Route {
 /** The tabs that can name a program after them. */
 const WITH_ITEM = ['programs', 'history'];
 
+// The direct links (task 90): `#/links/<interface>/<sender>/<receiver>` is one link,
+// `#/outputs/<interface>/<output>` the output view - shown in the links tab, so its item is
+// `outputs/<interface>/<output>`. Their items have several parts, each encoded on its own.
+
 function decode(part: string): string {
     try {
         return decodeURIComponent(part);
@@ -24,13 +28,28 @@ function decode(part: string): string {
 
 /** The route a hash such as `#/import`, `#import` or `#/programs/licht-aus` names, or null for none the page has. */
 export function parseRoute(hash: string, tabs: readonly string[]): Route | null {
-    const [tab = '', item = ''] = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/');
+    const [tab = '', item = '', ...more] = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/');
+    if (tab === 'outputs' && tabs.includes('links')) {
+        const parts = [item, ...more].map(decode);
+        return {tab: 'links', item: parts.length === 2 && parts.every(Boolean) ? ['outputs', ...parts].join('/') : ''};
+    }
     if (!tabs.includes(tab)) return null;
+    if (tab === 'links') {
+        const parts = [item, ...more].map(decode);
+        return {tab, item: parts.length === 3 && parts.every(Boolean) ? parts.join('/') : ''};
+    }
     return {tab, item: WITH_ITEM.includes(tab) ? decode(item) : ''};
 }
 
 /** The hash for a route. */
 export function routeHash(route: Route): string {
+    if (route.tab === 'links' && route.item) {
+        // (an address's colon stays as it is: `#/links/HmIP-RF/0001…:1/0002…:3`)
+        const enc = (p: string) => encodeURIComponent(p).replace(/%3A/g, ':');
+        const parts = route.item.split('/');
+        if (parts[0] === 'outputs') return '#/outputs/' + parts.slice(1).map(enc).join('/');
+        return '#/links/' + parts.map(enc).join('/');
+    }
     return `#/${route.tab}` + (route.item && WITH_ITEM.includes(route.tab) ? '/' + encodeURIComponent(route.item) : '');
 }
 

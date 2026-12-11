@@ -13,6 +13,7 @@
     import ConfirmDialog from './ConfirmDialog.svelte';
     import HelpLink from './HelpLink.svelte';
     import HistoryTab from './HistoryTab.svelte';
+    import LinksTab from './LinksTab.svelte';
     import ImportTab from './ImportTab.svelte';
     import ProgramsTab from './ProgramsTab.svelte';
     import ScheduleTab from './ScheduleTab.svelte';
@@ -21,6 +22,7 @@
     import VariablesTab from './VariablesTab.svelte';
     import {ApiError, del, get, post, put, upload} from './api.js';
     import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
+    import {linksQueryString, parseLinksQuery, sameLinksQuery} from './links.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
     import type {Codes, Overview, Preview, Program, Report, Settings, Value, VariableDef} from './model.js';
     import type {AssistantConfig, Proposal} from './assistant.js';
@@ -28,7 +30,7 @@
     const notices = new NoticesStore();
     // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
     // the import; #/programs/<key>: a program); an address the page does not know is the start
-    const TAB_IDS = ['programs', 'variables', 'schedule', 'triggers', 'history', 'import', 'settings'];
+    const TAB_IDS = ['programs', 'links', 'variables', 'schedule', 'triggers', 'history', 'import', 'settings'];
     const START: Route = {tab: 'programs', item: ''};
     const first = parseRoute(location.hash, TAB_IDS) ?? START;
     let tab = $state(first.tab);
@@ -39,6 +41,10 @@
         programs: first.tab === 'programs' ? tableAt(first, location.hash) : emptyTable(),
         variables: first.tab === 'variables' ? tableAt(first, location.hash) : emptyTable(),
     });
+    // the direct links: the list's search, grouping and device (#/links?device=… is the device
+    // page's way in), and the link or output open (#/links/<iface>/<sender>/<receiver>, #/outputs/…)
+    let linksQuery = $state(parseLinksQuery(first.tab === 'links' && !first.item ? location.hash : ''));
+    let linkOpen = $state(first.tab === 'links' ? first.item : '');
     let version = $state('');
     let loadError = $state('');
     let overview = $state<Overview | null>(null);
@@ -81,6 +87,10 @@
             if (show(to) && isTableTab(to.tab) && !to.item) {
                 const named = tableAt(to, location.hash);
                 if (!sameTable(named, tables[to.tab])) tables[to.tab] = named;
+            }
+            if (to.tab === 'links' && !to.item && tab === 'links') {
+                const named = parseLinksQuery(location.hash);
+                if (!sameLinksQuery(named, linksQuery)) linksQuery = named;
             }
         };
         window.addEventListener('hashchange', onHash);
@@ -174,6 +184,8 @@
     let wanted = $state<Route | null>(null);
     function go(to: string) {
         if (to !== tab) show({tab: to, item: to === 'history' ? historyProgram : ''});
+        // (the links tab's button shows its list, also from a link or an output)
+        else if (to === 'links' && linkOpen) show({tab: to, item: ''});
     }
     // shows what a route names: a tab, and the program it has open (the Programs tab shows its
     // list again when it is come back to; the History keeps its program)
@@ -187,6 +199,7 @@
         }
         openProgram = to.tab === 'programs' ? to.item : '';
         if (to.tab === 'history') historyProgram = to.item;
+        if (to.tab === 'links') linkOpen = to.item;
         tab = to.tab;
         return true;
     }
@@ -206,12 +219,12 @@
     // forward walk through them and a reload stays. A page opened without a hash keeps its clean
     // address until the first step; an address the page does not know, or a program that is not
     // there (any more), is put right in place.
-    const route = $derived<Route>({tab, item: tab === 'programs' ? openProgram : tab === 'history' ? historyProgram : ''});
+    const route = $derived<Route>({tab, item: tab === 'programs' ? openProgram : tab === 'history' ? historyProgram : tab === 'links' ? linkOpen : ''});
     // the whole hash: the route, and behind it what the list of that tab shows
-    const address = $derived(routeHash(route) + (isTableTab(route.tab) && !route.item ? tableQuery(tables[route.tab]) : ''));
+    const address = $derived(routeHash(route) + (isTableTab(route.tab) && !route.item ? tableQuery(tables[route.tab]) : route.tab === 'links' && !route.item ? linksQueryString(linksQuery) : ''));
     let inPlace = !!location.hash && parseRoute(location.hash, TAB_IDS) === null;
     $effect(() => {
-        if (overview && route.item && !overview.programs.some((p) => p.program.key === route.item)) {
+        if (overview && route.item && route.tab !== 'links' && !overview.programs.some((p) => p.program.key === route.item)) {
             inPlace = true;
             if (tab === 'programs') openProgram = '';
             else historyProgram = '';
@@ -281,6 +294,7 @@
 
     const tabs = $derived([
         {id: 'programs', label: t('Programs')},
+        {id: 'links', label: t('Direct links')},
         {id: 'variables', label: t('System variables')},
         {id: 'schedule', label: t('Schedule')},
         {id: 'triggers', label: t('Triggers')},
@@ -339,7 +353,10 @@
             <p class="lgc-muted">{t('Loading…')}</p>
         {:else if tab === 'programs'}
             <ProgramsTab {overview} bind:open={openProgram} bind:proposal={proposalEdit} bind:table={tables.programs} onactive={setActive} onatstart={setAtStart} onrun={run} onimport={() => go('import')} onsettings={() => go('settings')}
-                onsave={saveProgram} ondelete={deleteProgram} ondirty={(d) => (editorDirty = d)} onrefresh={refresh} />
+                onsave={saveProgram} ondelete={deleteProgram} ondirty={(d) => (editorDirty = d)} onrefresh={refresh}
+                onlink={(item) => show({tab: 'links', item})} />
+        {:else if tab === 'links'}
+            <LinksTab bind:query={linksQuery} bind:item={linkOpen} onprogram={openIn} />
         {:else if tab === 'schedule'}
             <ScheduleTab {overview} onopen={openIn} onrun={runPending} oncancel={cancelPending} />
         {:else if tab === 'triggers'}

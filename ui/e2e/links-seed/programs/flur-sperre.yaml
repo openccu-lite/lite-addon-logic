@@ -1,0 +1,13 @@
+name: Flur tagsüber sperren
+active: true
+rules:
+  - when:
+      any:
+        - all:
+            - time:
+                kind: daily
+                at: "08:00"
+              trigger: update
+    then:
+      - set: HmIP-RF/00000000000014:4/STATE
+        to: true

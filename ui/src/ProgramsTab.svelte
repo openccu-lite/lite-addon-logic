@@ -31,6 +31,7 @@
         ondelete,
         ondirty,
         onrefresh,
+        onlink,
     }: {
         overview: Overview;
         /** The key of the program that is shown; '' shows the list. */
@@ -50,6 +51,8 @@
         ondirty: (dirty: boolean) => void;
         /** Something was changed past the page's own actions (a version brought back). */
         onrefresh: () => void;
+        /** Opens a direct link (its route item) in the links tab. */
+        onlink?: (item: string) => void;
     } = $props();
 
     let internal = $state(false);
@@ -120,7 +123,7 @@
 {:else if current && source === current.program.key}
     <SourceEditor view={current} {ctx} onclose={() => (source = '')} {ondirty} onsaved={onrefresh} />
 {:else if current}
-    <ProgramDetail view={current} {ctx} {overview} onback={() => (open = '')} {onactive} {onatstart} {onrun} {onsettings} onrestored={onrefresh}
+    <ProgramDetail view={current} {ctx} {overview} onback={() => (open = '')} {onactive} {onatstart} {onrun} {onsettings} onrestored={onrefresh} {onlink}
         onedit={() => edit(current.program, false)} onsource={() => (source = current.program.key)} oncopy={() => edit(current.program, true)} ondelete={() => remove(current.program.key)} />
 {:else}
     <section class="lgc-section lgc-section-wide lgc-tablepage">

@@ -29,8 +29,8 @@ type rpcFault struct {
 
 // UseSim puts the simulator behind the fake: its interfaces, their device lists, the VALUES
 // descriptions of the device file (hm-simulator's paramsetDescriptions, keyed as the kit's
-// paramset cache is) and the current LEVEL, LEVEL_2 and STATE of every channel as the state
-// store's entries.
+// paramset cache is) and the current LEVEL, LEVEL_2, STATE and CONFIG_PENDING of every channel as
+// the state store's entries.
 func (s *Server) UseSim(ctx context.Context, sim *Sim, devices string) error {
 	procs := map[string]*ccusource.Client{}
 	hc := &http.Client{Timeout: 30 * time.Second}
@@ -81,7 +81,7 @@ func (s *Server) UseSim(ctx context.Context, sim *Sim, devices string) error {
 				continue
 			}
 			vals, _ := v.(map[string]any)
-			for _, key := range []string{"LEVEL", "LEVEL_2", "STATE"} {
+			for _, key := range []string{"LEVEL", "LEVEL_2", "STATE", "CONFIG_PENDING"} {
 				if x, ok := vals[key]; ok {
 					l.State = append(l.State, map[string]any{"interface": name, "address": addr, "datapoint": key, "value": x, "ts": now})
 				}
@@ -209,6 +209,12 @@ func (s *Server) SeedLinks(ctx context.Context) error {
 	}
 	for _, n := range simNames {
 		l.SetName(n[0], n[1], n[2:]...)
+	}
+	// the office's wall switch has not taken its configuration yet
+	for _, e := range l.State {
+		if e["address"] == "00000000000009:0" && e["datapoint"] == "CONFIG_PENDING" {
+			e["value"] = true
+		}
 	}
 	// the switch actuator's first output: B (14:3) joins by AND, and the week program switches B
 	// on on weekdays at 06:30 (TARGET_CHANNELS bit 1: the second virtual channel of the device)

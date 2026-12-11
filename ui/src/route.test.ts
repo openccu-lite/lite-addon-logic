@@ -49,3 +49,31 @@ describe('routeHash', () => {
         expect(sameRoute({tab: 'programs', item: 'x'}, {tab: 'programs', item: ''})).toBe(false);
     });
 });
+
+describe('the direct links routes', () => {
+    const tabs = ['programs', 'links', 'history'];
+    it.each([
+        ['#/links', {tab: 'links', item: ''}],
+        ['#/links?device=HmIP-RF/0001', {tab: 'links', item: ''}],
+        ['#/links/HmIP-RF/0001:1/0002:3', {tab: 'links', item: 'HmIP-RF/0001:1/0002:3'}],
+        ['#/links/HmIP-RF/0001%3A1/0002%3A3', {tab: 'links', item: 'HmIP-RF/0001:1/0002:3'}],
+        ['#/links/HmIP-RF/0001:1', {tab: 'links', item: ''}],
+        ['#/links/HmIP-RF//0002:3', {tab: 'links', item: ''}],
+        ['#/outputs/HmIP-RF/0014:1', {tab: 'links', item: 'outputs/HmIP-RF/0014:1'}],
+        ['#/outputs/HmIP-RF', {tab: 'links', item: ''}],
+    ])('%s -> %o', (hash, want) => {
+        expect(parseRoute(hash, tabs)).toEqual(want);
+    });
+    it('has no outputs without the links tab', () => {
+        expect(parseRoute('#/outputs/HmIP-RF/0014:1', ['programs'])).toBeNull();
+    });
+    it.each([
+        [{tab: 'links', item: 'HmIP-RF/0001:1/0002:3'}, '#/links/HmIP-RF/0001:1/0002:3'],
+        [{tab: 'links', item: 'outputs/HmIP-RF/0014:1'}, '#/outputs/HmIP-RF/0014:1'],
+        [{tab: 'links', item: 'BidCos-RF/A B:1/C:2'}, '#/links/BidCos-RF/A%20B:1/C:2'],
+        [{tab: 'links', item: ''}, '#/links'],
+    ])('%o -> %s', (route, hash) => {
+        expect(routeHash(route)).toBe(hash);
+        expect(parseRoute(hash, tabs)).toEqual(route);
+    });
+});

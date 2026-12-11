@@ -10,6 +10,7 @@
     import TriggerList from './TriggerList.svelte';
     import VersionsDialog from './VersionsDialog.svelte';
     import {get} from './api.js';
+    import {endName, linkItem, programChannels, type LinkList, type LinkRow} from './links.js';
     import {askAssistant, assistantUI} from './ask.svelte.js';
     import {actionText, blockText, dateTime, edgeText, lineNumbers, lineText, programState, ruleHeading, runTrigger, wallTime, type Context, type Overview, type ProgramView, type TimeLine} from './model.js';
 
@@ -27,6 +28,7 @@
         oncopy,
         ondelete,
         onrestored,
+        onlink,
     }: {
         view: ProgramView;
         ctx: Context;
@@ -43,7 +45,31 @@
         ondelete: () => void;
         /** A version was brought back: the page's data is asked again. */
         onrestored: () => void;
+        /** Opens a direct link (its route item) in the links tab. */
+        onlink?: (item: string) => void;
     } = $props();
+
+    // the direct links into the channels this program writes: a quiet line under the activity
+    // (the same channel switched two ways is often meant, but worth knowing)
+    let links = $state<Record<string, LinkRow[]>>({});
+    $effect(() => {
+        const channels = programChannels(view.program);
+        if (channels.length === 0) {
+            links = {};
+            return;
+        }
+        const q = channels.map((c) => 'receiver=' + encodeURIComponent(c)).join('&');
+        get<LinkList>(`api/v1/links?lang=${i18n.language === 'de' ? 'de' : 'en'}&${q}`).then(
+            (l) => {
+                const by: Record<string, LinkRow[]> = {};
+                for (const r of l.links) (by[`${r.interface}/${r.receiver.address}`] ??= []).push(r);
+                links = by;
+            },
+            () => (links = {}),
+        );
+    });
+    const actionChannel = (a: (typeof view.program.rules)[number]['then'][number]) =>
+        a.kind === 'set' && a.device ? `${a.device.interface}/${a.device.address}` : a.kind === 'channel' && a.channel ? a.channel : '';
 
     let asking = $state(false);
     let trying = $state(false);
@@ -208,6 +234,13 @@
                     <span class="lgc-line-mode">{at.timing}</span>
                 </div>
                 {#if at.script}<pre class="lgc-code lgc-script" data-testid="script-text">{at.script}</pre>{/if}
+                {@const linked = links[actionChannel(action)] ?? []}
+                {#if linked.length}
+                    <p class="lgc-muted lgc-small lgc-indent" data-testid="action-links">
+                        {t('Also controlled by a direct link:')}
+                        {#each linked as l, li (linkItem(l))}{li ? ', ' : ' '}{#if onlink}<button class="lgc-linklike" onclick={() => onlink(linkItem(l))}>{endName(l.sender)} → {endName(l.receiver)}</button>{:else}{endName(l.sender)} → {endName(l.receiver)}{/if}{/each}
+                    </p>
+                {/if}
             {/each}
         </div>
     {/each}

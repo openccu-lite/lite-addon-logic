@@ -3567,3 +3567,155 @@ button.lgc-ed-convert {
     flex: 1 1 auto;
     min-width: 0;
 }
+
+/* the direct links (task 90): one row per link - the other end, the sentence, the marks, the
+   output - in fixed columns, so a row keeps its size whatever is marked */
+.lgc-links {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lgc-links-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--hmm-border, #8884);
+}
+
+.lgc-link-row {
+    display: grid;
+    grid-template-columns: minmax(8rem, 2fr) minmax(8rem, 3fr) 10rem 4.5rem;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 4px 12px;
+}
+
+.lgc-link-row .lgc-marks,
+.lgc-link-head .lgc-marks {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.lgc-link-row .lgc-marks .lgc-pill,
+.lgc-link-head .lgc-marks .lgc-pill {
+    flex: none;
+    width: 7.25rem;
+}
+
+.lgc-link-row .lgc-marks .lgc-pill-more,
+.lgc-link-head .lgc-marks .lgc-pill-more {
+    width: 2.25rem;
+    padding: 0;
+}
+
+.lgc-link-sentence {
+    text-align: left;
+}
+
+.lgc-link-summary {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.lgc-pill.lgc-pill-expert {
+    border-color: var(--hmm-warn, #c80);
+    color: var(--hmm-warn, #c80);
+    font-style: italic;
+}
+
+.lgc-link-title {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+.lgc-link-ends {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 4px 12px;
+}
+
+.lgc-link-ends dd {
+    margin: 0;
+}
+
+.lgc-link-values {
+    margin-top: 16px;
+}
+
+.lgc-link-form {
+    max-width: 48rem;
+}
+
+.lgc-output-table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.lgc-output-table th,
+.lgc-output-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--hmm-border, #8884);
+}
+
+.lgc-output-table td:nth-child(3) {
+    max-width: 16rem;
+}
+
+.lgc-output-table td:nth-child(4) {
+    max-width: 22rem;
+}
+
+@media (max-width: 48rem) {
+    .lgc-link-row {
+        grid-template-columns: minmax(0, 1fr) 4.5rem;
+        padding-left: 4px;
+    }
+
+    .lgc-link-row .lgc-link-summary {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .lgc-link-row .lgc-marks {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+
+    /* the output view's channels as cards: the letter and its name, then each column with its label */
+    .lgc-output-table thead {
+        display: none;
+    }
+
+    .lgc-output-table tr {
+        display: block;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--hmm-border, #8884);
+    }
+
+    .lgc-output-table td {
+        display: grid;
+        grid-template-columns: 7rem minmax(0, 1fr);
+        gap: 8px;
+        border: none;
+        padding: 2px 4px;
+        max-width: none !important;
+    }
+
+    .lgc-output-table td:first-child {
+        display: block;
+    }
+
+    .lgc-output-table .lgc-cut {
+        white-space: normal;
+    }
+
+    .lgc-output-table td[data-label]::before {
+        content: attr(data-label);
+        color: var(--hmm-fg-muted, inherit);
+    }
+}

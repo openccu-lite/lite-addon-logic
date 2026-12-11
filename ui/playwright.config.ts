@@ -51,6 +51,15 @@ export default defineConfig({
             reuseExistingServer: false,
             timeout: 120_000,
         },
+        // a sixth one for the direct links (e2e/links.spec.ts): hm-simulator behind the fake system's
+        // interfaces, with its lab devices and their links, and the programs of e2e/links-seed
+        {
+            command: '../scripts/dev-serve.sh',
+            env: {LOGIC_PORT: '18306', LOGIC_RPC_PORT: '31316', LOGIC_SYSTEM_PORT: '18086', LOGIC_SIM: '1', LOGIC_SEED: 'ui/e2e/links-seed'},
+            url: 'http://127.0.0.1:18306/addons/logic/api/v1/health',
+            reuseExistingServer: false,
+            timeout: 120_000,
+        },
         // a fifth one for the README's screenshots (e2e/screenshots.spec.ts, scripts/screenshots.sh): only
         // when they are asked for, with the programs and variables of e2e/shot-seed
         ...(process.env.LOGIC_SCREENSHOTS
