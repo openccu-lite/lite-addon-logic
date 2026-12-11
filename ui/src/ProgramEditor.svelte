@@ -67,7 +67,7 @@
     import WebhookDialog from './WebhookDialog.svelte';
     import CommandDialog from './CommandDialog.svelte';
     import {commandEmpty, commandOf, commandText} from './command.js';
-    import {timeText, triggerLabel, variableName, type Context, type Program} from './model.js';
+    import {channelValuesText, timeText, triggerLabel, variableName, type Context, type Program} from './model.js';
 
     let {
         program,
@@ -281,7 +281,10 @@
     const kindOfChannel = (channel: string): DisplayKind | undefined => (channel in deviceOf ? displayKind(deviceOf[channel], types[channel], params[channel]) : undefined);
     const formOf = (channel: string) => formKind(types[channel], params[channel]);
     /** A "channel" activity's values as its row says them: in its form's words where it has one. */
-    const valuesWords = (a: DraftAction) => formWords(types[a.channel], params[a.channel], a.values) || valuesText(a.values);
+    // the summary the page and the history show as well: the form's words, else each datapoint in the devices' words
+    // a datapoint in the devices' words where they have some ("Setpoint temperature"), its name where not
+    const paramName = (channel: string, param: string) => ctx.labels?.param(channel, param) || param;
+    const valuesWords = (a: DraftAction) => formWords(types[a.channel], params[a.channel], a.values) || channelValuesText(a.channel, a.values, ctx);
 
     /** The values an imported COMBINED_PARAMETER string stands for, on a channel that has a form; undefined when it stays as it is. */
     function combined(a: DraftAction): Stored[] | undefined {
@@ -355,9 +358,9 @@
         {#if of.channel && !(of.channel in params)}
             <input class="hmm-input lgc-ed-param" type="text" aria-label={t('Datapoint')} placeholder={t('Datapoint')} bind:value={of.param} data-testid="{prefix}-param" />
         {:else}
-            <select class="hmm-select lgc-ed-param" aria-label={t('Datapoint')} value={of.param} disabled={!of.channel} onchange={(e) => { of.param = e.currentTarget.value; settle(of); }} data-testid="{prefix}-param">
+            <select class="hmm-select lgc-ed-param" aria-label={t('Datapoint')} title={of.param} value={of.param} disabled={!of.channel} onchange={(e) => { of.param = e.currentTarget.value; settle(of); }} data-testid="{prefix}-param">
                 {#if !offered(of.channel, write).some((p) => p.id === of.param)}<option value={of.param}>{of.param || '–'}</option>{/if}
-                {#each offered(of.channel, write) as p (p.id)}<option value={p.id}>{p.id}</option>{/each}
+                {#each offered(of.channel, write) as p (p.id)}<option value={p.id} title={p.id}>{paramName(of.channel, p.id)}</option>{/each}
             </select>
         {/if}
     </span>
@@ -494,9 +497,9 @@
                         {@render variablePick(action.fromVariable, (key) => (action.fromVariable = key), 'action-from-variable')}
                     {:else if action.source === 'device'}
                         <button class="hmm-button lgc-ed-pick lgc-cut" type="button" title={action.fromChannel} onclick={() => (picking = {of: action, from: true})} data-testid="action-from-device">{channelLabel(action.fromChannel)}</button>
-                        <select class="hmm-select lgc-ed-param" aria-label={t('Datapoint')} bind:value={action.fromParam} disabled={!action.fromChannel} data-testid="action-from-param">
+                        <select class="hmm-select lgc-ed-param" aria-label={t('Datapoint')} title={action.fromParam} bind:value={action.fromParam} disabled={!action.fromChannel} data-testid="action-from-param">
                             {#if !offered(action.fromChannel, false).some((p) => p.id === action.fromParam)}<option value={action.fromParam}>{action.fromParam || '–'}</option>{/if}
-                            {#each offered(action.fromChannel, false) as p (p.id)}<option value={p.id}>{p.id}</option>{/each}
+                            {#each offered(action.fromChannel, false) as p (p.id)}<option value={p.id} title={p.id}>{paramName(action.fromChannel, p.id)}</option>{/each}
                         </select>
                     {/if}
                 </span>

@@ -12,6 +12,7 @@
     import Marks from './Marks.svelte';
     import ProgramDetail from './ProgramDetail.svelte';
     import {askAssistant, assistantUI} from './ask.svelte.js';
+    import {channelLabels} from './labels.svelte.js';
     import ProgramEditor from './ProgramEditor.svelte';
     import SourceEditor from './SourceEditor.svelte';
     import type {Program, ProgramView} from './model.js';
@@ -24,7 +25,6 @@
         table = $bindable(emptyTable()),
         proposal = $bindable(null),
         onactive,
-        onatstart,
         onrun,
         onimport,
         onsettings,
@@ -42,7 +42,8 @@
         /** An assistant's proposal to open in the editor: the program it changes ('' a new one). */
         proposal?: {key: string; program: Program} | null;
         onactive: (key: string, active: boolean) => void;
-        onatstart: (key: string, atStart: boolean) => void;
+        /** no longer used: "evaluate at system start" is set in the editor (the page still hands it over) */
+        onatstart?: (key: string, atStart: boolean) => void;
         onrun: (key: string, mode: string) => void;
         onimport: () => void;
         onsettings: () => void;
@@ -90,7 +91,9 @@
         if (await ondelete(key)) open = '';
     }
 
-    const ctx = $derived(context(overview));
+    // the datapoints in the devices' words where there are some (the list's triggers, the program's page)
+    const ctx = $derived({...context(overview), labels: channelLabels});
+    $effect(() => channelLabels.want([], i18n.language));
     const hidden = $derived(overview.programs.filter((p) => p.program.internal).length);
     // narrowed to a device (`#/programs?device=HmIP-RF/0001…`, task 83): the daemon says which
     // programs name it - the same answer other addons get - and the device's name; asked again
@@ -121,18 +124,19 @@
     // nothing moves when the list is sorted or filtered; what a cell shows is drawn below, what
     // it sorts and filters by is said here.
     const columns = $derived<DataTableColumn<ProgramView>[]>([
+        // the switch comes first and needs no word: a pill in State says only what needs attention
+        {key: 'active', label: '', width: 52, fixed: true, sortable: false, filterable: false},
+        {key: 'name', label: t('Name'), width: 280, minWidth: 150, value: (p) => p.program.name},
         {
             key: 'state', label: t('State'), width: 112, fixed: true,
             value: (p) => programState(p).label, sortValue: (p) => programStateRank(p), filterValue: (p) => programStateId(p),
             filterOptions: PROGRAM_STATES.map((id) => ({value: id, label: t(id)})),
         },
-        {key: 'name', label: t('Name'), width: 280, minWidth: 150, value: (p) => p.program.name},
         {key: 'note', label: t('Description'), width: 200, minWidth: 110, value: (p) => p.program.note ?? '', emptyLast: true},
         {key: 'marks', label: t('Marks'), width: 164, fixed: true, value: (p) => programMarks(p).map((m) => m.label).join(', '), emptyLast: true},
         {key: 'triggers', label: t('Triggered by'), width: 220, minWidth: 120, value: (p) => triggerSummary(p, ctx).join(', '), emptyLast: true},
         {key: 'last', label: t('Last run'), width: 196, fixed: true, value: lastRun, sortValue: (p) => stamp(p.state.last_run?.time), emptyLast: true},
         {key: 'next', label: t('Next time'), width: 132, fixed: true, value: nextTime, sortValue: (p) => p.state.next_time, emptyLast: true},
-        {key: 'active', label: '', width: 84, fixed: true, sortable: false, filterable: false},
     ]);
     // (every row is drawn, as the list always did - `overscan` - so the browser's own search finds a
     // row that is scrolled out of sight; a system has some hundred programs at most)
@@ -144,7 +148,7 @@
 {:else if current && source === current.program.key}
     <SourceEditor view={current} {ctx} onclose={() => (source = '')} {ondirty} onsaved={onrefresh} />
 {:else if current}
-    <ProgramDetail view={current} {ctx} {overview} onback={() => (open = '')} {onactive} {onatstart} {onrun} {onsettings} onrestored={onrefresh} {onlink}
+    <ProgramDetail view={current} {ctx} {overview} onback={() => (open = '')} {onactive} {onrun} {onsettings} onrestored={onrefresh} {onlink}
         onedit={() => edit(current.program, false)} onsource={() => (source = current.program.key)} oncopy={() => edit(current.program, true)} ondelete={() => remove(current.program.key)} />
 {:else}
     <section class="lgc-section lgc-section-wide lgc-tablepage">
@@ -193,7 +197,7 @@
                     {#snippet cell(p, column)}
                         {#if column.key === 'state'}
                             {@const st = programState(p)}
-                            <span class={'lgc-pill ' + st.kind} data-testid="program-state">{st.label}</span>
+                            {#if st.kind !== 'ok'}<span class={'lgc-pill ' + st.kind} data-testid="program-state">{st.label}</span>{/if}
                         {:else if column.key === 'name'}
                             <button class="lgc-linklike lgc-cut" title={nameTitle(p.program.name, p.program.note)} onclick={() => (open = p.program.key)} data-testid="program-open">{p.program.name}</button>
                         {:else if column.key === 'note'}
@@ -213,10 +217,7 @@
                         {:else if column.key === 'next'}
                             <span class="lgc-cut" class:lgc-muted={!p.state.next_time} data-testid="program-next">{nextTime(p) || '–'}</span>
                         {:else}
-                            <label class="lgc-switch" title={t('active')}>
-                                <input type="checkbox" checked={p.program.active} disabled={p.script || p.problems.length > 0} onchange={(e) => onactive(p.program.key, e.currentTarget.checked)} data-testid="program-active" />
-                                <span>{t('active')}</span>
-                            </label>
+                            <input type="checkbox" class="lgc-toggle" role="switch" checked={p.program.active} aria-label={t('active')} title={p.program.active ? t('Active: click to switch it off') : t('Inactive: click to switch it on')} disabled={p.script || p.problems.length > 0} onchange={(e) => onactive(p.program.key, e.currentTarget.checked)} data-testid="program-active" />
                         {/if}
                     {/snippet}
                 </DataTable>

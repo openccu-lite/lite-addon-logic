@@ -155,9 +155,9 @@ test('the forms: a signal light, a sound, a siren, a coloured light and a blind,
     await expect(blind.getByTestId('action-values')).toHaveText('Height 40 %, Slats 25 %');
     await editor.getByTestId('editor-save').click();
 
-    // the file has the plain values, the lists' entries by their names
+    // the page says it as the editor does; the file has the plain values, the lists' entries by their names
     const detail = page.getByTestId('program-detail');
-    await expect(detail.getByTestId('action').nth(4)).toContainText('LEVEL = 0.4, LEVEL_2 = 0.25');
+    await expect(detail.getByTestId('action').nth(4)).toContainText('Height 40 %, Slats 25 %');
     const then = (await stored(key)).rules[0].then;
     expect(then.map((a: {values: unknown}) => a.values)).toEqual([
         [{param: 'COLOR', value: 'RED'}, {param: 'LEVEL', value: 0.5}, {param: 'COLOR_BEHAVIOUR', value: 'BLINKING_MIDDLE'}, {param: 'DURATION_VALUE', value: 10}, {param: 'DURATION_UNIT', value: 'M'}],
@@ -219,7 +219,7 @@ test('a COMBINED_PARAMETER string of a CCU program is shown in words and convert
     await expect(acts.nth(0).getByTestId('action-convert')).toHaveCount(0);
     expect((await acts.nth(0).boundingBox())!.height).toBe(height);
     await editor.getByTestId('editor-save').click();
-    await expect(detail.getByTestId('action').nth(0)).toContainText('COLOR = RED');
+    await expect(detail.getByTestId('action').nth(0)).toContainText('Red, Brightness 50 %, On, For 10 min');
     const then = (await (await request.get('api/v1/overview')).json()).programs.find((x: {program: {key: string}}) => x.program.key === key).program.rules[0].then;
     expect(then[0]).toEqual({kind: 'channel', channel: SIGNAL, values: [{param: 'LEVEL', value: 0.5}, {param: 'COLOR', value: 'RED'}, {param: 'DURATION_VALUE', value: 10}, {param: 'DURATION_UNIT', value: 'M'}, {param: 'COLOR_BEHAVIOUR', value: 'ON'}]});
     expect(then[1]).toMatchObject({kind: 'set', to: 'L=100,OT=5'});

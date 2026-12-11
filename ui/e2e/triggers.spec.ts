@@ -76,7 +76,7 @@ test('what triggers what: sources with their last event, the listening programs 
     await variable.getByTestId('trigger-program').click();
     await expect(page.getByTestId('program-name')).toHaveText(name);
     // the device line names the device and its datapoint as two words
-    await expect(page.locator('.lgc-line-subject').first()).toHaveText('Thermostat Bad ACTUAL_TEMPERATURE');
+    await expect(page.locator('.lgc-line-subject').first()).toHaveText('Thermostat Bad Temperature');
     const own = page.getByTestId('program-triggers');
     await expect(own.locator('.lgc-trg')).toHaveCount(3);
     await expect(own.getByTestId(`trigger-d:${TEMP}`).getByTestId('trigger-listener')).toHaveCount(1);

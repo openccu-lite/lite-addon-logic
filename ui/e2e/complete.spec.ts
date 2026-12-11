@@ -79,10 +79,8 @@ test('the editor: properties, groups and their junctions, Else if and Else, rang
     // saved as built: the view says it, the file has it
     const detail = page.getByTestId('program-detail');
     await expect(detail.getByTestId('program-name')).toHaveText(name);
-    await expect(detail).toContainText('not visible');
-    await expect(detail).toContainText('not operable');
-    await expect(detail).toContainText('internal');
-    await expect(detail.getByTestId('detail-at-start')).toBeChecked();
+    // the properties say only what differs from a new program's
+    await expect(detail.getByTestId('detail-properties')).toHaveText('not visible · not operable · internal · evaluated at system start');
     await expect(detail).toContainText('in the range from 2 to less than 8');
     await expect(detail).toContainText('outside the range from 0 to 100');
     await expect(detail).toContainText('to the value of Thermostat Bad');

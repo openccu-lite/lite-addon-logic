@@ -7,8 +7,9 @@
 
     import RunEntry from './RunEntry.svelte';
     import {get} from './api.js';
+    import {channelLabels} from './labels.svelte.js';
     import {context, type Overview} from './model.js';
-    import {filterRuns, mergeRuns, runView, type TracePage, type TraceRun} from './trace.js';
+    import {filterRuns, mergeRuns, runChannels, runView, type TracePage, type TraceRun} from './trace.js';
 
     let {overview, program = '', query = '', show = '', onopen}: {overview: Overview; program?: string; query?: string; show?: string; onopen?: (key: string) => void} = $props();
 
@@ -59,7 +60,9 @@
         busy = false;
     }
 
-    const ctx = $derived(context(overview));
+    const ctx = $derived({...context(overview), labels: channelLabels});
+    // a "several values" activity is summed up as the editor does: its channel's datapoints are asked for
+    $effect(() => channelLabels.want(runChannels(runs), i18n.language));
     const views = $derived(filterRuns(runs.map((r) => runView(r, ctx, i18n.language)), {query, show}));
 </script>
 

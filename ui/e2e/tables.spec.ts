@@ -68,10 +68,12 @@ test('the program list: rows of one height, pills in their own columns, cut text
     const name = long.getByTestId('program-open');
     await expect(name).toHaveAttribute('title', new RegExp('^' + LONG + '\\nDiese Beschreibung ist absichtlich so lang'));
     expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-    await expect(long.locator('td, .hmm-td').nth(2).locator('.lgc-cut')).toHaveAttribute('title', /^Diese Beschreibung ist absichtlich so lang/);
-    await expect(long.locator('td, .hmm-td').nth(4).locator('.lgc-cut')).toHaveAttribute('title', /Regen, .*Zeitsteuerung|Regen, .*Time control/);
+    await expect(long.locator('td, .hmm-td').nth(3).locator('.lgc-cut')).toHaveAttribute('title', /^Diese Beschreibung ist absichtlich so lang/);
+    await expect(long.locator('td, .hmm-td').nth(5).locator('.lgc-cut')).toHaveAttribute('title', /Regen, .*Zeitsteuerung|Regen, .*Time control/);
 
-    // the state and the marks are pills in columns of their own, each of one width
+    // the state (only where it needs attention) and the marks are pills in columns of their own, each of one width
+    await expect(page.getByTestId('program-skript').getByTestId('program-state')).toHaveText('inactive');
+    await expect(page.getByTestId('program-kurz').getByTestId('program-state')).toHaveCount(0);
     const state = await table.getByTestId('program-state').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
     expect(new Set(state).size).toBe(1);
     const script = page.getByTestId('program-skript');

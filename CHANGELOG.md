@@ -97,6 +97,12 @@
 - **The import report sorts its programs by what they ask of you**: not imported (red), to check (amber: a script kept
   as text, a missing device, a command) and as on the CCU (quiet notes, no bar); a line above the table counts them,
   each count a filter. The result pill says why it is what it is.
+- **Calmer program views**: the on/off switch stands at the start of a program's row and beside its name, and a pill
+  says only what needs attention (inactive, faulty, paused); *Properties* lists only what differs from a new program,
+  and *evaluate at system start* is set in the editor. The condition lines read as a sentence in a block of readable
+  width. Datapoints and values are named in the devices' words where the device data has them (*Setpoint
+  temperature*, *Switching status … On*; the name itself in the tooltip), also in the editor's lists and the device
+  picker's channel types, and several values read in the history as they do in the editor.
 
 ### Fixed
 

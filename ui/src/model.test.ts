@@ -180,7 +180,7 @@ describe('values', () => {
 describe('a condition line', () => {
     it('on a variable, in the CCU\'s words', () => {
         expect(lineText({variable: 'regen', op: 'eq', value: true, trigger: 'change'}, ctx)).toEqual({
-            kind: 'Systemvariable', subject: 'Regen', param: '', comparison: 'bei es regnet', mode: 'bei Änderung auslösen', triggers: true, not: false, unknown: false,
+            kind: 'Systemvariable', subject: 'Regen', param: '', paramRaw: '', comparison: 'bei es regnet', mode: 'bei Änderung auslösen', triggers: true, not: false, unknown: false,
         });
         const gt = lineText({variable: 'temp', op: 'gt', value: 5, not: true, trigger: 'check'}, ctx);
         expect([gt.comparison, gt.mode, gt.triggers, gt.not]).toEqual(['größer als 5 °C', 'nur prüfen', false, true]);
@@ -282,7 +282,7 @@ describe('a condition line', () => {
 describe('an activity', () => {
     it('on a variable and on a device', () => {
         expect(actionText({kind: 'variable', variable: 'modus', to: 'Auto'}, ctx)).toEqual({
-            kind: 'Systemvariable', subject: 'Modus', param: '', what: 'auf Auto', timing: 'sofort', script: '', skipped: false, unknown: false,
+            kind: 'Systemvariable', subject: 'Modus', param: '', paramRaw: '', what: 'auf Auto', timing: 'sofort', script: '', skipped: false, unknown: false,
         });
         const delayed = actionText({kind: 'set', device: level, to: 0, after: '1min30s'}, ctx);
         expect([delayed.kind, delayed.subject, delayed.param, delayed.what, delayed.timing]).toEqual(['Geräteauswahl', 'Markise Terrasse', 'LEVEL', 'auf 0', 'verzögert um 1 min 30 s']);
@@ -323,6 +323,17 @@ describe('a program in the list', () => {
     });
     it('names what triggers it, each once', () => {
         expect(triggerSummary(markise, ctx)).toEqual(['Regen', 'unbekannt', 'Markise Terrasse LEVEL', ' (x) ', 'Zeitsteuerung']);
+    });
+    it('says a datapoint in the devices\' words where they have some, its name where not', () => {
+        const labels = {param: (ch: string, p: string) => (p === 'LEVEL' ? 'Behanghöhe' : ''), value: (ch: string, p: string, v: unknown) => (v === 1 ? 'ganz' : ''), values: () => ''};
+        const lctx = {...ctx, labels};
+        expect(triggerSummary(markise, lctx)).toEqual(['Regen', 'unbekannt', 'Markise Terrasse Behanghöhe', ' (x) ', 'Zeitsteuerung']);
+        const range = lineText({device: level, op: 'range', from: 0, below: 1, trigger: 'check'}, lctx);
+        expect([range.param, range.paramRaw, range.comparison]).toEqual(['Behanghöhe', 'LEVEL', 'im Wertebereich von 0 bis kleiner ganz']);
+        expect(lineText({device: level, op: 'outside', from: 0, to: 1, trigger: 'check'}, lctx).comparison).toMatch(/0 .* ganz/);
+        expect(actionText({kind: 'set', device: level, from_device: level}, lctx).what).toBe('auf den Wert von Markise Terrasse Behanghöhe');
+        const plain = actionText({kind: 'set', device: {...level, param: 'STOP'}, to: true}, lctx);
+        expect([plain.param, plain.paramRaw]).toEqual(['STOP', '']);
     });
     it('has one word for its state', () => {
         expect(programState(markise)).toEqual({label: 'aktiv', kind: 'ok'});

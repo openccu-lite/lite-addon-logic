@@ -4,10 +4,11 @@
     // row chooses the channel. Opened for a purpose (accept), it lists only the channels that can
     // do it, and says how many others there are.
     import {Dialog} from 'occulite-ui';
-    import {t} from 'occulite-ui/i18n';
+    import {i18n, t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
     import {filterRows, pickerOptions, pickerRows, type Device, type PickerRow} from './editor.js';
+    import {channelLabels} from './labels.svelte.js';
 
     let {devices, loading, error, accept, only = '', onpick, onclose}: {
         devices: Device[];
@@ -20,6 +21,8 @@
         onpick: (channel: string) => void;
         onclose: () => void;
     } = $props();
+    // the channel types in words (homematic-device-config's translations), the type itself in the tooltip
+    $effect(() => channelLabels.want([], i18n.language));
 
     const LIMIT = 200;
     let filter = $state({query: '', interface: '', room: '', type: ''});
@@ -64,7 +67,7 @@
                         <tr data-testid="pick-{row.channel}">
                             <td data-label={t('Channel')}><button class="lgc-linklike lgc-cut" title={row.name || row.address} onclick={() => onpick(row.channel)} data-testid="pick">{row.name || row.address}</button></td>
                             <td data-label={t('Device')}><span class="lgc-cut" title={row.device + ' · ' + row.deviceType}>{row.device} <span class="lgc-muted lgc-small">{row.deviceType}</span></span></td>
-                            <td class="lgc-c-note" data-label={t('Channel type')}><span class="lgc-cut lgc-small" title={row.channelType}>{row.channelType}</span></td>
+                            <td class="lgc-c-note" data-label={t('Channel type')}><span class="lgc-cut lgc-small" title={row.channelType} data-testid="picker-channel-type">{channelLabels.channelType(row.channelType) || row.channelType}</span></td>
                             <td data-label={t('Room')}><span class="lgc-cut" class:lgc-muted={row.rooms.length === 0} title={row.rooms.join(', ')}>{row.rooms.join(', ') || '–'}</span></td>
                             <td data-label={t('Address')}><span class="lgc-cut lgc-mono lgc-small" title={row.interface + '/' + row.address}>{row.address}</span></td>
                         </tr>

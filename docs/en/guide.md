@@ -253,11 +253,19 @@ beside *New program*).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/02-program-dark.png"><img alt="A program" src="../screenshots/en/02-program.png"></picture>
 
-- The **active** switch at the end of a row turns a program on or off. A program with a script or with a fault (a variable or a program
-  it refers to is gone) cannot be switched on.
+- The **switch** at the start of a row turns a program on or off; the same switch stands beside the name on the
+  program's view. A program with a script or with a fault (a variable or a program it refers to is gone) cannot be
+  switched on. The column **State** says only what needs attention - *inactive*, *faulty*, *paused* - and stays empty
+  for an active program.
 - A click on the name - or a double click anywhere on the row - opens the program the way the CCU shows it: *Condition: If…*, *Else if…*, *Else…*, each with
   its condition lines and their trigger mode, and *Activity: Then…* with the activities (*immediately* or *delayed
   by*). Lines that trigger the program are marked ⚡. A device this system does not have is shown by its address.
+- Datapoints and their values are named in the devices' words where the device data has them (*Setpoint temperature*
+  rather than `SET_POINT_TEMPERATURE`, *Switching status … On*); the datapoint's own name is in the tooltip.
+  [Several values](#values) read as in the editor ("Sound file 1, Volume 60 %, 1 repetition"), on the program's view
+  and in the [history](#trace) alike.
+- **Properties** on the program's view lists only what differs from a new program: *not visible*, *not operable*,
+  *internal*, *evaluated at system start*.
 - A program's view has **Edit**, the menu **Run ▾** - **Evaluate now** and **Run the first "Then"** start the program
   by hand (see below), **Dry run…** tries it - and the menu **More ▾** with **Source**, **Copy**, **Versions…** and
   **Delete…**.
@@ -557,8 +565,9 @@ editor edits programs that exist; a new one is made with **New program** or **Co
 
 ### <a id="start"></a>After a system start
 A CCU checks every active program once when it starts. Here each program has its own switch for that, **evaluate at
-system start** (on the program's view; `at_start` in the file): it is on for programs imported from a CCU - the import
-report names them - and off for programs made here.
+system start** (in the editor's properties; `at_start` in the file - the program's view lists it under *Properties*
+when it is on): it is on for programs imported from a CCU - the import report names them - and off for programs made
+here.
 
 - Once after every start of the **system**, not at a restart or an update of the addon, every active program with the
   switch on is checked with its conditions: the first block that is true runs, otherwise "Else". The run is marked

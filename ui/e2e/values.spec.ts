@@ -64,8 +64,10 @@ test('several values of a channel: chosen in the form, sent as one command, chec
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
     await dialog.getByTestId('values-save').click();
     await expect(dialog).toHaveCount(0);
-    const text = 'BOOST_MODE = true, SET_POINT_TEMPERATURE = 21.5, WINDOW_STATE = OPEN';
+    // each datapoint in the device's words (homematic-device-config's labels); the names themselves in the tooltip
+    const text = 'Boost function = true, Setpoint temperature = 21.5, Window State = Window opened';
     await expect(act.getByTestId('action-values')).toHaveText(text);
+    await expect(act.getByTestId('action-values')).toHaveAttribute('title', 'BOOST_MODE = true, SET_POINT_TEMPERATURE = 21.5, WINDOW_STATE = OPEN');
     await expect(act.getByTestId('action-device')).toHaveText('Thermostat Bad');
     await expect(act.getByTestId('action-problem')).toHaveText('');
     expect((await act.boundingBox())!.height).toBe(height);
@@ -115,7 +117,8 @@ test('several values of a channel: chosen in the form, sent as one command, chec
     await dialog.getByTestId('value-WINDOW_STATE').getByTestId('value-on').uncheck();
     await dialog.getByTestId('values-save').click();
     await editor.getByTestId('editor-save').click();
-    await expect(detail.getByTestId('action').nth(0)).toContainText('BOOST_MODE = true, SET_POINT_TEMPERATURE = 21.5');
+    await expect(detail.getByTestId('action').nth(0)).toContainText('Boost function = true, Setpoint temperature = 21.5');
+    await expect(detail.getByTestId('action').nth(0).locator('.lgc-line-comparison')).toHaveAttribute('title', 'BOOST_MODE = true, SET_POINT_TEMPERATURE = 21.5');
     expect((await stored(key)).rules[0].then[0].values).toHaveLength(2);
 
     // a channel the system does not know: its datapoints are named; one the channel does not have is said
@@ -130,7 +133,9 @@ test('several values of a channel: chosen in the form, sent as one command, chec
     await page.getByTestId('program-back').click();
     await page.getByTestId(`program-${otherKey}`).getByTestId('program-open').click();
     await detail.getByTestId('program-edit').click();
-    await expect(act.getByTestId('action-values')).toHaveText('LEVEL = 0.5');
+    // (the datapoint in words where the device data has a label for it, the name in the tooltip)
+    await expect(act.getByTestId('action-values')).toHaveText('Level = 0.5');
+    await expect(act.getByTestId('action-values')).toHaveAttribute('title', 'LEVEL = 0.5');
     await act.getByTestId('action-values').click();
     await expect(dialog.getByTestId('value-free')).toHaveCount(1);
     await expect(dialog.getByTestId('value-free-name')).toHaveValue('LEVEL');
@@ -143,9 +148,11 @@ test('several values of a channel: chosen in the form, sent as one command, chec
     await expect(dialog.getByTestId('values-error')).toHaveText('"not a name" is not a datapoint\'s name.');
     await dialog.getByTestId('value-free-remove').nth(2).click();
     await dialog.getByTestId('values-save').click();
-    await expect(act.getByTestId('action-values')).toHaveText('LEVEL = 0.5, LEVEL_2 = 0.25');
+    await expect(act.getByTestId('action-values')).toHaveText(/^Level = 0\.5, .+ = 0\.25$/);
+    await expect(act.getByTestId('action-values')).toHaveAttribute('title', 'LEVEL = 0.5, LEVEL_2 = 0.25');
     await editor.getByTestId('editor-save').click();
-    await expect(detail.getByTestId('action').nth(0)).toContainText('LEVEL = 0.5, LEVEL_2 = 0.25');
+    await expect(detail.getByTestId('action').nth(0).locator('.lgc-line-comparison')).toHaveText(/^Level = 0\.5, .+ = 0\.25$/);
+    await expect(detail.getByTestId('action').nth(0).locator('.lgc-line-comparison')).toHaveAttribute('title', 'LEVEL = 0.5, LEVEL_2 = 0.25');
     expect((await stored(otherKey)).rules[0].then[0].values).toEqual([{param: 'LEVEL', value: 0.5}, {param: 'LEVEL_2', value: 0.25}]);
 
     expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).ok()).toBeTruthy();

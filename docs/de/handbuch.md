@@ -282,12 +282,20 @@ ausgeblendet und lassen sich einblenden (*die systeminternen Programme anzeigen*
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/02-program-dark.png"><img alt="Ein Programm" src="../screenshots/de/02-program.png"></picture>
 
-- Der Schalter **aktiv** am Ende einer Zeile schaltet ein Programm ein oder aus. Ein Programm mit einem Script oder mit einem Fehler
-  (eine Variable oder ein Programm, auf das es sich bezieht, gibt es nicht mehr) lässt sich nicht einschalten.
+- Der **Schalter** am Anfang einer Zeile schaltet ein Programm ein oder aus; derselbe Schalter steht in der Ansicht des
+  Programms neben dem Namen. Ein Programm mit einem Script oder mit einem Fehler (eine Variable oder ein Programm, auf
+  das es sich bezieht, gibt es nicht mehr) lässt sich nicht einschalten. Die Spalte **Zustand** nennt nur, was
+  Aufmerksamkeit braucht – *inaktiv*, *fehlerhaft*, *pausiert* – und bleibt bei einem aktiven Programm leer.
 - Ein Klick auf den Namen - oder ein Doppelklick irgendwo in der Zeile - öffnet das Programm in der Darstellung der CCU: *Bedingung: Wenn…*, *Sonst, wenn…*,
   *Sonst…*, darunter jeweils die Bedingungszeilen mit ihrem Auslöser und *Aktivität: Dann…* mit den Aktivitäten
   (*sofort* oder *verzögert um*). Zeilen, die das Programm auslösen, sind mit ⚡ markiert. Ein Gerät, das es auf
   diesem System nicht gibt, steht mit seiner Adresse da.
+- Datenpunkte und ihre Werte stehen in den Worten der Geräte da, wo die Gerätedaten sie haben (*Solltemperatur* statt
+  `SET_POINT_TEMPERATURE`, *Schaltzustand … Ein*); der eigene Name des Datenpunkts steht im Tooltip.
+  [Mehrere Werte](#values) lesen sich wie im Editor („Tondatei 1, Lautstärke 60 %, 1 Wiederholung“), in der Ansicht
+  des Programms wie im [Verlauf](#trace).
+- **Eigenschaften** in der Ansicht eines Programms nennt nur, was von einem neuen Programm abweicht: *nicht sichtbar*,
+  *nicht bedienbar*, *systemintern*, *wird beim Systemstart geprüft*.
 - Die Ansicht eines Programms hat **Bearbeiten**, das Menü **Ausführen ▾** – **Jetzt prüfen** und **Erstes „Dann“
   ausführen** starten das Programm von Hand (siehe unten), **Probelauf…** probiert es – und das Menü **Mehr ▾** mit
   **Quelltext**, **Kopieren**, **Versionen…** und **Löschen…**.
@@ -612,8 +620,9 @@ entsteht mit **Neues Programm** oder **Kopieren**.
 
 ### <a id="start"></a>Nach einem Systemstart
 Eine CCU prüft beim Start jedes aktive Programm einmal. Hier hat jedes Programm dafür einen eigenen Schalter, **beim
-Systemstart prüfen** (in der Ansicht des Programms; `at_start` in der Datei): er ist an bei Programmen, die von einer
-CCU übernommen wurden – der Importbericht nennt sie –, und aus bei hier angelegten.
+Systemstart prüfen** (in den Eigenschaften im Editor; `at_start` in der Datei – die Ansicht des Programms nennt ihn
+unter *Eigenschaften*, wenn er an ist): er ist an bei Programmen, die von einer CCU übernommen wurden – der
+Importbericht nennt sie –, und aus bei hier angelegten.
 
 - Einmal nach jedem Start des **Systems**, nicht bei einem Neustart oder Update des Addons, wird jedes aktive Programm
   mit eingeschaltetem Schalter mit seinen Bedingungen geprüft: der erste erfüllte Block läuft, sonst „Sonst“. Die

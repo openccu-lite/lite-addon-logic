@@ -90,7 +90,9 @@ test('a dry run shows the report and writes nothing; "Import" takes it over', as
 
     // the programs are there, in the CCU's layout
     await expect(page.getByTestId('program-markise-bei-regen-einfahren')).toBeVisible();
-    await expect(page.getByTestId('program-markise-bei-regen-einfahren').getByTestId('program-state')).toHaveText('active');
+    // an active program has its switch on and no pill; an inactive one says so
+    await expect(page.getByTestId('program-markise-bei-regen-einfahren').getByTestId('program-active')).toBeChecked();
+    await expect(page.getByTestId('program-markise-bei-regen-einfahren').getByTestId('program-state')).toHaveCount(0);
     await expect(page.getByTestId('program-wetter-holen').getByTestId('program-state')).toHaveText('inactive');
     await expect(page.getByTestId('program-zzl-ia5')).toContainText('script');
     // the two counter programs were not imported; nothing internal is hidden
@@ -136,7 +138,8 @@ test('a program is shown as the CCU shows it, and can be switched and run', asyn
     await row.getByTestId('program-active').uncheck();
     await expect(row.getByTestId('program-state')).toHaveText('inactive');
     await row.getByTestId('program-active').check();
-    await expect(row.getByTestId('program-state')).toHaveText('active');
+    await expect(row.getByTestId('program-state')).toHaveCount(0);
+    await expect(row.getByTestId('program-active')).toHaveAttribute('aria-label', 'active');
 });
 
 test('a script that was one system.Exec is a command: the line as written, through the shell, its output into the variable', async ({page}) => {

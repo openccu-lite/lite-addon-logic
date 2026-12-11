@@ -38,7 +38,7 @@ test('holds for, on for, a random delay and an astro point: shown, kept by the e
     const detail = page.getByTestId('program-detail');
     await expect(detail.getByTestId('line').nth(0)).toContainText('greater than 5, for at least 1 s');
     await expect(detail.getByTestId('line').nth(1)).toContainText('before sunset (20 min), as a point in time, civil twilight');
-    await expect(detail.getByTestId('action').nth(0)).toContainText('to true for 5 min');
+    await expect(detail.getByTestId('action').nth(0)).toContainText('Switching status to On for 5 min');
     await expect(detail.getByTestId('action').nth(1)).toContainText('delayed at random by 1 h to 2 h');
 
     // the editor says them below their rows and keeps them when only the description changes
@@ -177,7 +177,7 @@ test('the editor sets them: holds for and the counting line on the schedule, on 
     await editor.getByTestId('editor-save').click();
     const detail = page.getByTestId('program-detail');
     await expect(detail.getByTestId('line').nth(0)).toContainText('greater than 70, for at least 2 h');
-    await expect(detail.getByTestId('action').nth(0)).toContainText('to true for 5 min');
+    await expect(detail.getByTestId('action').nth(0)).toContainText('Switching status to On for 5 min');
     await expect(detail.getByTestId('action').nth(1)).toContainText('delayed at random by 1 h to 2 h');
     const key = `lueften-${p}`;
     const stored = (await (await request.get('api/v1/overview')).json()).programs.find((x: {program: {key: string}}) => x.program.key === key).program;

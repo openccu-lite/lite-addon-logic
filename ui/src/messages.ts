@@ -37,6 +37,8 @@ export const MESSAGES: Catalogue = {
     "Triggered by": {de: "Auslöser", en: "Triggered by"},
     "Last run": {de: "Letzte Ausführung", en: "Last run"},
     "active": {de: "aktiv", en: "active"},
+    "Active: click to switch it off": {de: "Aktiv: zum Ausschalten klicken", en: "Active: click to switch it off"},
+    "Inactive: click to switch it on": {de: "Inaktiv: zum Einschalten klicken", en: "Inactive: click to switch it on"},
     "inactive": {de: "inaktiv", en: "inactive"},
     "faulty": {de: "fehlerhaft", en: "faulty"},
     "paused": {de: "pausiert", en: "paused"},
@@ -92,7 +94,6 @@ export const MESSAGES: Catalogue = {
     "operable": {de: "bedienbar", en: "operable"},
     "not operable": {de: "nicht bedienbar", en: "not operable"},
     "evaluated at system start": {de: "wird beim Systemstart geprüft", en: "evaluated at system start"},
-    "not evaluated at system start": {de: "wird beim Systemstart nicht geprüft", en: "not evaluated at system start"},
     "This program holds a script. Scripts do not run here, so the program stays inactive; the script is kept as text. For such tasks Node-RED (RedMatic), Home Assistant or ioBroker are the right tools.": {
         de: "Dieses Programm enthält ein Script. Scripts laufen hier nicht, deshalb bleibt das Programm inaktiv; das Script bleibt als Text erhalten. Für solche Aufgaben sind Node-RED (RedMatic), Home Assistant oder ioBroker die richtigen Werkzeuge.",
         en: "This program holds a script. Scripts do not run here, so the program stays inactive; the script is kept as text. For such tasks Node-RED (RedMatic), Home Assistant or ioBroker are the right tools.",

@@ -9,7 +9,7 @@ import {goTo} from './nav';
 const BASE = 'http://127.0.0.1:18303/addons/logic/';
 test.use({baseURL: BASE});
 
-test('a program with "evaluate at system start" ran once after the start, and the switch is on its view', async ({page, request}) => {
+test('a program with "evaluate at system start" ran once after the start, and its view says so', async ({page, request}) => {
     await page.goto('./');
     await page.getByTestId('program-start').getByTestId('program-open').click();
     await expect(page.getByTestId('detail-last-run')).toContainText('· Then · system start');
@@ -18,13 +18,19 @@ test('a program with "evaluate at system start" ran once after the start, and th
     const ran = overview.programs.filter((p: {state: {last_run?: {trigger: string}}}) => p.state.last_run?.trigger === 'start').map((p: {program: {key: string}}) => p.program.key);
     expect(ran).toEqual(['start']);
 
-    // the switch: off and on again, kept in the program's file
-    const sw = page.getByTestId('detail-at-start');
+    // the page says it among the properties; it is switched in the editor, kept in the program's file
+    await expect(page.getByTestId('detail-properties')).toHaveText('evaluated at system start');
+    await page.getByTestId('program-edit').click();
+    const sw = page.getByTestId('ed-at-start');
     await expect(sw).toBeChecked();
     await sw.uncheck();
+    await page.getByTestId('editor-save').click();
     await expect.poll(async () => (await (await request.get(BASE + 'api/v1/overview')).json()).programs.find((p: {program: {key: string}}) => p.program.key === 'start').program.at_start ?? false).toBe(false);
-    await expect(sw).not.toBeChecked();
-    await sw.check();
+    // a program as a new one is has no properties line
+    await expect(page.getByTestId('detail-properties')).toHaveCount(0);
+    await page.getByTestId('program-edit').click();
+    await page.getByTestId('ed-at-start').check();
+    await page.getByTestId('editor-save').click();
     await expect.poll(async () => (await (await request.get(BASE + 'api/v1/overview')).json()).programs.find((p: {program: {key: string}}) => p.program.key === 'start').program.at_start).toBe(true);
 
     // the switch says in its tooltip what it does (the guide's section is behind the editor's ?-icon)
@@ -118,7 +124,7 @@ test.describe('in German', () => {
         await page.goto('./');
         await page.getByTestId('program-start').getByTestId('program-open').click();
         await expect(page.getByTestId('detail-last-run')).toContainText('· Dann · Systemstart');
-        await expect(page.getByText('beim Systemstart prüfen')).toBeVisible();
+        await expect(page.getByTestId('detail-properties')).toHaveText('wird beim Systemstart geprüft');
         await page.getByTestId('program-back').click();
         await goTo(page, 'Einstellungen');
         await expect(page.getByRole('heading', {name: 'Schleifenschutz'})).toBeVisible();

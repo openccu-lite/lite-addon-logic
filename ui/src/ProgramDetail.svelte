@@ -13,6 +13,8 @@
     import {get} from './api.js';
     import {conditionChannels, endName, linkItem, outputItem, programChannels, virtualReads, type LinkList, type LinkRow, type OutputRef} from './links.js';
     import {askAssistant, assistantUI} from './ask.svelte.js';
+    import {valuesText} from './editor.js';
+    import {channelLabels} from './labels.svelte.js';
     import {actionText, blockText, dateTime, edgeText, lineNumbers, lineText, programState, ruleHeading, runTrigger, wallTime, type Context, type Overview, type ProgramView, type TimeLine} from './model.js';
 
     let {
@@ -21,7 +23,6 @@
         overview,
         onback,
         onactive,
-        onatstart,
         onrun,
         onsettings,
         onedit,
@@ -36,7 +37,6 @@
         overview: Overview;
         onback: () => void;
         onactive: (key: string, active: boolean) => void;
-        onatstart: (key: string, atStart: boolean) => void;
         onrun: (key: string, mode: string) => void;
         onsettings: () => void;
         onedit: () => void;
@@ -55,6 +55,7 @@
     let links = $state<Record<string, LinkRow[]>>({});
     $effect(() => {
         const channels = programChannels(view.program);
+        channelLabels.want(channels, i18n.language);
         if (channels.length === 0) {
             links = {};
             return;
@@ -94,6 +95,8 @@
 
     const p = $derived(view.program);
     const st = $derived(programState(view));
+    // the properties only where they differ from a new program's: visible, operable, not internal, not at start
+    const deviations = $derived([!p.visible && t('not visible'), !p.operable && t('not operable'), p.internal && t('internal'), p.at_start && t('evaluated at system start')].filter((x): x is string => !!x));
     const numbers = $derived(lineNumbers(p));
 
     // the action row (task 99): Edit, Run ▾, Explain - More ▾; a faulty program says why it does not run
@@ -136,21 +139,13 @@
     });
 </script>
 
-<section class="lgc-section lgc-section-wide" data-testid="program-detail">
-    <div class="lgc-section-head">
+<section class="lgc-section lgc-section-wide lgc-program-read" data-testid="program-detail">
+    <div class="lgc-section-head lgc-program-head">
         <button class="hmm-button" onclick={onback} data-testid="program-back">‹ {t('Programs')}</button>
+        <input type="checkbox" class="lgc-toggle" role="switch" checked={p.active} aria-label={t('active')} title={p.active ? t('Active: click to switch it off') : t('Inactive: click to switch it on')} disabled={view.script || view.problems.length > 0} onchange={(e) => onactive(p.key, e.currentTarget.checked)} data-testid="detail-active" />
         <h2 data-testid="program-name">{p.name}</h2>
-        <span class={'lgc-pill ' + st.kind}>{st.label}</span>
+        {#if st.kind !== 'ok'}<span class={'lgc-pill ' + st.kind} data-testid="detail-state">{st.label}</span>{/if}
         <HelpLink topic="programs" />
-        <span class="lgc-spacer"></span>
-        <label class="lgc-switch">
-            <input type="checkbox" checked={p.active} disabled={view.script || view.problems.length > 0} onchange={(e) => onactive(p.key, e.currentTarget.checked)} data-testid="detail-active" />
-            <span>{t('active')}</span>
-        </label>
-        <label class="lgc-switch" title={t('Once after every start of the system the program is checked with its conditions, as a CCU does.')}>
-            <input type="checkbox" checked={!!p.at_start} onchange={(e) => onatstart(p.key, e.currentTarget.checked)} data-testid="detail-at-start" />
-            <span>{t('evaluate at system start')}</span>
-        </label>
     </div>
     {#if p.note}<p class="lgc-muted" data-testid="program-note">{p.note}</p>{/if}
 
@@ -163,11 +158,10 @@
             <span>{t('Next time')} <HelpLink topic="time-next" /></span>
             <span data-testid="detail-next-time">{wallTime(view.state.next_time, i18n.language)}</span>
         {/if}
-        <span>{t('Properties')}</span>
-        <span>
-            {p.visible ? t('visible') : t('not visible')} · {p.operable ? t('operable') : t('not operable')}{p.internal ? ' · ' + t('internal') : ''} ·
-            {p.at_start ? t('evaluated at system start') : t('not evaluated at system start')}
-        </span>
+        {#if deviations.length > 0}
+            <span>{t('Properties')}</span>
+            <span><span data-testid="detail-properties">{deviations.join(' · ')}</span>{#if p.at_start}{' '}<HelpLink topic="start" />{/if}</span>
+        {/if}
     </div>
 
     {#each view.problems as problem (problem)}
@@ -228,7 +222,7 @@
                             <div class="lgc-line" class:lgc-line-unknown={lt.unknown} data-testid="line">
                                 <span class="lgc-line-mark" title={lt.timeCheck ? t('A time module triggers the program at its times whatever its mode says - as on the CCU.') : lt.triggers ? t('This line triggers the program.') : ''} data-testid="line-mark">{lt.triggers ? '⚡' : ''}</span>
                                 <span class="lgc-line-kind">{lt.kind}</span>
-                                <span class="lgc-line-subject">{lt.subject}{#if lt.param}{' '}<span class="lgc-mono lgc-small">{lt.param}</span>{/if}</span>
+                                <span class="lgc-line-subject">{lt.subject}{#if lt.paramRaw}{' '}<span class="lgc-param" title={lt.paramRaw} data-testid="detail-line-param">{lt.param}</span>{:else if lt.param}{' '}<span class="lgc-mono lgc-small" data-testid="detail-line-param">{lt.param}</span>{/if}</span>
                                 <span class="lgc-line-comparison">{#if lt.not}<strong>{t('not')}</strong> {/if}{lt.comparison}</span>
                                 <span class="lgc-line-mode">{lt.mode}</span>
                             </div>
@@ -268,8 +262,8 @@
                 <div class="lgc-line" class:lgc-line-unknown={at.unknown} class:lgc-line-skipped={at.skipped} data-testid="action">
                     <span class="lgc-line-mark">{ai + 1}</span>
                     <span class="lgc-line-kind">{at.kind}</span>
-                    <span class="lgc-line-subject">{at.subject}{#if at.param}{' '}<span class="lgc-mono lgc-small">{at.param}</span>{/if}</span>
-                    <span class="lgc-line-comparison">{at.what}</span>
+                    <span class="lgc-line-subject">{at.subject}{#if at.paramRaw}{' '}<span class="lgc-param" title={at.paramRaw} data-testid="detail-action-param">{at.param}</span>{:else if at.param}{' '}<span class="lgc-mono lgc-small" data-testid="detail-action-param">{at.param}</span>{/if}</span>
+                    <span class="lgc-line-comparison" title={action.kind === 'channel' ? valuesText(action.values ?? []) : undefined}>{at.what}</span>
                     <span class="lgc-line-mode">{at.timing}</span>
                 </div>
                 {#if at.script}<pre class="lgc-code lgc-script" data-testid="script-text">{at.script}</pre>{/if}

@@ -2,8 +2,8 @@ import {addMessages, i18n} from 'occulite-ui/i18n';
 import {beforeAll, describe, expect, it} from 'vitest';
 
 import {MESSAGES} from './messages.js';
-import type {Context} from './model.js';
-import {clockTime, filterRuns, mergeRuns, runView, simLines, simRequest, triggerWords, type TraceRun} from './trace.js';
+import type {Context, Labels} from './model.js';
+import {clockTime, filterRuns, mergeRuns, runChannels, runView, simLines, simRequest, triggerWords, type TraceRun} from './trace.js';
 
 beforeAll(() => {
     addMessages(MESSAGES);
@@ -260,5 +260,35 @@ describe('webhooks and Wake-on-LAN in the trace', () => {
     it('and what a simulation would do', () => {
         const v = runView({...base, dry: true, steps: [{action: 1, def: hook, what: 'called'}, {action: 2, def: wake, what: 'called'}]}, ctx, 'en');
         expect(v.steps.map((s) => [s.status, s.kind])).toEqual([['would be called', 'wait'], ['would be sent', 'wait']]);
+    });
+});
+
+describe('datapoints in the devices\' words (labels)', () => {
+    // a fake of labels.svelte.ts: STATE is "Switch state", true "On"; a sound channel sums up as the editor does
+    const labels: Labels = {
+        param: (ch, p) => (p === 'STATE' ? 'Switch state' : ''),
+        value: (ch, p, v) => (p === 'STATE' && typeof v === 'boolean' ? (v ? 'On' : 'Off') : p === 'SOUNDFILE' && v === 'SOUNDFILE_001' ? 'Sound file 1' : ''),
+        values: (ch, values) => (ch === 'HmIP-RF/G:2' && values.length === 2 ? 'Sound file 1, Volume 60 %' : ''),
+    };
+    const lctx: Context = {...ctx, names: {...ctx.names, 'HmIP-RF/S:3': 'Steckdose Flur', 'HmIP-RF/G:2': 'Gong'}, labels};
+    const state = {interface: 'HmIP-RF', address: 'S:3', param: 'STATE'};
+
+    it('say what caused an entry, the lines and the steps in them', () => {
+        expect(triggerWords({...base, trigger: 'device:HmIP-RF/S:3/STATE', event: {prev: false, value: true}}, lctx)).toBe('Steckdose Flur Switch state: Off → On');
+        // a datapoint without words keeps its name
+        expect(triggerWords({...base, trigger: 'device:HmIP-RF/A:1/LEVEL', event: {prev: 0, value: 0.5}}, lctx)).toBe('Markise Terrasse LEVEL: 0 → 0.5');
+        const v = runView({...base, block: 1, lines: [{line: 1, rule: 1, def: {device: state, op: 'eq', value: true, trigger: 'change'}, truth: true, value: true}],
+            steps: [
+                {action: 1, what: 'written', def: {kind: 'set', device: state, to: false, on_for: '30min'}},
+                {action: 2, what: 'written', def: {kind: 'channel', channel: 'HmIP-RF/G:2', values: [{param: 'SOUNDFILE', value: 'SOUNDFILE_001'}, {param: 'LEVEL', value: 0.6}]}},
+                {action: 3, what: 'written', def: {kind: 'channel', channel: 'HmIP-RF/S:3', values: [{param: 'STATE', value: true}, {param: 'ON_TIME', value: 5}]}},
+            ]}, lctx, 'en');
+        expect(v.lines[0]!.text).toBe('Steckdose Flur Switch state is On');
+        expect(v.lines[0]!.value).toBe('On');
+        expect(v.steps.map((s) => s.text)).toEqual(['Steckdose Flur Switch state to Off for 30 min', 'Gong Sound file 1, Volume 60 %', 'Steckdose Flur Switch state = On, ON_TIME = 5']);
+    });
+    it('the channels to ask for, and a trigger that names no datapoint', () => {
+        expect(runChannels([{...base, steps: [{action: 1, what: 'written', def: {kind: 'channel', channel: 'HmIP-RF/G:2'}}, {action: 2, what: 'written', def: {kind: 'set', device: state}}, {action: 0, what: 'cancelled', count: 1}]}, base])).toEqual(['HmIP-RF/G:2']);
+        expect(triggerWords({...base, trigger: 'device:HmIP-RF/S:3', event: {prev: null, value: true, first: true}}, lctx)).toBe('Steckdose Flur: true');
     });
 });

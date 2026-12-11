@@ -490,6 +490,29 @@ export interface Context {
     variables: Record<string, VariableDef>;
     programs: Record<string, string>;
     names: Record<string, string>;
+    /** Words for the devices' datapoints, where the device data has them (labels.svelte.ts). */
+    labels?: Labels;
+}
+
+/** Words for a channel's datapoints and values; '' where there are none, and the raw name is shown. */
+export interface Labels {
+    /** A datapoint's label: "Solltemperatur" for SET_POINT_TEMPERATURE. */
+    param(channel: string, param: string): string;
+    /** A value of a datapoint in words: "Ein" for STATE true. */
+    value(channel: string, param: string, value: Value): string;
+    /** A channel's several values as the editor sums them up: "Sound file 1, Volume 60 %, 1 repetition". */
+    values(channel: string, values: {param: string; value: Value}[]): string;
+}
+
+/** A device's datapoint in words: its label where there is one, else its name; raw is the name when it differs. */
+export function paramWords(ref: Ref, ctx: Context): {param: string; raw: string} {
+    const label = ref.param ? (ctx.labels?.param(channelOf(ref), ref.param) ?? '') : '';
+    return label && label !== ref.param ? {param: label, raw: ref.param} : {param: ref.param, raw: ''};
+}
+
+/** A device's value in words where there are some, else as valueText says it. */
+export function deviceValueText(ref: Ref, value: Value, ctx: Context): string {
+    return (value !== null && value !== undefined && ctx.labels?.value(channelOf(ref), ref.param, value)) || valueText(undefined, value);
 }
 
 export function context(o: Overview | null): Context {
@@ -626,8 +649,8 @@ export function runTrigger(trigger: string, ctx: Context): string {
         case 'variable':
             return ctx.variables[what]?.name ?? what;
         case 'device': {
-            const [iface, address, param] = what.split('/');
-            return (ctx.names[iface + '/' + address] ?? address) + ' ' + param;
+            const [iface = '', address = '', param = ''] = what.split('/');
+            return [ctx.names[iface + '/' + address] ?? address, paramWords({interface: iface, address, param}, ctx).param].filter(Boolean).join(' ');
         }
         case 'program':
             return t('program {name}', {name: ctx.programs[what] ?? what});
@@ -653,8 +676,10 @@ export interface LineText {
     /** The kind of the line: Systemvariable, Geräteauswahl, Zeitsteuerung. */
     kind: string;
     subject: string;
-    /** The datapoint of a device line. */
+    /** The datapoint of a device line, in words where there are some. */
     param: string;
+    /** The datapoint's own name, where param is its label. */
+    paramRaw: string;
     comparison: string;
     mode: string;
     /** The line triggers: a time module always does, whatever its mode (as on the CCU). */
@@ -667,7 +692,7 @@ export interface LineText {
 }
 
 export function lineText(l: Line, ctx: Context): LineText {
-    const out: LineText = {kind: '', subject: '', param: '', comparison: '', mode: triggerLabel(l.trigger, !!l.time), triggers: l.trigger !== 'check' || !!l.time, not: !!l.not, unknown: false};
+    const out: LineText = {kind: '', subject: '', param: '', paramRaw: '', comparison: '', mode: triggerLabel(l.trigger, !!l.time), triggers: l.trigger !== 'check' || !!l.time, not: !!l.not, unknown: false};
     if (l.time) {
         out.kind = t('Time control');
         out.subject = timeText(l.time);
@@ -678,7 +703,7 @@ export function lineText(l: Line, ctx: Context): LineText {
     if (l.device) {
         out.kind = t('Device selection');
         out.subject = channelName(l.device, ctx);
-        out.param = l.device.param;
+        ({param: out.param, raw: out.paramRaw} = paramWords(l.device, ctx));
         out.unknown = !(channelOf(l.device) in ctx.names);
     } else {
         out.kind = t('System variable');
@@ -686,15 +711,17 @@ export function lineText(l: Line, ctx: Context): LineText {
         out.subject = def ? variableName(def) : (l.variable ?? '');
         out.unknown = !def;
     }
+    const device = l.device;
+    const words = (v: Value) => (device ? deviceValueText(device, v, ctx) : valueText(def, v));
     switch (l.op) {
         case 'range':
-            out.comparison = t('in the range from {from} to less than {below}', {from: valueText(def, l.from), below: valueText(def, l.below)});
+            out.comparison = t('in the range from {from} to less than {below}', {from: words(l.from), below: words(l.below)});
             break;
         case 'outside':
-            out.comparison = t('outside the range from {from} to {to}', {from: valueText(def, l.from), to: valueText(def, l.to)});
+            out.comparison = t('outside the range from {from} to {to}', {from: words(l.from), to: words(l.to)});
             break;
         default:
-            out.comparison = t('op.' + (l.op ?? 'eq')) + ' ' + valueText(def, l.value);
+            out.comparison = t('op.' + (l.op ?? 'eq')) + ' ' + words(l.value);
     }
     if (l.for) out.comparison += ', ' + t('for at least {d}', {d: durationText(l.for)});
     return out;
@@ -704,7 +731,10 @@ export function lineText(l: Line, ctx: Context): LineText {
 export interface ActionText {
     kind: string;
     subject: string;
+    /** The datapoint, in words where there are some. */
     param: string;
+    /** The datapoint's own name, where param is its label. */
+    paramRaw: string;
     /** What is done: "auf 21 °C", "ausführen". */
     what: string;
     /** "sofort" or "verzögert um 30 s". */
@@ -716,7 +746,7 @@ export interface ActionText {
 }
 
 export function actionText(a: Action, ctx: Context): ActionText {
-    const out: ActionText = {kind: '', subject: '', param: '', what: '', timing: a.after_up_to ? t('delayed at random by {from} to {to}', {from: durationText(a.after ?? '0s'), to: durationText(a.after_up_to)}) : a.after ? t('delayed by {d}', {d: durationText(a.after)}) : t('immediately'),
+    const out: ActionText = {kind: '', subject: '', param: '', paramRaw: '', what: '', timing: a.after_up_to ? t('delayed at random by {from} to {to}', {from: durationText(a.after ?? '0s'), to: durationText(a.after_up_to)}) : a.after ? t('delayed by {d}', {d: durationText(a.after)}) : t('immediately'),
         script: '', skipped: false, unknown: false};
     let def: VariableDef | undefined;
     switch (a.kind) {
@@ -724,7 +754,7 @@ export function actionText(a: Action, ctx: Context): ActionText {
             out.kind = t('Device selection');
             if (a.device) {
                 out.subject = channelName(a.device, ctx);
-                out.param = a.device.param;
+                ({param: out.param, raw: out.paramRaw} = paramWords(a.device, ctx));
                 out.unknown = !(channelOf(a.device) in ctx.names);
             }
             break;
@@ -744,7 +774,7 @@ export function actionText(a: Action, ctx: Context): ActionText {
             out.kind = t('Several values');
             out.subject = ctx.names[a.channel ?? ''] ?? a.channel ?? '';
             out.unknown = !((a.channel ?? '') in ctx.names);
-            out.what = (a.values ?? []).map((v) => v.param + ' = ' + (typeof v.value === 'string' && v.value !== '' ? v.value : valueText(undefined, v.value))).join(', ');
+            out.what = channelValuesText(a.channel ?? '', a.values ?? [], ctx);
             return out;
         case 'display':
             out.kind = t('Display');
@@ -780,12 +810,29 @@ export function actionText(a: Action, ctx: Context): ActionText {
     } else if (a.from_variable) {
         out.what = t('to the value of {name}', {name: ctx.variables[a.from_variable] ? variableName(ctx.variables[a.from_variable]!) : a.from_variable});
     } else if (a.from_device) {
-        out.what = t('to the value of {name}', {name: channelName(a.from_device, ctx) + ' ' + a.from_device.param});
+        out.what = t('to the value of {name}', {name: channelName(a.from_device, ctx) + ' ' + paramWords(a.from_device, ctx).param});
     } else {
-        out.what = t('to {v}', {v: valueText(def, a.to)});
+        out.what = t('to {v}', {v: a.kind === 'set' && a.device ? deviceValueText(a.device, a.to, ctx) : valueText(def, a.to)});
         if (a.on_for) out.what += ' ' + t('for {d}', {d: durationText(a.on_for)});
     }
     return out;
+}
+
+/**
+ * A "several values" activity's values: as the editor sums them up where it has a form for the
+ * channel, else datapoint by datapoint, each in words where the device data has some.
+ */
+export function channelValuesText(channel: string, values: {param: string; value: Value}[], ctx: Context): string {
+    const summed = ctx.labels?.values(channel, values);
+    if (summed) return summed;
+    const [iface = '', address = ''] = channel.split('/');
+    return values
+        .map((v) => {
+            const ref = {interface: iface, address, param: v.param};
+            const text = typeof v.value === 'string' && v.value !== '' ? ctx.labels?.value(channel, v.param, v.value) || v.value : deviceValueText(ref, v.value, ctx);
+            return paramWords(ref, ctx).param + ' = ' + text;
+        })
+        .join(', ');
 }
 
 /** The heading of a rule in the CCU's words. */
@@ -803,7 +850,8 @@ export function triggerSummary(p: ProgramView, ctx: Context): string[] {
             name = ctx.variables[tr.ref] ? variableName(ctx.variables[tr.ref]!) : tr.ref;
         } else if (tr.kind === 'device') {
             const [iface, address, param] = tr.ref.split('/');
-            name = channelName({interface: iface ?? '', address: address ?? '', param: param ?? ''}, ctx) + ' ' + (param ?? '');
+            const ref = {interface: iface ?? '', address: address ?? '', param: param ?? ''};
+            name = channelName(ref, ctx) + ' ' + paramWords(ref, ctx).param;
         } else {
             name = t('Time control');
         }

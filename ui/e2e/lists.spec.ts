@@ -12,7 +12,7 @@ import {goTo} from './nav';
 const BASE = 'http://127.0.0.1:18303/addons/logic/';
 test.use({baseURL: BASE});
 
-const PROGRAM_COLUMNS = ['state', 'name', 'note', 'marks', 'triggers', 'last', 'next'];
+const PROGRAM_COLUMNS = ['name', 'state', 'note', 'marks', 'triggers', 'last', 'next'];
 const VARIABLE_COLUMNS = ['name', 'note', 'type', 'marks', 'users', 'value', 'time'];
 
 const hash = (page: Page) => page.evaluate(() => decodeURIComponent(location.hash));
@@ -243,7 +243,9 @@ for (const [name, open, columns] of [['programs', openPrograms, PROGRAM_COLUMNS]
         await expect(table.locator('.hmm-th-sort')).toHaveCount(1);
         await expect(await label(table, columns[1]!)).toHaveAttribute('aria-sort', 'none');
         // the columns without a value of their own do not sort
-        await expect(table.locator('.hmm-table-head .hmm-th').last().getByRole('button')).toHaveCount(0);
+        // (the programs' switch comes first, the variables' actions last)
+        const plain = table.locator('.hmm-table-head .hmm-th');
+        await expect((name === 'programs' ? plain.first() : plain.last()).getByRole('button')).toHaveCount(0);
     });
 }
 
@@ -259,7 +261,8 @@ test('programs sort by name the German way, by state with what needs attention f
     expect(await column(table, 'name')).toEqual([...names].sort(german).reverse());
     // the state: active before inactive; the active ones keep the order they came in
     await (await label(table, 'state')).getByRole('button').click();
-    expect(await column(table, 'state')).toEqual(['active', 'active', 'active', 'active', 'inactive']);
+    // (an active program shows no pill: only what needs attention has one)
+    expect(await column(table, 'state')).toEqual(['', '', '', '', 'inactive']);
     expect((await keys(table)).slice(0, 4)).toEqual((await keys(table)).slice(0, 4).sort((a, b) => names.indexOf(a) - names.indexOf(b)));
     await (await label(table, 'state')).getByRole('button').click();
     expect((await column(table, 'state'))[0]).toBe('inactive');
@@ -495,7 +498,7 @@ test.describe('in German', () => {
         await expect(page.getByTestId('variable-list-clear-filter')).toHaveText('Filter löschen');
 
         const programs = await openPrograms(page);
-        await expect(programs.locator('.hmm-table-head .hmm-th')).toHaveText(['Zustand', 'Name', 'Beschreibung', 'Hinweise', 'Auslöser', 'Letzte Ausführung', 'Nächste Zeit', '']);
+        await expect(programs.locator('.hmm-table-head .hmm-th')).toHaveText(['', 'Name', 'Zustand', 'Beschreibung', 'Hinweise', 'Auslöser', 'Letzte Ausführung', 'Nächste Zeit']);
         await expect(page.getByTestId('program-list-count')).toHaveText('4 Programme');
         const state = await filterField(programs, 'state');
         await expect(state.locator('option')).toHaveText(['Alle', 'fehlerhaft', 'pausiert', 'aktiv', 'inaktiv']);

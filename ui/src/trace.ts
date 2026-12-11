@@ -4,7 +4,7 @@ import {t} from 'occulite-ui/i18n';
 
 import {combinedDisplay, submitDisplay, type DisplayKind} from './display.js';
 import {firstValue, variableKind, type ValueKind} from './editor.js';
-import {actionText, blockText, edgeText, lineText, matches, runTrigger, valueText, wallTime, type Action, type Context, type Line, type Program, type Value} from './model.js';
+import {actionText, blockText, deviceValueText, edgeText, lineText, matches, runTrigger, valueText, wallTime, type Action, type Context, type Line, type Program, type Value} from './model.js';
 
 export interface TraceLine {
     line: number;
@@ -117,6 +117,13 @@ export function clockTime(iso: string | undefined): string {
     return m ? m[1]! : '–';
 }
 
+/** The channels of the runs' "several values" activities: their datapoints are what the editor's summary needs. */
+export function runChannels(runs: TraceRun[]): string[] {
+    const out = new Set<string>();
+    for (const r of runs) for (const s of r.steps ?? []) if (s.def?.kind === 'channel' && s.def.channel) out.add(s.def.channel);
+    return [...out].sort();
+}
+
 /** What caused an entry, with the value it brought. */
 export function triggerWords(run: TraceRun, ctx: Context): string {
     const [kind, ...rest] = run.trigger.split(':');
@@ -136,8 +143,10 @@ export function triggerWords(run: TraceRun, ctx: Context): string {
             const ev = run.event;
             if (!ev) return base;
             const def = kind === 'variable' ? ctx.variables[what] : undefined;
-            if (ev.first) return base + ': ' + valueText(def, ev.value);
-            return base + ': ' + valueText(def, ev.prev) + ' → ' + valueText(def, ev.value);
+            const [iface = '', address = '', param = ''] = kind === 'device' ? what.split('/') : [];
+            const words = (v: Value) => (kind === 'device' ? deviceValueText({interface: iface, address, param}, v, ctx) : valueText(def, v));
+            if (ev.first) return base + ': ' + words(ev.value);
+            return base + ': ' + words(ev.prev) + ' → ' + words(ev.value);
         }
     }
     return base;
@@ -160,7 +169,7 @@ function lineView(l: TraceLine, ctx: Context): LineView {
         out.hint = t('A line without a value is false.');
         return out;
     }
-    out.value = valueText(l.def.variable ? ctx.variables[l.def.variable] : undefined, l.value);
+    out.value = l.def.device ? deviceValueText(l.def.device, l.value, ctx) : valueText(l.def.variable ? ctx.variables[l.def.variable] : undefined, l.value);
     if (l.def.for && l.since) out.hint = l.truth ? t('holds since {time}', {time: clockTime(l.since)}) : t('holds since {time}: not long enough yet', {time: clockTime(l.since)});
     return out;
 }
