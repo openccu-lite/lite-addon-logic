@@ -1279,8 +1279,8 @@ Leuchten eine zweite Regel). Bevor etwas geschrieben wird, zeigt eine **Wahrheit
 Ein/Aus-Zustand von A, B und C, mit der Regel jetzt und danach; die Zeilen, die sich ändern, sind markiert. Auf A macht
 eine Regel wie UND den Kanal wirkungslos: Das Gerät beginnt bei 0, und 0 UND A bleibt 0 - die Seite warnt. *Übernehmen*
 schreibt nur einen Wert, den das Gerät für die Regel kennt. Eine geänderte Regel wirkt **ab der nächsten
-Pegeländerung** eines der drei Kanäle (an den Geräten gemessen); *Jetzt anwenden* sendet den Pegel von A erneut, das
-ist eine solche Änderung. *Rückgängig* stellt die Regel zurück.
+Pegeländerung** eines der drei Kanäle (an den Geräten gemessen); derselbe Pegel noch einmal gesendet ist keine solche
+Änderung, bis dahin kann der Ausgang also noch das alte Ergebnis zeigen. *Rückgängig* stellt die Regel zurück.
 
 **Einen Pegel setzen** (Sitzungen ab *bedienen*): *Pegel…* setzt einen Kanal ein oder aus oder auf einen Prozentwert,
 wie es ein Tastendruck oder ein Programm täte - die Rettung für ein B oder C, das eingeschaltet geblieben ist. Seine

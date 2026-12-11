@@ -1,7 +1,7 @@
 import {expect, test, type APIRequestContext, type Page} from '@playwright/test';
 
 // The output view changes the virtual channels (task 92): a rule with its truth table before and
-// after, the notice that it counts from the next level change and "Apply now", Undo; a channel's
+// after, the notice that it counts from the next level change, Undo; a channel's
 // level (at "operate" too); the device's own keys moved from A to C in the expert view; the link
 // editor's question when a link goes to B or C; the hint on a program that reads B. On the
 // daemon with hm-simulator behind the fake system (deviceLogic: the actuator combines A, B and C
@@ -47,7 +47,7 @@ test('a rule changed: the truth table before and after, applied, counted from th
     await expect(page.getByTestId('output-rule-warning')).toHaveCount(0);
     await page.getByTestId('output-rule-apply').click();
     await expect(page.getByTestId('output-done')).toHaveText('The rule of C is now AND_INVERS.');
-    await expect(page.getByTestId('output-later')).toContainText('takes effect at the next level change');
+    await expect(page.getByTestId('output-later')).toContainText('takes effect when A, B or C next changes its level');
     await expect(ch(page, 'C').getByTestId('output-rule')).toContainText('AND_INVERS');
     expect(await rule(request, C)).toBe(7);
 
@@ -62,15 +62,12 @@ test('a rule changed: the truth table before and after, applied, counted from th
     await expect(page.getByTestId('output-chain-result')).toContainText('off');
 });
 
-test('Apply now sends A again, and Undo puts the rule back', async ({page, request}) => {
+test('Undo puts the rule back', async ({page, request}) => {
     await page.goto('./#/outputs/HmIP-RF/' + OUT);
     await ch(page, 'B').getByTestId('output-edit-rule').click();
     await page.getByTestId('output-rule-select').selectOption('LOGIC_AND');
     await page.getByTestId('output-rule-apply').click();
     await expect(page.getByTestId('output-done')).toHaveText('The rule of B is now AND.');
-    await page.getByTestId('output-apply-now').click();
-    await expect(page.getByTestId('output-done')).toContainText("A's level was sent again");
-    await expect(page.getByTestId('output-apply-now')).toHaveCount(0);
     await page.getByTestId('output-undo').click();
     await expect(page.getByTestId('output-done')).toHaveText('Undone.');
     await expect(ch(page, 'B').getByTestId('output-rule')).toContainText('OR');

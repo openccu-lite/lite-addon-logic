@@ -183,26 +183,6 @@
         busy = false;
         reloads++;
     }
-    // a changed rule counts from the next level change: A's level sent again is one
-    async function applyNow() {
-        const a = out?.channels.find((c) => c.letter === 'A');
-        if (!out || !a?.level) return;
-        busy = true;
-        failure = '';
-        try {
-            const res = await post<PlanResult>('api/v1/links/apply', levelPlan(out.interface, a, out.family, a.level.value));
-            if (res.status === 'failed') failure = t('Not done: {why}', {why: res.steps.find((s) => s.status === 'failed')?.error ?? ''});
-            else {
-                later = false;
-                done = t('A\'s level was sent again: the output follows the rules now.');
-            }
-        } catch (e) {
-            failure = message(e);
-        }
-        busy = false;
-        reloads++;
-    }
-
     // the level
     let percent = $state('');
     function openLevel(c: OutputChannel) {
@@ -358,9 +338,8 @@
         {/if}
         {#if later || undoPlan}
             <div class="lgc-notice lgc-output-later" data-testid="output-later">
-                {#if later}<p>{t('A changed rule takes effect at the next level change of A, B or C. "Apply now" sends A\'s level again, which is such a change.')}</p>{/if}
+                {#if later}<p>{t('A changed rule takes effect when A, B or C next changes its level. The same level sent again is not such a change.')}</p>{/if}
                 <div class="lgc-actions">
-                    {#if later && lettered[0]?.level}<button class="hmm-button" onclick={applyNow} disabled={busy} data-testid="output-apply-now">{t('Apply now')}</button>{/if}
                     {#if undoPlan}<button class="hmm-button" onclick={undo} disabled={busy} data-testid="output-undo">{t('Undo')}</button>{/if}
                 </div>
             </div>

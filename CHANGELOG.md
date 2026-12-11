@@ -39,7 +39,7 @@
   every link, program and week program that feeds them, the formula and the value it gives.
 - **The output view changes the virtual channels**: a channel's rule is chosen from the rules the device offers, with
   a table of what the output does before and after and a warning where A could never switch it on; it takes effect
-  at the next level change, or at once with *Apply now*, and *Undo* puts it back. A channel's level is set directly
+  at the next level change of A, B or C, and *Undo* puts it back. A channel's level is set directly
   (also at *operate*); in the expert view the device's own keys move from A to C. A new link to B or C asks whether
   that channel's rule fits, and a program that reads A, B or C is told that the output's own channel reports what
   the device does.

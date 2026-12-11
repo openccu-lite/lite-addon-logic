@@ -1195,8 +1195,9 @@ CCU's interface offers for the device (switch actuators 7, dimmers and blinds al
 second rule). Before anything is written, a **truth table** shows the output for every on/off state of A, B and C,
 with the rule now and afterwards; the rows that change are marked. On A, a rule like AND makes A useless: the device
 starts from 0, and 0 AND A stays 0 - the page warns. *Apply* writes only a value the device lists for the rule. A
-changed rule takes effect **at the next level change** of one of the three channels (measured on the devices); *Apply
-now* sends A's level again, which is such a change. *Undo* puts the rule back.
+changed rule takes effect **at the next level change** of one of the three channels (measured on the devices); the
+same level sent again is not such a change, so the output may show the old result until then. *Undo* puts the rule
+back.
 
 **Setting a level** (sessions at *operate* and above): *Level…* sets a channel on or off, or to a percentage, as a key
 press or a program would - the rescue for a B or C left on. Its links and programs set it again at their next change.
