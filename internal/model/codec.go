@@ -1438,6 +1438,10 @@ func DecodeVariable(file, key string, data []byte) (*Variable, error) {
 		if err := ParseChannel(v.Channel); err != nil {
 			return nil, d.errf(f.vals["channel"], "channel: %v", err)
 		}
+		// (a variable shown at another variable or a program would be shown at itself)
+		if strings.HasPrefix(v.Channel, "Logic/") {
+			return nil, d.errf(f.vals["channel"], "channel: %s is a channel of Logic itself; a variable is assigned to a device's channel", v.Channel)
+		}
 	}
 	if v.StartValue, err = f.value("start_value"); err != nil {
 		return nil, err

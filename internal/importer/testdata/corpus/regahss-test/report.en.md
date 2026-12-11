@@ -54,7 +54,7 @@ Imported: 28 programs (0 of them inactive) and 7 system variables; not imported:
 | Alarmmeldungen | – | number | – | not imported | a system value: the system maintains it here; programs that use it read that value |
 | Servicemeldungen | – | number | – | not imported | a system value: the system maintains it here; programs that use it read that value |
 
-## Devices that programs use
+## Devices that programs use or variables are assigned to
 
 | Channel | Name on the CCU | Device | Rooms | on this system | Programs |
 | --- | --- | --- | --- | --- | --- |

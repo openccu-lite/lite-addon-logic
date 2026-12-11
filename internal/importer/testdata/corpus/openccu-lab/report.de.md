@@ -23,7 +23,7 @@
 
 13 Servicemeldungen der Zentrale wurden nicht übernommen (das System zeigt sie selbst an).
 
-## Geräte, die in Programmen vorkommen
+## Geräte, die in Programmen vorkommen oder denen Variablen zugeordnet sind
 
 keine
 

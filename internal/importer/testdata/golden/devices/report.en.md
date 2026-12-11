@@ -18,16 +18,16 @@ Imported: 3 programs (3 of them inactive) and 3 system variables; not imported: 
 
 | System variable | File | Type | Value | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
-| Regen | `variables/regen.yaml` | bool | true | imported | – |
+| Regen | `variables/regen.yaml` | bool | true | imported | assigned to the channel Wetter außen (CUxD/CUX2801001:1) |
 | Küche Licht | `variables/kueche-licht.yaml` | bool | false | imported | – |
 | Modus | `variables/modus.yaml` | list (Auto, Manuell, Urlaub) | Urlaub | imported | – |
 
-## Devices that programs use
+## Devices that programs use or variables are assigned to
 
 | Channel | Name on the CCU | Device | Rooms | on this system | Programs |
 | --- | --- | --- | --- | --- | --- |
 | `BidCos-RF/LEQ0123456:1` | Taster Flur oben | Taster Flur (HM-PB-2-WM55) | Flur | missing | Markise bei Wind |
-| `CUxD/CUX2801001:1` | Wetter außen | Wetter (HM-WDS40-TH-I) | – | missing | Frostwarnung |
+| `CUxD/CUX2801001:1` | Wetter außen | Wetter (HM-WDS40-TH-I) | – | missing | Frostwarnung, System variable Regen |
 | `HmIP-RF/00111BE9AB9012:3` | Markise Terrasse:3 | Markise Terrasse (HmIP-BROLL) | Terrasse | missing | Markise bei Wind |
 | `HmIP-RF/00111BE9AB9012:4` | Markise Behang | Markise Terrasse (HmIP-BROLL) | Terrasse, Flur | present | Markise bei Wind |
 

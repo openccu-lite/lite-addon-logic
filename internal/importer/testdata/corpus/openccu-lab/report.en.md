@@ -23,7 +23,7 @@ Imported: 0 programs (0 of them inactive) and 2 system variables; not imported: 
 
 13 service messages of the CCU were not imported (the system shows its own).
 
-## Devices that programs use
+## Devices that programs use or variables are assigned to
 
 none
 

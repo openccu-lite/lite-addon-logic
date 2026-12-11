@@ -71,6 +71,7 @@ type imp struct {
 	usedVar map[int]bool               // variables a program refers to
 	seen    map[string]*SeenDevice     // referenced channels by Interface/ADDRESS:CH
 	users   map[string]map[string]bool // channel -> program names
+	bound   map[string]map[string]bool // channel -> names of the variables assigned to it
 	hist    map[string]int
 	res     *Result
 	// the device helpers among the variables (counters.go): what each counter variable is,

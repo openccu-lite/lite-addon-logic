@@ -139,7 +139,7 @@ func TestImportedCountersCountOn(t *testing.T) {
 		"svEnergyCounter_5001_000A1B2C3D4E12:1": "imported counter,helper",
 		"svEnergyCounterOldVal_5001":            "skipped counter,helper-state",
 		"svEnergyCounterToday_5001":             "imported helper-day",
-		"svHmIPRainCounterToday_5101":           "imported counter,helper",
+		"svHmIPRainCounterToday_5101":           "imported channel,counter,helper", // bound to the rain channel on the CCU (task 65)
 	} {
 		if notes[name] != want {
 			t.Errorf("%s: %q, want %q", name, notes[name], want)

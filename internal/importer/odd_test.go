@@ -391,6 +391,9 @@ func TestVariables(t *testing.T) {
 	b.db.Channels[noIface.ID] = noIface
 	orphan := b.variable("Kanal ohne Interface", bin, regadom.SubBool, "0", nil)
 	orphan.ChannelID = noIface.ID
+	// only in the channel's datapoint list (a script set one of the two): the list counts
+	byList := b.variable("Nur in der Liste", bin, regadom.SubBool, "0", nil)
+	ch.DPs = []int{byList.ID}
 	res := b.run(t, Options{})
 
 	// the three system values: no variable, no value - the lines read the system's own
@@ -459,6 +462,22 @@ func TestVariables(t *testing.T) {
 	}
 	if variable(res, "kanal-weg").Channel != "" || variable(res, "kanal-ohne-interface").Channel != "" {
 		t.Error("a channel the database cannot place was written")
+	}
+	if v := variable(res, "nur-in-der-liste"); v.Channel != "BidCos-RF/LEQ1:1" {
+		t.Errorf("bound by the channel's datapoint list: %q", v.Channel)
+	}
+	// the report says it, and the channel is among the devices the import saw, with both variables
+	if r := variableReport(res, "Gebunden"); codes(r.Notes) != VarChannel || !reflect.DeepEqual(r.Notes[0].Args, []string{"Kanal ohne Datenpunkt (BidCos-RF/LEQ1:1)"}) {
+		t.Errorf("the note: %+v", r.Notes)
+	}
+	found := false
+	for _, d := range res.Report.Devices {
+		if d.Channel == "BidCos-RF/LEQ1:1" {
+			found = reflect.DeepEqual(d.Variables, []string{"Gebunden", "Nur in der Liste"}) && d.Name == "Kanal ohne Datenpunkt" && d.Device == "Gerät"
+		}
+	}
+	if !found {
+		t.Errorf("the devices: %+v", res.Report.Devices)
 	}
 }
 

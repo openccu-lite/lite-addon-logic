@@ -654,6 +654,10 @@ func (m *imp) devices() {
 			d.Programs = append(d.Programs, p)
 		}
 		sort.Strings(d.Programs)
+		for v := range m.bound[ch] {
+			d.Variables = append(d.Variables, v)
+		}
+		sort.Strings(d.Variables)
 		m.res.Report.Devices = append(m.res.Report.Devices, d)
 		if !d.Known {
 			m.res.Seen = append(m.res.Seen, *s)

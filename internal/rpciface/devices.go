@@ -59,6 +59,10 @@ const (
 	FieldRegaSerial = "LOGIC_REGA_SERIAL"
 	// FieldDescription is the object's description as it is now ("" when it has none).
 	FieldDescription = "LOGIC_DESCRIPTION"
+	// FieldChannel is the channel a variable is assigned to, in the system's form
+	// ("HmIP-RF.0001D3C99C3C93:4"); left out when it has none. Any variable may have it, imported
+	// or made here (task 65).
+	FieldChannel = "LOGIC_CHANNEL"
 )
 
 // The datapoints beside a variable's VALUE and a program's switch, run and last block.
@@ -148,6 +152,9 @@ type device struct {
 	// origin is where an imported object came from (nil: made here), note its description.
 	origin *importer.Origin
 	note   string
+	// channel is a variable's assigned channel in the system's form ("" for none); like the
+	// origin it is not part of the fingerprint
+	channel string
 }
 
 // from notes the object's origin, when it has one. The origin is not part of the fingerprint:
@@ -162,9 +169,9 @@ func (d *device) from(origins map[string]importer.Origin, note string) {
 // reported as a changed device, not as a new one.
 func (d *device) extra() string {
 	if d.origin == nil {
-		return ""
+		return d.channel
 	}
-	return fmt.Sprintf("%d|%s|%s", d.origin.ID, d.origin.Serial, d.note)
+	return fmt.Sprintf("%d|%s|%s|%s", d.origin.ID, d.origin.Serial, d.note, d.channel)
 }
 
 func (d *device) param(name string) *param {
@@ -195,7 +202,8 @@ func limit(p *float64, fallback float64) float64 {
 }
 
 func variableDevice(v *model.Variable) *device {
-	d := &device{address: prefixVar + v.Key, typ: TypeVariable, key: v.Key, name: v.Name, variable: v, visible: v.Visible, internal: v.Internal, readOnly: engine.IsSystemValue(v.Key) || v.Computed != nil || (v.Helper != nil && v.Helper.Role != model.RoleTotal)}
+	d := &device{address: prefixVar + v.Key, typ: TypeVariable, key: v.Key, name: v.Name, variable: v, visible: v.Visible, internal: v.Internal, readOnly: engine.IsSystemValue(v.Key) || v.Computed != nil || (v.Helper != nil && v.Helper.Role != model.RoleTotal),
+		channel: model.SystemRef(v.BoundChannel())}
 	ops := opRead | opWrite | opEvent
 	if d.readOnly {
 		ops = opRead | opEvent
@@ -284,6 +292,9 @@ func (d *device) channels() []string { return []string{d.address + ":0", d.addre
 func (d *device) descriptions() []any {
 	dev := map[string]any{"ADDRESS": d.address, "TYPE": d.typ, "PARENT": "", "CHILDREN": d.channels(), "PARAMSETS": []string{"MASTER"},
 		"FIRMWARE": d.firmware, "VERSION": 1, "FLAGS": 1, "INTERFACE": Interface, "RF_ADDRESS": 0, "ROAMING": 0, "RX_MODE": 0}
+	if d.channel != "" {
+		dev[FieldChannel] = d.channel
+	}
 	if d.origin != nil {
 		dev[FieldRegaID], dev[FieldDescription] = d.origin.ID, d.note
 		if d.origin.Serial != "" {

@@ -23,7 +23,8 @@ var texts = map[string][2]string{
 	"all-inactive-on": {"Gewählt: alle Programme inaktiv übernehmen.", "Chosen: import every program inactive."},
 	"programs":        {"Programme", "Programs"},
 	"variables":       {"Systemvariablen", "System variables"},
-	"devices":         {"Geräte, die in Programmen vorkommen", "Devices that programs use"},
+	"variable":        {"Systemvariable", "System variable"},
+	"devices":         {"Geräte, die in Programmen vorkommen oder denen Variablen zugeordnet sind", "Devices that programs use or variables are assigned to"},
 	"repairs":         {"Reparierte Namen", "Repaired names"},
 	"histogram":       {"Was die Datenbank enthält", "What the database holds"},
 	"events":          {"Abweichungen von der Auslösertabelle der Zentrale", "Differences to the CCU's own trigger table"},
@@ -105,6 +106,7 @@ var texts = map[string][2]string{
 	VarListValue:    {"der gespeicherte Wert (%s) ist kein Eintrag der Liste: erster Eintrag gesetzt", "the stored value (%s) is no entry of the list: set to the first entry"},
 	VarAction:       {"Logikwert vom Untertyp „Aktion“", "a boolean of the subtype \"action\""},
 	VarLimits:       {"Minimum über Maximum: Grenzen weggelassen", "minimum above maximum: limits left out"},
+	VarChannel:      {"dem Kanal %s zugeordnet", "assigned to the channel %s"},
 	SkipWatchdog:    {"Überwachungsalarm von OpenCCU", "one of OpenCCU's watchdog alarms"},
 	SkipSystem:      {"Systemobjekt der Zentrale, von keinem Programm verwendet", "a system object of the CCU no program uses"},
 	EventMissing:    {"%s: eine Zeile löst darauf aus, die Tabelle der Zentrale nennt es nicht", "%s: a line triggers on it, the CCU's table does not list it"},
@@ -291,7 +293,7 @@ func (r *Report) Markdown(lang string) string {
 			if d.Type == "" {
 				dev = d.Device
 			}
-			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s | %s |\n", d.Channel, cell(d.Name), cell(dev), cell(strings.Join(d.Rooms, ", ")), here, cell(strings.Join(d.Programs, ", ")))
+			fmt.Fprintf(&b, "| `%s` | %s | %s | %s | %s | %s |\n", d.Channel, cell(d.Name), cell(dev), cell(strings.Join(d.Rooms, ", ")), here, cell(strings.Join(usedBy(d, func(code string) string { return t(code) }), ", ")))
 		}
 	}
 
@@ -312,4 +314,13 @@ func (r *Report) Markdown(lang string) string {
 		fmt.Fprintf(&b, "- %s: %d\n", c.What, c.N)
 	}
 	return b.String()
+}
+
+// usedBy are the programs that use a device's channel and the variables assigned to it.
+func usedBy(d DeviceReport, t func(string) string) []string {
+	out := append([]string(nil), d.Programs...)
+	for _, v := range d.Variables {
+		out = append(out, t("variable")+" "+v)
+	}
+	return out
 }

@@ -233,6 +233,7 @@ func TestVariableErrors(t *testing.T) {
 		{"logged", "name: V\ntype: bool\nlogged: x\n", 3, "true or false"},
 		{"channel not text", "name: V\ntype: bool\nchannel: 1\n", 3, "must be text"},
 		{"bad channel", "name: V\ntype: bool\nchannel: HmIP-RF/ABC\n", 3, "not a channel"},
+		{"own channel", "name: V\ntype: bool\nchannel: Logic/var-x:1\n", 3, "a channel of Logic itself"},
 		{"start_value null", "name: V\ntype: bool\nstart_value:\n", 3, "must be true"},
 		{"start_value of another type", "name: V\ntype: bool\nstart_value: 5\n", 3, "takes true or false"},
 		{"start_value not an entry", "name: V\ntype: list\nentries:\n  - a\nstart_value: b\n", 5, "one of its entries"},

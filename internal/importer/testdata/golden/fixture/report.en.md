@@ -79,7 +79,7 @@ Imported: 18 programs (7 of them inactive) and 38 system variables; not imported
 | Alarmmeldungen | – | number | – | not imported | a system value: the system maintains it here; programs that use it read that value |
 | Servicemeldungen | – | number | – | not imported | a system value: the system maintains it here; programs that use it read that value |
 
-## Devices that programs use
+## Devices that programs use or variables are assigned to
 
 none
 

@@ -46,6 +46,8 @@
     let params = $state<Record<string, Param[]>>({});
     const asked = new Set<string>();
     let picking = $state<FormInput | null>(null);
+    // the channel the variable is assigned to (task 65): chosen in the same picker
+    let choosingChannel = $state(false);
 
     const names = $derived(channelNames(devices));
     const numbers = $derived(variables.filter((v) => v.def.type === 'number' && v.def.key !== form.key).sort((a, b) => variableName(a.def).localeCompare(variableName(b.def))));
@@ -105,6 +107,12 @@
         Object.assign(input, {channel, param: ''});
         if (channel in params) settleInput(input, form.inputs.indexOf(input));
     }
+
+    // the channel's name: the devices are asked once there is a channel to name
+    $effect(() => {
+        if (form.channel || form.helper) loadDevices();
+    });
+    const gone = (channel: string) => !devicesLoading && !devicesError && devices.length > 0 && !(channel in names);
 
     function setFunction(fn: string) {
         form.fn = fn;
@@ -219,6 +227,22 @@
                 <label class="lgc-check"><input type="checkbox" bind:checked={form.helper.off} data-testid="var-helper-off" /> {t('device helper switched off')} <HelpLink topic="helpers" /></label>
             {/if}
         </div>
+        <label class="lgc-label" for="var-channel">{t('Assigned channel')} <HelpLink topic="var-channel" /></label>
+        <div>
+            <div class="lgc-row">
+                <button id="var-channel" class="hmm-button lgc-ed-pick lgc-cut" type="button" title={form.channel} onclick={() => { loadDevices(); choosingChannel = true; }} data-testid="var-channel">{form.channel ? channelLabel(form.channel) : t('no channel')}</button>
+                <button class="hmm-button" type="button" onclick={() => (form.channel = '')} disabled={!form.channel} aria-label={t('Remove the assignment')} title={t('Remove the assignment')} data-testid="var-channel-clear">✕</button>
+            </div>
+            <div class="lgc-help lgc-small lgc-reserve lgc-cut" data-testid="var-channel-help">
+                {#if form.channel && gone(form.channel)}
+                    {t('This system has no such channel: the assignment stays until the device is back or replaced.')}
+                {:else if !form.channel && form.helper}
+                    {t('Shown at the channel of its device helper: {channel}', {channel: channelLabel(form.helper.channel)})}
+                {:else if form.channel}
+                    {t("Shown at this channel in the system's Control; the programs are not affected.")}
+                {/if}
+            </div>
+        </div>
         <div class="lgc-span lgc-error-inline lgc-reserve" role="alert" data-testid="var-error">{error}</div>
     </form>
     {#snippet buttons()}
@@ -227,6 +251,10 @@
         <button class="hmm-button lgc-primary" onclick={save} disabled={busy} data-testid="var-save">{t('Save')}</button>
     {/snippet}
 </Dialog>
+{#if choosingChannel}
+    <DevicePicker {devices} loading={devicesLoading} error={devicesError} accept={(row) => row.interface !== 'Logic' && !row.channel.endsWith(':0')}
+        only={t('Channels of the devices, without their maintenance channel.')} onpick={(channel) => { form.channel = channel; choosingChannel = false; }} onclose={() => (choosingChannel = false)} />
+{/if}
 {#if picking}
     <DevicePicker {devices} loading={devicesLoading} error={devicesError} accept={(row) => !(row.channel in params) || numeric(row.channel).length > 0} only={t('Only channels with a number to read.')} onpick={pick} onclose={() => (picking = null)} />
 {/if}

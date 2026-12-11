@@ -34,7 +34,7 @@ export const isTableTab = (tab: string): tab is TableTab => (TABLE_TABS as reado
 /** The columns each list has: a sorting or a filter for another one is not taken from an address. */
 export const TABLE_COLUMNS: Record<TableTab, readonly string[]> = {
     programs: ['state', 'name', 'note', 'marks', 'triggers', 'last', 'next', 'active'],
-    variables: ['name', 'note', 'type', 'marks', 'users', 'value', 'time'],
+    variables: ['name', 'note', 'type', 'marks', 'channel', 'users', 'value', 'time'],
 };
 
 /** The table state a hash names after its `?`; what it does not name, or names wrongly, is left out. */

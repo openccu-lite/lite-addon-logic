@@ -1869,6 +1869,25 @@ und beim Schreiben über die Schnittstelle `Logic`. Ein Wert außerhalb wird abg
 über die Grenzen hinaus schreiben**, wie auf der CCU: ein übernommener Zähler, der seinen größten Wert überschritten hat,
 zählt weiter. Ein Eintrag, den eine Werteliste nicht hat, wird immer abgelehnt.
 
+### <a id="var-channel"></a>Eine Variable, einem Kanal zugeordnet
+Wie auf der CCU („Kanalzuordnung“) lässt sich eine Systemvariable **einem Kanal** eines Geräts zuordnen - *Regen
+heute* dem Wettersensor, *Batterie gewechselt am* einem Heizkörperthermostat. Die Bedienung des Systems zeigt die
+Variable dann an diesem Kanal. Für die Programme ändert sich nichts: Die Zuordnung ist nur eine Angabe, wie auf der CCU.
+
+- **Wählen:** *Kanalzuordnung* im Dialog der Variable öffnet die Geräteauswahl mit allen Kanälen der Geräte (ohne
+  ihren Wartungskanal `:0`, ohne die von Logic selbst); **✕** entfernt die Zuordnung. Die Liste der Variablen hat eine
+  Spalte **Kanal** mit seinem Namen.
+- **Gerätehelfer:** Eine Variable, die ein [Gerätehelfer](#helpers) führt, gilt als dem Kanal des Helfers zugeordnet,
+  wenn sie keinen eigenen hat (in der Liste grau).
+- **Ein Gerät, das nicht da ist** - noch nicht angelernt oder gelöscht -, behält die Zuordnung, so wie Programme die
+  Geräte behalten, die sie nennen; der Dialog sagt es. [Gerät ersetzen](#replace-device) überträgt sie auf das neue Gerät.
+- **Von einer CCU:** Der [Import](#import) übernimmt die Zuordnung (den Kanal der Variable, sonst den Kanal, in dessen
+  Liste sie steht), mit einem Hinweis im Bericht; ein Kanal, den dieses System nicht hat, steht mit dem Namen der CCU
+  in der Geräteliste des Berichts.
+- **Für andere Software:** Die Schnittstelle zeigt sie als `LOGIC_CHANNEL` ([siehe dort](#interface-channel)); für die
+  Bedienung des Systems schreibt das Addon sie außerdem in die Metadaten des Kanals `:1` der Variable
+  (`meta.logic.channel`), wo das System sie annimmt - ein älteres bekommt nur die Namen.
+
 ### <a id="alarms"></a>Alarme
 Eine Alarmvariable verhält sich wie auf der CCU:
 
@@ -2417,6 +2436,15 @@ Homematic(IP) Local für Home Assistant etwa nennt eine Systemvariable `<Serienn
 - **Eine Änderung wird gemeldet, das Gerät bleibt:** Die drei Felder gehören nicht zum Kennwert in `FIRMWARE`. Ändert
   sich eines – die Beschreibung wurde bearbeitet, ein Import hat die Seriennummer nachgetragen –, sendet die
   Schnittstelle `updateDevice` mit der Adresse des Geräts und dem Hinweis 0.
+
+### <a id="interface-channel"></a>Der Kanal, dem eine Variable zugeordnet ist
+Eine Variable, die [einem Kanal zugeordnet](#var-channel) ist, hat in der Beschreibung ihres Geräts `var-…` (nicht
+ihrer Kanäle) ein Feld mehr: `LOGIC_CHANNEL`, ein String mit dem Kanal in der Form des Systems -
+`HmIP-RF.0001D3C99C3C93:4`, Schnittstelle und Adresse mit einem Punkt verbunden, wie die Metadaten des Systems und die
+Datenpunktnamen der CCU sie schreiben. Eine Variable, die ein Gerätehelfer führt, hat dort den Kanal ihres Helfers.
+Ohne Zuordnung fehlt das Feld, bei jeder Variable, importiert oder hier angelegt. Es gehört **nicht zum
+`FIRMWARE`-Fingerabdruck**: Ändert es sich, sendet die Schnittstelle `updateDevice` mit der Adresse des Geräts und dem
+Hinweis 0, und das Gerät bleibt.
 
 ### <a id="interface-variable"></a>Datenpunkte einer Systemvariablen
 | Datenpunkt | Typ | Bedeutung |

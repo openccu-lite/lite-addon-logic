@@ -530,3 +530,27 @@ func TestSettingsSaveInterval(t *testing.T) {
 		t.Errorf("read back: %+v %v\n%s", back, err, text)
 	}
 }
+
+// The channel a variable is shown at: its own, else a device helper's (task 65); in the
+// system's form with a dot.
+func TestBoundChannel(t *testing.T) {
+	for _, c := range []struct {
+		v    Variable
+		want string
+	}{
+		{Variable{}, ""},
+		{Variable{Channel: "HmIP-RF/A:1"}, "HmIP-RF/A:1"},
+		{Variable{Helper: &Helper{Channel: "HmIP-RF/B:6"}}, "HmIP-RF/B:6"},
+		{Variable{Channel: "HmIP-RF/A:1", Helper: &Helper{Channel: "HmIP-RF/B:6"}}, "HmIP-RF/A:1"},
+	} {
+		if got := c.v.BoundChannel(); got != c.want {
+			t.Errorf("%+v: %q", c.v, got)
+		}
+	}
+	if got := SystemRef("HmIP-RF/0001:4"); got != "HmIP-RF.0001:4" {
+		t.Errorf("SystemRef: %q", got)
+	}
+	if SystemRef("") != "" {
+		t.Error("SystemRef of none")
+	}
+}

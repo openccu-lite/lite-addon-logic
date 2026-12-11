@@ -463,7 +463,7 @@ test.describe('in German', () => {
     test('the lists speak German: labels, filters, counts, what is said when nothing matches', async ({page}) => {
         const table = await openVariables(page);
         const all = (await keys(table)).length;
-        await expect(table.locator('.hmm-table-head .hmm-th')).toHaveText(['Name', 'Beschreibung', 'Typ', 'Hinweise', 'Programme', 'Wert', 'Zuletzt geschrieben', '']);
+        await expect(table.locator('.hmm-table-head .hmm-th')).toHaveText(['Name', 'Beschreibung', 'Typ', 'Hinweise', 'Kanal', 'Programme', 'Wert', 'Zuletzt geschrieben', '']);
         await expect(page.getByTestId('variable-list-count')).toHaveText(`${all} Variablen`);
         await expect(page.getByTestId('variable-list-search')).toHaveAttribute('placeholder', 'Suchen…');
         const type = await filterField(table, 'type');

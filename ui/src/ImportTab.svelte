@@ -130,7 +130,7 @@
                                     <td data-label={t('Device')}>{d.device ?? '–'}{d.type ? ` (${d.type})` : ''}</td>
                                     <td data-label={t('Rooms')}>{(d.rooms ?? []).join(', ') || '–'}</td>
                                     <td data-label={t('On this system')}><span class={'lgc-pill ' + (d.known ? 'ok' : 'bad')}>{d.known ? t('present') : t('missing')}</span></td>
-                                    <td data-label={t('Programs')}>{d.programs.join(', ')}</td>
+                                    <td data-label={t('Programs')}>{[...d.programs, ...(d.variables ?? []).map((v) => t('System variable') + ' ' + v)].join(', ')}</td>
                                 </tr>
                             {/each}
                         </tbody>

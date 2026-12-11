@@ -3,6 +3,7 @@ package importer
 import (
 	"fmt"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -233,8 +234,10 @@ func (m *imp) variables() {
 			def.StartValue = true
 			rep.Notes = add(rep.Notes, VarPresence)
 		}
-		if v.ChannelID != regadom.None {
-			def.Channel = m.channelRef(v.ChannelID)
+		if ch := m.boundChannel(v); ch != regadom.None {
+			if def.Channel = m.channelRef(ch); def.Channel != "" {
+				rep.Notes = add(rep.Notes, VarChannel, m.see(ch, def.Channel, def.Name))
+			}
 		}
 		if c := counterName.FindStringSubmatch(v.Name); c != nil {
 			chn, _ := strconv.Atoi(c[3])
@@ -296,4 +299,56 @@ func (m *imp) variables() {
 		}
 	}
 	m.helpers(used)
+}
+
+// boundChannel is the channel a variable is assigned to: its chnid, else the channel whose
+// datapoint list holds it (the WebUI writes both; a script may have written one), None for none.
+func (m *imp) boundChannel(v *regadom.Variable) int {
+	if v.ChannelID != regadom.None {
+		return v.ChannelID
+	}
+	ids := make([]int, 0, len(m.db.Channels))
+	for id := range m.db.Channels {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	for _, id := range ids {
+		for _, dp := range m.db.Channels[id].DPs {
+			if dp == v.ID {
+				return id
+			}
+		}
+	}
+	return regadom.None
+}
+
+// see notes a channel a variable is assigned to among the devices the import saw, as a program's
+// device is: what the CCU called it, so the page names it while this system does not have it.
+// It answers the channel as the report names it: "name (Interface/ADDRESS:CH)".
+func (m *imp) see(id int, ref, variable string) string {
+	s := m.seen[ref]
+	if s == nil {
+		s = &SeenDevice{Channel: ref}
+		if ch := m.db.Channels[id]; ch != nil {
+			s.Name, s.ChannelType, s.Rooms = ch.Name, ch.Label, m.rooms(ch.ID)
+			if dev := m.db.Devices[ch.DeviceID]; dev != nil {
+				s.Device, s.Type = dev.Name, dev.Label
+			}
+		}
+		m.seen[ref] = s
+	}
+	if m.users[ref] == nil {
+		m.users[ref] = map[string]bool{}
+	}
+	if m.bound == nil {
+		m.bound = map[string]map[string]bool{}
+	}
+	if m.bound[ref] == nil {
+		m.bound[ref] = map[string]bool{}
+	}
+	m.bound[ref][variable] = true
+	if s.Name == "" {
+		return ref
+	}
+	return s.Name + " (" + ref + ")"
 }

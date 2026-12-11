@@ -138,6 +138,10 @@ type Channel struct {
 	Address  string // ADDRESS:CH
 	DeviceID int
 	Label    string // the channel type
+	// DPs are the channel's datapoints by id (<channel-dps>, HM script's DPs()): its own and the
+	// system variables assigned to it - the WebUI adds a variable here as well as setting its
+	// chnid
+	DPs []int
 }
 
 // Datapoint is a device datapoint; its name is Interface.ADDRESS:CH.PARAM.
@@ -505,7 +509,7 @@ func (x *extractor) walk(n *node, inProgram bool) {
 		}
 	case "channel":
 		if o, ok := x.object(n.child("obj")); ok && x.db.Channels[o.ID] == nil {
-			x.db.Channels[o.ID] = &Channel{Object: o, Address: n.str("chnadr"), DeviceID: int(n.num("deviceid", None)), Label: n.str("chnlabel")}
+			x.db.Channels[o.ID] = &Channel{Object: o, Address: n.str("chnadr"), DeviceID: int(n.num("deviceid", None)), Label: n.str("chnlabel"), DPs: n.child("channel-dps").oids()}
 		}
 	case "hss-dp":
 		x.datapoint(n)

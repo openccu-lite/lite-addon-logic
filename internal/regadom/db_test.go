@@ -664,3 +664,18 @@ func TestSourceSerial(t *testing.T) {
 		t.Errorf("a bare database: %q %q %v", src.Serial, src.DB.Serial, err)
 	}
 }
+
+// A channel's datapoint list (<channel-dps>): its own datapoints and the variables assigned to it.
+func TestChannelDPs(t *testing.T) {
+	db := load(t, "fixture.regadom")
+	var lists [][]int
+	for _, ch := range db.Channels {
+		if len(ch.DPs) > 0 {
+			lists = append(lists, ch.DPs)
+		}
+	}
+	sort.Slice(lists, func(a, b int) bool { return lists[a][0] < lists[b][0] })
+	if !reflect.DeepEqual(lists, [][]int{{14, 39}, {25, 26}}) {
+		t.Errorf("%v", lists)
+	}
+}

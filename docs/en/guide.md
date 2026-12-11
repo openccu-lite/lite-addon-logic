@@ -1737,6 +1737,25 @@ through the interface `Logic`. A value outside is refused. **A program of this a
 on the CCU: an imported counter that passed its largest value keeps counting. An entry a value list does not have is
 always refused.
 
+### <a id="var-channel"></a>A variable assigned to a channel
+As on the CCU ("Kanalzuordnung"), a system variable can be **assigned to a channel** of a device - *Rain today* to the
+weather sensor, *Last battery change* to a radiator thermostat. The system's Control then shows the variable at that
+channel. For the programs nothing changes: the assignment is information only, as on the CCU.
+
+- **Choosing:** *Assigned channel* in the variable's dialog opens the device picker with every channel of the devices
+  (not their maintenance channel `:0`, not Logic's own); **✕** removes the assignment. The list of variables has a column
+  **Channel** with its name.
+- **Device helpers:** a variable a [device helper](#helpers) keeps counts as assigned to the helper's channel, unless
+  it has a channel of its own (shown greyed in the list).
+- **A device that is not there** - not paired yet, or deleted - keeps the assignment, as programs keep the devices
+  they name; the dialog says so. [Replace a device](#replace-device) moves it to the new device.
+- **From a CCU:** the [import](#import) takes the assignment over (the variable's channel, else the channel whose
+  list holds the variable), with a note in the report; a channel this system does not have is in the report's list
+  of devices with the CCU's name.
+- **For other software:** the interface shows it as `LOGIC_CHANNEL` ([see there](#interface-channel)); for the
+  system's Control the addon also writes it into the metadata of the variable's channel `:1`
+  (`meta.logic.channel`), where the system takes it - an older one gets the names alone.
+
 ### <a id="alarms"></a>Alarms
 An alarm variable behaves as on the CCU:
 
@@ -2259,6 +2278,14 @@ more:
 - **A change is reported, the device stays:** the three fields are not part of the `FIRMWARE` fingerprint. When one
   changes - the description was edited, an import added the serial number - the interface sends `updateDevice` with
   the device's address and the hint 0.
+
+### <a id="interface-channel"></a>The channel a variable is assigned to
+A variable [assigned to a channel](#var-channel) has one more field in the description of its device `var-…` (not of
+its channels): `LOGIC_CHANNEL`, a string with the channel in the system's form - `HmIP-RF.0001D3C99C3C93:4`, the
+interface and the address joined by a dot, as the system's metadata and the CCU's datapoint names write it. A
+variable a device helper keeps has its helper's channel there. The field is left out when there is none, for every
+variable, imported or made here. It is **not part of the `FIRMWARE` fingerprint**: when it changes, the interface
+sends `updateDevice` with the device's address and the hint 0, and the device stays.
 
 ### <a id="interface-variable"></a>Datapoints of a system variable
 | Datapoint | Type | Meaning |

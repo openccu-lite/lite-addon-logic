@@ -26,6 +26,8 @@ type Server struct {
 	mu sync.Mutex
 	// names are the device names the addon wrote for its interface, by reference.
 	names map[string]string
+	// channels are the addon's meta.logic.channel on its objects, by reference (task 65)
+	channels map[string]string
 	// regadom is the ReGa database the system "kept" (nil: none).
 	regadom []byte
 	// writes are the setValue calls the addon sent, oldest first.
@@ -256,6 +258,17 @@ func (s *Server) Names() map[string]string {
 	return out
 }
 
+// Channels answers the channels the addon wrote into its namespace (meta.logic.channel).
+func (s *Server) Channels() map[string]string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string]string{}
+	for k, v := range s.channels {
+		out[k] = v
+	}
+	return out
+}
+
 // SetRegadom sets the database GET /api/system/v1/regadom/file answers (nil: 404).
 func (s *Server) SetRegadom(b []byte) {
 	s.mu.Lock()
@@ -415,23 +428,40 @@ func (s *Server) Handler() http.Handler {
 	})
 	// an addon names the devices of its own interface (scope meta:interface)
 	mux.HandleFunc("POST /api/meta/v1/interfaces/{interface}/objects:bulk", func(w http.ResponseWriter, r *http.Request) {
+		// a patch is a name and the addon's own namespace (meta.logic, null removes it), as
+		// occulited's route takes them since its task 232
 		var body struct {
-			Set    map[string]map[string]string `json:"set"`
-			Delete []string                     `json:"delete"`
+			Set map[string]struct {
+				Name *string `json:"name"`
+				Meta map[string]*struct {
+					Channel string `json:"channel"`
+				} `json:"meta"`
+			} `json:"set"`
+			Delete []string `json:"delete"`
 		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, 4<<20)).Decode(&body); err != nil {
+		dec := json.NewDecoder(io.LimitReader(r.Body, 4<<20))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&body); err != nil {
 			http.Error(w, `{"error":{"code":"invalid-body"}}`, http.StatusUnprocessableEntity)
 			return
 		}
 		s.mu.Lock()
 		if s.names == nil {
-			s.names = map[string]string{}
+			s.names, s.channels = map[string]string{}, map[string]string{}
 		}
 		for ref, patch := range body.Set {
-			s.names[ref] = patch["name"]
+			if patch.Name != nil {
+				s.names[ref] = *patch.Name
+			}
+			if ns, ok := patch.Meta["logic"]; ok && ns != nil {
+				s.channels[ref] = ns.Channel
+			} else if ok {
+				delete(s.channels, ref)
+			}
 		}
 		for _, ref := range body.Delete {
 			delete(s.names, ref)
+			delete(s.channels, ref)
 		}
 		s.mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
@@ -439,9 +469,15 @@ func (s *Server) Handler() http.Handler {
 	})
 	// the names the metadata holds (scope meta:read): here only what the addon wrote, or a spec planted
 	mux.HandleFunc("GET /api/meta/v1/objects", func(w http.ResponseWriter, r *http.Request) {
-		objects := map[string]map[string]string{}
+		objects := map[string]map[string]any{}
 		for ref, name := range s.Names() {
-			objects[ref] = map[string]string{"name": name}
+			objects[ref] = map[string]any{"name": name}
+		}
+		for ref, ch := range s.Channels() {
+			if objects[ref] == nil {
+				objects[ref] = map[string]any{}
+			}
+			objects[ref]["meta"] = map[string]any{"logic": map[string]string{"channel": ch}}
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{"revision": 1, "objects": objects})
@@ -449,6 +485,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /dev/names", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(s.Names())
+	})
+	mux.HandleFunc("GET /dev/channels", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(s.Channels())
 	})
 	// the ReGa database kept after the switch (scope regadom:read); the specs set it over /dev/regadom
 	mux.HandleFunc("GET /api/system/v1/regadom/file", func(w http.ResponseWriter, r *http.Request) {

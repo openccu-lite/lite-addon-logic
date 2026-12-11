@@ -53,6 +53,20 @@ type Lister interface {
 	Known(ctx context.Context) (map[string]string, error)
 }
 
+// Channeler is a Namer that also writes the channel each variable is assigned to into the
+// metadata - `meta.logic.channel` on the variable's `Logic.var-<key>:1` object, so the system's
+// Control finds a channel's variables in the snapshot it loads (task 65, occulited task 232).
+type Channeler interface {
+	// KnownChannels answers the channels the metadata holds, by reference.
+	KnownChannels(ctx context.Context) (map[string]string, error)
+	// PushChannels sets each reference's channel ("Interface.ADDRESS:CH"; "" removes it).
+	// ErrNoNamespace: the system takes no metadata namespace from the addon (an older one).
+	PushChannels(ctx context.Context, set map[string]string) error
+}
+
+// ErrNoNamespace is a system that takes the names alone: the channels are not written there.
+var ErrNoNamespace = errors.New("the system takes no metadata namespace from the addon")
+
 // subscriber is a client that called init.
 type subscriber struct {
 	url   string
@@ -75,7 +89,13 @@ type Server struct {
 	dropped int
 
 	// names: what the metadata has from us, and whether a write is owed
-	named      map[string]string
+	named map[string]string
+	// channels: what the metadata has of the variables' channels (meta.logic.channel), read once
+	// like the names; chansOff says the system takes none, chansOwed that a write failed
+	channels   map[string]string
+	chansRead  bool
+	chansOff   bool
+	chansOwed  bool
 	namesRead  bool // the metadata's own list was read (or cannot be): named is complete
 	namesBlind bool // reading it failed and was said so
 	namesOwed  bool
@@ -491,6 +511,7 @@ func (s *Server) names() {
 	sort.Strings(remove)
 	s.mu.Unlock()
 	if len(set) == 0 && len(remove) == 0 {
+		s.pushChannels(ctx)
 		return
 	}
 	err := s.o.Names.Push(ctx, set, remove)
@@ -510,6 +531,89 @@ func (s *Server) names() {
 	}
 	s.namesOwed = false
 	s.named = want
+	s.mu.Unlock()
+	s.pushChannels(ctx)
+	s.mu.Lock()
+}
+
+// pushChannels writes the variables' channels into the metadata where they differ from what is
+// there: set on the variable's :1 object, removed where a variable that stays lost its channel
+// (an object that is gone loses it with its name). A system that takes no namespace is said
+// once in the log and not asked again until the next start.
+func (s *Server) pushChannels(ctx context.Context) {
+	c, ok := s.o.Names.(Channeler)
+	if !ok {
+		return
+	}
+	s.mu.Lock()
+	if s.chansOff {
+		s.mu.Unlock()
+		return
+	}
+	read := s.chansRead
+	s.mu.Unlock()
+	if !read {
+		known, err := c.KnownChannels(ctx)
+		s.mu.Lock()
+		if err != nil {
+			if !s.chansOwed {
+				s.logf("interface: the channels the system holds could not be read, trying again: %v", err)
+			}
+			s.chansOwed = true
+			s.retryNames()
+			s.mu.Unlock()
+			return
+		}
+		s.channels, s.chansRead = known, true
+		s.mu.Unlock()
+	}
+	s.mu.Lock()
+	want := map[string]string{}
+	for _, d := range s.devices {
+		if d.channel != "" {
+			want[Interface+"."+d.address+":1"] = d.channel
+		}
+	}
+	set := map[string]string{}
+	for ref, ch := range want {
+		if s.channels[ref] != ch {
+			set[ref] = ch
+		}
+	}
+	for ref := range s.channels {
+		addr := strings.TrimSuffix(strings.TrimPrefix(ref, Interface+"."), ":1")
+		switch _, bound := want[ref]; {
+		case s.devices[addr] == nil:
+			// the object is gone, and its channel with its name
+			delete(s.channels, ref)
+		case !bound:
+			set[ref] = ""
+		}
+	}
+	s.mu.Unlock()
+	if len(set) == 0 {
+		return
+	}
+	err := c.PushChannels(ctx, set)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	switch {
+	case errors.Is(err, ErrNoNamespace):
+		s.logf("interface: %v - the variables' channels are not in its metadata (only on the interface, LOGIC_CHANNEL)", err)
+		s.chansOff = true
+	case err != nil:
+		if !s.chansOwed {
+			s.logf("interface: the channels could not be written, trying again: %v", err)
+		}
+		s.chansOwed = true
+		s.retryNames()
+	default:
+		if s.chansOwed {
+			s.logf("interface: the channels are written")
+		}
+		s.chansOwed = false
+		s.channels = want
+	}
 }
 
 // loopback says whether a callback URL points at this machine: the interface answers nobody else.

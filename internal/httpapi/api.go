@@ -242,6 +242,10 @@ func (a *pageAPI) overview(w http.ResponseWriter, r *http.Request) {
 		if def.Helper != nil {
 			used[def.Helper.Channel] = true
 		}
+		// (the channel it is assigned to, named in the list: task 65)
+		if def.Channel != "" {
+			used[def.Channel] = true
+		}
 		out.Variables = append(out.Variables, VariableView{VariableInfo: in, Users: users})
 	}
 	for _, sv := range eng.SystemValues() {

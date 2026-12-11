@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **A system variable assigned to a channel**, as on the CCU: *Assigned channel* in the variable's dialog, a column
+  **Channel** in the list; a device helper's variables count as assigned to its channel. The import takes the CCU's
+  assignment over (also when only the channel's list holds it) and says so in the report. Other software reads it as
+  `LOGIC_CHANNEL` on the variable's device; for the system's Control it is written into the metadata
+  (`meta.logic.channel`). On the first start of this version the interface sends one `updateDevice` per assigned
+  variable.
 - **A daemon that hangs is restarted**: the addon asks the system for a watchdog of a minute and says it is alive
   every half minute, each time only after its programs' engine answered (openccu-lite 2.1.0-dev.0 and later).
 - **The daemon reaches the system's API at its own address** (`http://127.0.0.1:8183`, as openccu-lite documents it

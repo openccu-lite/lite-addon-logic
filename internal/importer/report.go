@@ -87,6 +87,7 @@ const (
 	VarListValue    = "value-not-in-list"
 	VarAction       = "action-subtype" // a boolean of the subtype "action"
 	VarLimits       = "limits-dropped" // min above max in the database
+	VarChannel      = "channel"        // assigned to a channel: its name and address
 	SkipWatchdog    = "watchdog"       // OpenCCU's own watchdog alarms
 	SkipSystem      = "system-unused"  // a built-in no program uses
 	SkipUnknownType = "unknown-type"
@@ -126,6 +127,8 @@ type DeviceReport struct {
 	// Known: the channel exists on this system.
 	Known    bool     `json:"known"`
 	Programs []string `json:"programs"`
+	// Variables are the variables assigned to the channel (task 65).
+	Variables []string `json:"variables,omitempty"`
 }
 
 // Location is where the CCU was, for the astro times.

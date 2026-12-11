@@ -598,6 +598,23 @@ type Variable struct {
 	Helper *Helper `json:"helper,omitempty"`
 }
 
+// BoundChannel is the channel the variable is shown at ("Interface/ADDRESS:CH", "" for none):
+// its own Channel, else - for a device helper's variable - the helper's channel. Every helper
+// variable counts as bound to its device, as the CCU's rain counters are (task 65).
+func (v *Variable) BoundChannel() string {
+	if v.Channel != "" {
+		return v.Channel
+	}
+	if v.Helper != nil {
+		return v.Helper.Channel
+	}
+	return ""
+}
+
+// SystemRef writes a channel "Interface/ADDRESS:CH" in the system's form, "Interface.ADDRESS:CH"
+// - the metadata's refs and ReGa's datapoint names.
+func SystemRef(channel string) string { return strings.Replace(channel, "/", ".", 1) }
+
 // Default is the value a variable has before anything wrote it: false, the first entry, the
 // number 0 (or its minimum when that is above 0), the empty string.
 func (v *Variable) Default() any {

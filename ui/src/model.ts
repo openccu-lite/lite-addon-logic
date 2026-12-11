@@ -458,6 +458,8 @@ export interface DeviceReport {
     rooms?: string[];
     known: boolean;
     programs: string[];
+    /** The variables assigned to the channel (task 65). */
+    variables?: string[];
 }
 
 export interface Report {

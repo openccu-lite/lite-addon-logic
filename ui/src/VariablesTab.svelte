@@ -56,6 +56,12 @@
 
     const rows = $derived(overview.variables.filter((v) => internal || !v.def.internal));
     const ctx = $derived(context(overview));
+    // the channel a variable is shown at (task 65): its own, else its device helper's
+    const boundChannel = (v: VariableView) => v.def.channel || v.def.helper?.channel || '';
+    const channelText = (v: VariableView) => {
+        const ch = boundChannel(v);
+        return ch ? (ctx.names[ch] ?? ch) : '';
+    };
     const programName = (key: string) => overview.programs.find((p) => p.program.key === key)?.program.name ?? key;
     const usersOf = (v: VariableView) => v.users.map(programName).join(', ');
     const shownValue = (v: VariableView) => (v.unknown ? '' : valueText(v.def, v.value));
@@ -64,14 +70,15 @@
     // nothing moves when the list is sorted or filtered or a value is typed; what a cell shows is
     // drawn below, what it sorts and filters by is said here.
     const columns = $derived<DataTableColumn<VariableView>[]>([
-        {key: 'name', label: t('Name'), width: 260, minWidth: 150, value: (v) => variableName(v.def)},
-        {key: 'note', label: t('Description'), width: 200, minWidth: 110, value: (v) => v.def.note ?? '', emptyLast: true},
+        {key: 'name', label: t('Name'), width: 260, minWidth: 130, value: (v) => variableName(v.def)},
+        {key: 'note', label: t('Description'), width: 200, minWidth: 90, value: (v) => v.def.note ?? '', emptyLast: true},
         {
             key: 'type', label: t('Type'), width: 116, fixed: true,
             value: (v) => t('type.' + variableTypeId(v)), filterValue: variableTypeId,
             filterOptions: VARIABLE_TYPES.map((id) => ({value: id, label: t('type.' + id)})),
         },
         {key: 'marks', label: t('Marks'), width: 164, fixed: true, value: (v) => variableMarks(v, ctx).map((m) => m.label).join(', '), emptyLast: true},
+        {key: 'channel', label: t('Channel'), width: 180, minWidth: 80, value: channelText, emptyLast: true},
         {key: 'users', label: t('Programs'), width: 84, fixed: true, align: 'right', value: (v) => v.users.length},
         {key: 'value', label: t('Value'), width: 236, fixed: true, align: 'right', value: shownValue, sortValue: (v) => valueSortKey(v, shownValue(v)), emptyLast: true},
         {key: 'time', label: t('Last written'), width: 150, fixed: true, value: written, sortValue: (v) => stamp(v.time), emptyLast: true},
@@ -150,6 +157,9 @@
                     <span class="lgc-cut" title={nameTitle(variableName(v.def), v.def.note)}>{variableName(v.def)}</span>
                 {:else if column.key === 'note'}
                     <span class="lgc-cut lgc-muted" title={v.def.note ?? ''}>{v.def.note || '–'}</span>
+                {:else if column.key === 'channel'}
+                    {@const ch = boundChannel(v)}
+                    <span class="lgc-cut" class:lgc-muted={!ch || !v.def.channel} title={ch ? channelText(v) + ' · ' + ch : ''} data-testid="variable-channel">{channelText(v) || '–'}</span>
                 {:else if column.key === 'type'}
                     <span class="lgc-pill lgc-pill-type" data-testid="variable-type">{t('type.' + variableTypeId(v))}</span>
                 {:else if column.key === 'marks'}

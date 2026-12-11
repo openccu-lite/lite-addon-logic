@@ -79,7 +79,7 @@
 | Alarmmeldungen | – | number | – | nicht übernommen | Systemwert: hier pflegt ihn das System selbst; Programme, die ihn verwenden, lesen diesen Wert |
 | Servicemeldungen | – | number | – | nicht übernommen | Systemwert: hier pflegt ihn das System selbst; Programme, die ihn verwenden, lesen diesen Wert |
 
-## Geräte, die in Programmen vorkommen
+## Geräte, die in Programmen vorkommen oder denen Variablen zugeordnet sind
 
 keine
 
