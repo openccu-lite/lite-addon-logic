@@ -257,7 +257,7 @@ beside *New program*).
   program's view. A program with a script or with a fault (a variable or a program it refers to is gone) cannot be
   switched on. The column **State** says only what needs attention - *inactive*, *faulty*, *paused* - and stays empty
   for an active program.
-- A click on the name - or a double click anywhere on the row - opens the program the way the CCU shows it: *Condition: If…*, *Else if…*, *Else…*, each with
+- A click on the row - anywhere but on its switch - opens the program the way the CCU shows it: *Condition: If…*, *Else if…*, *Else…*, each with
   its condition lines and their trigger mode, and *Activity: Then…* with the activities (*immediately* or *delayed
   by*). Lines that trigger the program are marked ⚡. A device this system does not have is shown by its address.
 - Datapoints and their values are named in the devices' words where the device data has them (*Setpoint temperature*
@@ -274,8 +274,9 @@ beside *New program*).
 **New program**, and **Edit**, **Copy** and **Delete…** on a program's view, are described under [Editing a program](#editor).
 
 Every row of the list has the same height. A text that does not fit its column - name, description, triggers - is
-cut with "…"; the whole text appears when the pointer rests on it. On a phone each program is a card with the same
-lines.
+cut with "…"; the whole text appears when the pointer rests on it. On a phone each program is a card of two lines: the
+name with its switch (and its state when it is *inactive*, *faulty* or *paused*), then what triggers it and its next
+run.
 
 ### <a id="program-list-device"></a>The programs that use a device
 The program list can be narrowed to the programs that use **one device**: every program that names the device or one
@@ -291,8 +292,8 @@ through the interface: [`listProgramsUsing`](#interface-using).
 
 ### <a id="lists"></a>Sorting, searching and filtering the lists
 The lists of programs and of system variables are tables of the same kind as Homematic Manager's: the list's buttons,
-its search and the number of its rows in the line on top, the column labels, a line of filters, then the rows. The
-labels and the filters stay while the rows scroll. Every row has the same height; a text that does not fit its column
+its search and the number of its rows in the line on top, the column labels, then the rows. The labels stay while the
+rows scroll. Every row has the same height; a text that does not fit its column
 is cut and is whole in the text at the pointer.
 
 - **Sorting:** a click on a column label sorts by that column (▲), the next click the other way round (▼), the third
@@ -304,13 +305,17 @@ is cut and is whole in the text at the pointer.
 - **Searching:** the field in the line on top finds the rows that have every word of it somewhere - in the name, the
   description, the marks, the triggers, a value. *regen markise* finds the program named "Markise" that the variable
   "Regen" triggers.
-- **Filtering by column:** each field of the filter line narrows the list by its own column ("contains"). The
+- **Filtering by column:** the funnel button beside the search (*Column filters*) opens a line of filters under the
+  labels; it is marked while a filter is set and the line is closed. Each field of the line narrows the list by its own column ("contains"). The
   **State** of the programs and the **Type** of the variables are lists to choose from. Search and filters work
   together; the count at the right then says how many of the rows are shown (*3 of 12 programs*). When nothing is
   left, the list says so and **Clear filter** empties the search and all fields.
 - **Column widths:** a column's right edge in the label line can be dragged; a double click on it fits the column to
   its content. The columns keep their places when the list is sorted or filtered.
-- **In a narrow window** (a phone) the list keeps its columns and scrolls sideways inside its own frame; the labels follow.
+- **In a narrow window** the list leaves out columns instead of scrolling sideways: first the description, then the
+  last run (of a variable: when it was last written), the marks and the next time (the channel, the marks, the number
+  of programs and the type). The name, the value, the switch and the buttons always stay. On a phone every row is a
+  card of two lines; the search stays, the filters and the sorting are not drawn there.
 - **The address keeps it:** sorting, search and filters are part of the page's address
   (`#/variables?sort=-value&q=regen&f.type=number`), so a reload shows the same rows in the same order, a bookmark or
   link opens the list that way, and the browser's back returns to it from a program. Each of the two lists remembers
@@ -1846,6 +1851,9 @@ shown (*show the internal variables*, beside the buttons).
   that programs use cannot be changed. A value list's entry renamed here is renamed in the programs too; an entry
   that is in use cannot be removed.
 - **Delete** works only when no program uses the variable; the column **Programs** has their number and, at the pointer, their names.
+- A click on a row - anywhere but on its value or its buttons - opens the variable's dialog, as **Edit** does. On a phone
+  each variable is a card: its name and value, then its type, channel or description and the number of programs, with
+  **Edit** and **Delete**.
 - **Alarm messages** are on top while an alarm is triggered and not acknowledged, with *Acknowledge* per row and
   *Acknowledge all*; their number is on **System variables** in the navigation too, in red.
 - **System values** are in the same list and cannot be changed.

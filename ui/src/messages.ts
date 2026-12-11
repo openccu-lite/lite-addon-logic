@@ -173,6 +173,7 @@ export const MESSAGES: Catalogue = {
     "edge.repeat": {de: "Intervall", en: "interval"},
     "edge.end": {de: "Ende", en: "end"},
     "Next time": {de: "Nächste Zeit", en: "Next time"},
+    "next run {time}": {de: "nächster Lauf {time}", en: "next run {time}"},
     "next": {de: "nächste", en: "next"},
     "last": {de: "zuletzt", en: "last"},
     "true now": {de: "jetzt wahr", en: "true now"},

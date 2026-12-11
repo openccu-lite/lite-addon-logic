@@ -4,12 +4,13 @@ import {goTo} from './nav';
 // The lists keep their shape whatever is in them: a third daemon (playwright.config.ts) starts
 // with the tree of e2e/table-seed - names, descriptions, units and values far too long for
 // their columns beside short ones. Every row of a table has the same height - the lists of programs
-// and variables are the kit's DataTable (task 64: rows of 30 px at every width, scrolling sideways
-// in their box at a phone's), the alarm messages at phone width cards - in light and dark; a cut
-// text is whole in its tooltip.
+// and variables are the kit's DataTable (task 64: rows of 30 px, 40 under a finger), the alarm
+// messages at phone width cards - in light and dark; a cut text is whole in its tooltip.
 
+// (in a window wide enough for every column, 1600 px: where columns drop out and where the rows
+// are cards is e2e/lists-narrow.spec.ts, task 100)
 const BASE = 'http://127.0.0.1:18303/addons/logic/';
-test.use({baseURL: BASE});
+test.use({baseURL: BASE, viewport: {width: 1600, height: 900}});
 
 const LONG = 'Markise auf der Terrasse einfahren, sobald es regnet oder der Wind zu stark wird, aber nur wenn sie nicht schon eingefahren ist';
 

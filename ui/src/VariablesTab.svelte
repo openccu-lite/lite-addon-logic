@@ -2,6 +2,7 @@
     // The system variables: the alarm messages on top, then every variable with its value, which
     // can be set here; create, change, remove.
     import {DataTable} from 'occulite-ui';
+    import {MediaQuery} from 'svelte/reactivity';
     import {i18n, t} from 'occulite-ui/i18n';
     import type {DataTableColumn} from 'occulite-ui/table';
 
@@ -46,6 +47,8 @@
     } = $props();
 
     let internal = $state(false);
+    // under a finger the controls are taller: a card has room for two rows of them
+    const coarse = new MediaQuery('pointer: coarse');
     // the dialog of the variable the address names (a key that is not there opens none)
     const editing = $derived(open ? (overview.variables.find((v) => v.def.key === open) ?? null) : null);
     let creating = $state(false);
@@ -73,21 +76,30 @@
     // The columns are homematic-manager's kind (the kit's DataTable): each has its width, so
     // nothing moves when the list is sorted or filtered or a value is typed; what a cell shows is
     // drawn below, what it sorts and filters by is said here.
+    // A narrow window leaves columns out instead of scrolling sideways (task 100): the higher a
+    // column's `priority`, the sooner it goes - the description first, then the time of the last
+    // write, the channel, the marks, the number of programs and the type. Name, value and the
+    // buttons stay; under 40 rem a row is a card (below).
     const columns = $derived<DataTableColumn<VariableView>[]>([
         {key: 'name', label: t('Name'), width: 260, minWidth: 130, value: (v) => variableName(v.def)},
-        {key: 'note', label: t('Description'), width: 200, minWidth: 90, value: (v) => v.def.note ?? '', emptyLast: true},
+        {key: 'note', label: t('Description'), width: 200, minWidth: 90, priority: 6, value: (v) => v.def.note ?? '', emptyLast: true},
         {
-            key: 'type', label: t('Type'), width: 116, fixed: true,
+            key: 'type', label: t('Type'), width: 116, fixed: true, priority: 1,
             value: (v) => t('type.' + variableTypeId(v)), filterValue: variableTypeId,
             filterOptions: VARIABLE_TYPES.map((id) => ({value: id, label: t('type.' + id)})),
         },
-        {key: 'marks', label: t('Marks'), width: 164, fixed: true, value: (v) => variableMarks(v, ctx).map((m) => m.label).join(', '), emptyLast: true},
-        {key: 'channel', label: t('Channel'), width: 180, minWidth: 80, value: channelText, emptyLast: true},
-        {key: 'users', label: t('Programs'), width: 84, fixed: true, align: 'right', value: (v) => v.users.length},
+        {key: 'marks', label: t('Marks'), width: 164, fixed: true, priority: 3, value: (v) => variableMarks(v, ctx).map((m) => m.label).join(', '), emptyLast: true},
+        {key: 'channel', label: t('Channel'), width: 180, minWidth: 80, priority: 4, value: channelText, emptyLast: true},
+        {key: 'users', label: t('Programs'), width: 84, fixed: true, priority: 2, align: 'right', value: (v) => v.users.length},
         {key: 'value', label: t('Value'), width: 236, fixed: true, align: 'right', value: shownValue, sortValue: (v) => valueSortKey(v, shownValue(v)), emptyLast: true},
-        {key: 'time', label: t('Last written'), width: 150, fixed: true, value: written, sortValue: (v) => stamp(v.time), emptyLast: true},
+        {key: 'time', label: t('Last written'), width: 150, fixed: true, priority: 5, value: written, sortValue: (v) => stamp(v.time), emptyLast: true},
         {key: 'actions', label: '', width: 180, fixed: true, align: 'right', sortable: false, filterable: false},
     ]);
+    // the column filters are behind the toolbar's button; a filter the address names opens them
+    let filtersOpen = $state(Object.keys(table.columnFilters).length > 0);
+    // what a card's second line says: the type, then the channel or the description, the programs
+    const cardLine = (v: VariableView) =>
+        [t('type.' + variableTypeId(v)), channelText(v) || v.def.note || '', v.users.length > 0 ? t('{n} programs', {n: v.users.length}, v.users.length) : ''].filter(Boolean).join(' · ');
     const shownText = (shown: number, total: number) => t('{shown} of {n} variables', {shown, n: total}, total);
     const hidden = $derived(overview.variables.filter((v) => v.def.internal).length);
     // the variable whose typed value was refused last
@@ -136,6 +148,32 @@
     </section>
 {/if}
 
+{#snippet valueControl(v: VariableView)}
+    <div class="lgc-value-cell">
+        {#if v.unknown}
+            <span class="lgc-cut lgc-muted" title={unknownText(v, overview.settings)} data-testid="value">–</span>
+        {:else if v.system || v.def.computed || (v.def.helper && v.def.helper.role !== 'total')}
+            <span class="lgc-cut" title={v.def.computed ? computedText(v.def.computed, ctx) + ': ' + valueText(v.def, v.value) : valueText(v.def, v.value)} data-testid="value">{valueText(v.def, v.value)}</span>
+        {:else if v.def.type === 'bool' || v.def.type === 'alarm'}
+            <select class="hmm-select lgc-value-select" value={String(v.value === true)} onchange={(e) => set(v, e.currentTarget.value)} data-testid="value">
+                <option value="false">{valueText(v.def, false)}</option>
+                <option value="true">{valueText(v.def, true)}</option>
+            </select>
+        {:else if v.def.type === 'list'}
+            <select class="hmm-select lgc-value-select" value={String(v.value ?? '')} onchange={(e) => set(v, e.currentTarget.value)} data-testid="value">
+                {#each v.def.entries ?? [] as entry (entry)}<option value={entry}>{entry}</option>{/each}
+            </select>
+        {:else}
+            <form class="lgc-value-form" onsubmit={(e) => { e.preventDefault(); set(v, drafts[v.def.key] ?? String(v.value ?? '')); }}>
+                <input class="hmm-input" class:lgc-num-input={v.def.type === 'number'} class:lgc-invalid={errors[v.def.key] !== undefined} type="text" inputmode={v.def.type === 'number' ? 'decimal' : 'text'} value={drafts[v.def.key] ?? String(v.value ?? '')}
+                    oninput={(e) => (drafts[v.def.key] = e.currentTarget.value)} aria-label={t('Value')} aria-invalid={errors[v.def.key] !== undefined} title={errors[v.def.key] ?? String(v.value ?? '')} data-testid="value" />
+                <span class="lgc-unit lgc-muted" title={v.def.unit ?? ''}>{v.def.unit ?? ''}</span>
+                <button class="hmm-button" type="submit" disabled={drafts[v.def.key] === undefined} data-testid="value-set">{t('Set')}</button>
+            </form>
+        {/if}
+    </div>
+{/snippet}
+
 <section class="lgc-section lgc-section-wide lgc-tablepage">
     <!-- what is wrong with a typed value: one line that is always there, so no row grows -->
     <p class="lgc-error-inline lgc-small lgc-table-message" role="status" data-testid="value-error">{failed ? variableName(failed.def) + ': ' + errors[failed.def.key] : ''}</p>
@@ -143,7 +181,8 @@
         <DataTable {rows} {columns} overscan={rows.length} getId={(v) => v.def.key} bind:sort={table.sort} bind:filter={table.filter} bind:columnFilters={table.columnFilters}
             caption={t('System variables')} searchBox searchLabel={t('Search…')} countText={t('{n} variables', {n: rows.length}, rows.length)} showingText={shownText}
             emptyText={t('No variable matches the search.')} noMatchText={t('No variable matches the search.')} toolbarLabel={t('System variables')}
-            rowTestId={(v) => 'variable-' + v.def.key} testId="variable-list">
+            rowTestId={(v) => 'variable-' + v.def.key} testId="variable-list" filterToggle bind:filtersOpen cardHeight={coarse.current ? 80 : 60}
+            onrowclick={(v) => { if (!v.system) open = v.def.key; }}>
             {#snippet toolbar()}
                 <HelpLink topic="variable-page" />
                 <button class="hmm-button lgc-primary" onclick={() => (creating = true)} data-testid="variable-new">{t('New variable')}</button>
@@ -154,6 +193,22 @@
             {/snippet}
             {#snippet status()}
                 <HelpLink topic="lists" />
+            {/snippet}
+            {#snippet card(v)}
+                <!-- a phone: the name and the value, then what the left-out columns say and the buttons -->
+                <div class="lgc-card-line">
+                    <span class="lgc-cut lgc-card-name" title={nameTitle(variableName(v.def), v.def.note)}>{variableName(v.def)}</span>
+                    <span class="lgc-card-value">{@render valueControl(v)}</span>
+                </div>
+                <div class="lgc-card-line">
+                    <span class="lgc-cut lgc-muted" title={cardLine(v)} data-testid="variable-card-line">{cardLine(v)}</span>
+                    {#if !v.system}
+                        <span class="lgc-cell-buttons">
+                            <button class="hmm-button" onclick={() => (open = v.def.key)} data-testid="variable-edit">{t('Edit')}</button>
+                            <button class="hmm-button" onclick={() => (removing = v)} disabled={v.users.length > 0} title={v.users.length > 0 ? t('Used by: {programs}', {programs: usersOf(v)}) : ''} data-testid="variable-delete">{t('Delete')}</button>
+                        </span>
+                    {/if}
+                </div>
             {/snippet}
             {#snippet cell(v, column)}
                 {#if column.key === 'name'}
@@ -170,29 +225,7 @@
                 {:else if column.key === 'users'}
                     <span class="lgc-cut" class:lgc-muted={v.users.length === 0} title={usersOf(v)} data-testid="variable-users">{v.users.length}</span>
                 {:else if column.key === 'value'}
-                    <div class="lgc-value-cell">
-                        {#if v.unknown}
-                            <span class="lgc-cut lgc-muted" title={unknownText(v, overview.settings)} data-testid="value">–</span>
-                        {:else if v.system || v.def.computed || (v.def.helper && v.def.helper.role !== 'total')}
-                            <span class="lgc-cut" title={v.def.computed ? computedText(v.def.computed, ctx) + ': ' + valueText(v.def, v.value) : valueText(v.def, v.value)} data-testid="value">{valueText(v.def, v.value)}</span>
-                        {:else if v.def.type === 'bool' || v.def.type === 'alarm'}
-                            <select class="hmm-select lgc-value-select" value={String(v.value === true)} onchange={(e) => set(v, e.currentTarget.value)} data-testid="value">
-                                <option value="false">{valueText(v.def, false)}</option>
-                                <option value="true">{valueText(v.def, true)}</option>
-                            </select>
-                        {:else if v.def.type === 'list'}
-                            <select class="hmm-select lgc-value-select" value={String(v.value ?? '')} onchange={(e) => set(v, e.currentTarget.value)} data-testid="value">
-                                {#each v.def.entries ?? [] as entry (entry)}<option value={entry}>{entry}</option>{/each}
-                            </select>
-                        {:else}
-                            <form class="lgc-value-form" onsubmit={(e) => { e.preventDefault(); set(v, drafts[v.def.key] ?? String(v.value ?? '')); }}>
-                                <input class="hmm-input" class:lgc-num-input={v.def.type === 'number'} class:lgc-invalid={errors[v.def.key] !== undefined} type="text" inputmode={v.def.type === 'number' ? 'decimal' : 'text'} value={drafts[v.def.key] ?? String(v.value ?? '')}
-                                    oninput={(e) => (drafts[v.def.key] = e.currentTarget.value)} aria-label={t('Value')} aria-invalid={errors[v.def.key] !== undefined} title={errors[v.def.key] ?? String(v.value ?? '')} data-testid="value" />
-                                <span class="lgc-unit lgc-muted" title={v.def.unit ?? ''}>{v.def.unit ?? ''}</span>
-                                <button class="hmm-button" type="submit" disabled={drafts[v.def.key] === undefined} data-testid="value-set">{t('Set')}</button>
-                            </form>
-                        {/if}
-                    </div>
+                    {@render valueControl(v)}
                 {:else if column.key === 'time'}
                     <span class="lgc-cut">{dateTime(v.time, i18n.language)}</span>
                 {:else if !v.system}

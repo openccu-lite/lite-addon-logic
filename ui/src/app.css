@@ -3110,6 +3110,47 @@ button.lgc-ed-convert {
     justify-content: flex-end;
 }
 
+/* a row as a card on a phone (task 100): two lines, each cut to the card's width; what stands at
+   the right of a line (the value, the switch, the buttons) keeps its size */
+.lgc-tablebox .lgc-card-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.lgc-tablebox .lgc-card-line > .lgc-cut {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lgc-tablebox .lgc-card-line > :not(.lgc-cut) {
+    flex: none;
+}
+
+/* (the kit marks the column labels `hidden` on cards, but its own `display: grid` wins over that) */
+.lgc-tablebox .hmm-table-head[hidden] {
+    display: none;
+}
+
+.lgc-tablebox .lgc-card-name {
+    font-weight: 600;
+}
+
+.lgc-tablebox .lgc-card-state {
+    width: 5.5rem;
+}
+
+.lgc-tablebox .lgc-card-state > .lgc-pill {
+    display: block;
+    width: 100%;
+}
+
+.lgc-tablebox .lgc-card-value {
+    width: 55%;
+    max-width: 16rem;
+}
+
 /* the value is set in its cell: the field takes what the unit and the button leave */
 .lgc-tablebox .lgc-value-cell {
     min-width: 0;

@@ -6,11 +6,13 @@ import {goTo} from './nav';
 // a row of filters, rows of 30 px under a head that stays. The numbers are the ones measured on
 // homematic-manager's device table. What a list shows - sorting, search, column filters - is in
 // the address behind the tab, so a reload, a link and the back button show the same rows. Against
-// the third daemon (e2e/table-seed); the four projects run it at desktop and phone width, light
-// and dark, and the German block in German.
+// the third daemon (e2e/table-seed); the four projects run it in light and dark, with a mouse and
+// under a finger, and the German block in German - all in a window wide enough for every column
+// (1600 px). In a narrower one the columns drop out and on a phone the rows are cards (task 100):
+// e2e/lists-narrow.spec.ts.
 
 const BASE = 'http://127.0.0.1:18303/addons/logic/';
-test.use({baseURL: BASE});
+test.use({baseURL: BASE, viewport: {width: 1600, height: 900}});
 
 const PROGRAM_COLUMNS = ['name', 'state', 'note', 'marks', 'triggers', 'last', 'next'];
 const VARIABLE_COLUMNS = ['name', 'note', 'type', 'marks', 'users', 'value', 'time'];
@@ -57,7 +59,14 @@ async function label(table: Locator, key: string): Promise<Locator> {
     return head;
 }
 
+/** The column filters' row, opened by its button in the band when it is closed (task 100). */
+async function openFilters(table: Locator) {
+    if ((await table.locator('.hmm-table-filters').count()) === 0) await table.getByTestId(/-filter-toggle$/).click();
+    await expect(table.locator('.hmm-table-filters')).toBeVisible();
+}
+
 async function filterField(table: Locator, key: string): Promise<Locator> {
+    await openFilters(table);
     await label(table, key);
     return table.locator(`[data-filter-key="${key}"]`);
 }
@@ -89,6 +98,7 @@ test('the lists have homematic-manager\'s measures: band, labels, filter row, ro
     const phone = info.project.name.startsWith('phone');
     for (const open of [openPrograms, openVariables]) {
         const table = await open(page);
+        await openFilters(table);
         const m = await table.evaluate((root) => {
             const q = (selector: string) => root.querySelector<HTMLElement>(selector)!;
             const css = getComputedStyle(document.documentElement);
@@ -163,14 +173,12 @@ test('the lists have homematic-manager\'s measures: band, labels, filter row, ro
             await page.mouse.move(0, 0);
         }
         // the list keeps the width beside the navigation (10 px at its sides) and the page does not
-        // scroll: at a phone's width the rows scroll sideways inside the list
+        // scroll; nor does the list sideways, where every column fits
         expect(m.main).toBeGreaterThan(0);
         expect(m.box).toEqual([m.main + 10, m.page[1]! - 10]);
         expect(m.page[0]).toBe(m.page[1]);
         expect(m.page[2]).toBe(m.page[3]);
-        // (beside the open navigation a desktop's 1280 px are 1072 for the list: what does not fit
-        // scrolls sideways inside it until its columns can drop out (task 100), never the page)
-        if (phone) expect(m.body[0]).toBeGreaterThan(m.body[1]!);
+        expect(m.body[0]).toBe(m.body[1]);
     }
 });
 

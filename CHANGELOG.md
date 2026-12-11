@@ -4,6 +4,11 @@
 
 - **Fixed: the assistant could stop answering for good** until the addon was restarted: when the page asked for a
   conversation at the same moment as another request looked the conversations up, both waited for each other.
+- **The lists fit narrow windows:** the program and variable lists leave out columns instead of scrolling sideways
+  (the description first, then the last run or the last write, the marks, …); on a phone every row is a card of two
+  lines - a program's name with its switch, then what triggers it and its next run; a variable's name and value, then
+  its type and its buttons. The column filters are behind a button beside the search, and a click anywhere on a row
+  opens the program or the variable.
 - **A system variable assigned to a channel**, as on the CCU: *Assigned channel* in the variable's dialog, a column
   **Channel** in the list; a device helper's variables count as assigned to its channel. The import takes the CCU's
   assignment over (also when only the channel's list holds it) and says so in the report. Other software reads it as

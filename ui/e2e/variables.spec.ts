@@ -52,8 +52,10 @@ test('a number: created with limits, set, refused outside them, changed, removed
     await dialog.getByTestId('var-logged').check();
     await dialog.getByTestId('var-save').click();
     await expect(dialog).toHaveCount(0);
-    await expect(row).toContainText('Wohnzimmer');
-    await expect(row).toContainText('logged');
+    // (the description has a column of its own only where the window has room for it; the name's tooltip has it always)
+    await expect(row.locator('[title*="Wohnzimmer"]').first()).toBeAttached();
+    // (a phone's card has no marks: the dialog says it there)
+    if (!info.project.name.startsWith('phone')) await expect(row).toContainText('logged');
 
     // remove, with the page's own question
     await row.getByTestId('variable-delete').click();

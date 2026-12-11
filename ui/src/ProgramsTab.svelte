@@ -122,7 +122,9 @@
     const nextTime = (p: ProgramView) => (p.state.next_time ? wallTime(p.state.next_time, i18n.language) : '');
     // The columns are homematic-manager's kind (the kit's DataTable): each has its width, so
     // nothing moves when the list is sorted or filtered; what a cell shows is drawn below, what
-    // it sorts and filters by is said here.
+    // it sorts and filters by is said here. A narrow window leaves columns out instead of
+    // scrolling sideways (task 100): the higher a column's `priority`, the sooner it goes - the
+    // description, the last run, the marks, the next time; under 40 rem a row is a card (below).
     const columns = $derived<DataTableColumn<ProgramView>[]>([
         // the switch comes first and needs no word: a pill in State says only what needs attention
         {key: 'active', label: '', width: 68, fixed: true, sortable: false, filterable: false},
@@ -132,16 +134,28 @@
             value: (p) => programState(p).label, sortValue: (p) => programStateRank(p), filterValue: (p) => programStateId(p),
             filterOptions: PROGRAM_STATES.map((id) => ({value: id, label: t(id)})),
         },
-        {key: 'note', label: t('Description'), width: 200, minWidth: 110, value: (p) => p.program.note ?? '', emptyLast: true},
-        {key: 'marks', label: t('Marks'), width: 164, fixed: true, value: (p) => programMarks(p).map((m) => m.label).join(', '), emptyLast: true},
+        {key: 'note', label: t('Description'), width: 200, minWidth: 110, priority: 4, value: (p) => p.program.note ?? '', emptyLast: true},
+        {key: 'marks', label: t('Marks'), width: 164, fixed: true, priority: 2, value: (p) => programMarks(p).map((m) => m.label).join(', '), emptyLast: true},
         {key: 'triggers', label: t('Triggered by'), width: 220, minWidth: 120, value: (p) => triggerSummary(p, ctx).join(', '), emptyLast: true},
-        {key: 'last', label: t('Last run'), width: 196, fixed: true, value: lastRun, sortValue: (p) => stamp(p.state.last_run?.time), emptyLast: true},
-        {key: 'next', label: t('Next time'), width: 132, fixed: true, value: nextTime, sortValue: (p) => p.state.next_time, emptyLast: true},
+        {key: 'last', label: t('Last run'), width: 196, fixed: true, priority: 3, value: lastRun, sortValue: (p) => stamp(p.state.last_run?.time), emptyLast: true},
+        {key: 'next', label: t('Next time'), width: 132, fixed: true, priority: 1, value: nextTime, sortValue: (p) => p.state.next_time, emptyLast: true},
     ]);
     // (every row is drawn, as the list always did - `overscan` - so the browser's own search finds a
     // row that is scrolled out of sight; a system has some hundred programs at most)
     const shownText = (shown: number, total: number) => t('{shown} of {n} programs', {shown, n: total}, total);
+    // the column filters are behind the toolbar's button; a filter the address names opens them
+    let filtersOpen = $state(Object.keys(table.columnFilters).length > 0);
+    // what a card's second line says: what triggers the program, and when it runs next
+    const cardLine = (p: ProgramView) => {
+        const triggers = triggerSummary(p, ctx);
+        const next = nextTime(p);
+        return [triggers.length > 0 ? triggers.join(', ') : t('no trigger'), next ? t('next run {time}', {time: next}) : ''].filter(Boolean).join(' · ');
+    };
 </script>
+
+{#snippet toggle(p: ProgramView)}
+    <input type="checkbox" class="lgc-toggle" role="switch" checked={p.program.active} aria-label={t('active')} title={p.program.active ? t('Active: click to switch it off') : t('Inactive: click to switch it on')} disabled={p.script || p.problems.length > 0} onchange={(e) => onactive(p.program.key, e.currentTarget.checked)} data-testid="program-active" />
+{/snippet}
 
 {#if editing}
     <ProgramEditor program={editing.program} copy={editing.copy} proposed={editing.proposed} {ctx} onsave={save} onclose={() => (editing = null)} {ondirty} />
@@ -176,7 +190,7 @@
                     caption={t('Programs')} searchBox searchLabel={t('Search…')} countText={t('{n} programs', {n: rows.length}, rows.length)} showingText={shownText}
                     emptyText={table.device ? t('No program uses this device.') : t('No program matches the search.')} noMatchText={t('No program matches the search.')} toolbarLabel={t('Programs')}
                     onactivate={(p) => (open = p.program.key)} rowTestId={(p) => 'program-' + p.program.key} rowClass={(p) => (p.program.active ? undefined : 'lgc-off')}
-                    testId="program-list">
+                    testId="program-list" filterToggle bind:filtersOpen onrowclick={(p) => (open = p.program.key)}>
                     {#snippet toolbar()}
                         <HelpLink topic="program-list" />
                         {#if table.device}
@@ -193,6 +207,19 @@
                     {/snippet}
                     {#snippet status()}
                         <HelpLink topic="lists" />
+                    {/snippet}
+                    {#snippet card(p)}
+                        <!-- a phone: the name with its state and switch, then what triggers it and when it runs next -->
+                        {@const st = programState(p)}
+                        <div class="lgc-card-line">
+                            <button class="lgc-linklike lgc-cut lgc-card-name" title={nameTitle(p.program.name, p.program.note)} onclick={() => (open = p.program.key)} data-testid="program-open">{p.program.name}</button>
+                            <!-- (a pill only for what needs attention - its place is kept, so the name keeps its width) -->
+                            <span class="lgc-card-state">{#if st.kind !== 'ok'}<span class={'lgc-pill ' + st.kind} data-testid="program-state">{st.label}</span>{/if}</span>
+                            {@render toggle(p)}
+                        </div>
+                        <div class="lgc-card-line">
+                            <span class="lgc-cut lgc-muted" title={cardLine(p)} data-testid="program-card-line">{cardLine(p)}</span>
+                        </div>
                     {/snippet}
                     {#snippet cell(p, column)}
                         {#if column.key === 'state'}
@@ -217,7 +244,7 @@
                         {:else if column.key === 'next'}
                             <span class="lgc-cut" class:lgc-muted={!p.state.next_time} data-testid="program-next">{nextTime(p) || '–'}</span>
                         {:else}
-                            <input type="checkbox" class="lgc-toggle" role="switch" checked={p.program.active} aria-label={t('active')} title={p.program.active ? t('Active: click to switch it off') : t('Inactive: click to switch it on')} disabled={p.script || p.problems.length > 0} onchange={(e) => onactive(p.program.key, e.currentTarget.checked)} data-testid="program-active" />
+                            {@render toggle(p)}
                         {/if}
                     {/snippet}
                 </DataTable>

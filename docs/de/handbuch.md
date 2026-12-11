@@ -286,7 +286,7 @@ ausgeblendet und lassen sich einblenden (*die systeminternen Programme anzeigen*
   Programms neben dem Namen. Ein Programm mit einem Script oder mit einem Fehler (eine Variable oder ein Programm, auf
   das es sich bezieht, gibt es nicht mehr) lässt sich nicht einschalten. Die Spalte **Zustand** nennt nur, was
   Aufmerksamkeit braucht – *inaktiv*, *fehlerhaft*, *pausiert* – und bleibt bei einem aktiven Programm leer.
-- Ein Klick auf den Namen - oder ein Doppelklick irgendwo in der Zeile - öffnet das Programm in der Darstellung der CCU: *Bedingung: Wenn…*, *Sonst, wenn…*,
+- Ein Klick auf die Zeile - überall außer auf ihren Schalter - öffnet das Programm in der Darstellung der CCU: *Bedingung: Wenn…*, *Sonst, wenn…*,
   *Sonst…*, darunter jeweils die Bedingungszeilen mit ihrem Auslöser und *Aktivität: Dann…* mit den Aktivitäten
   (*sofort* oder *verzögert um*). Zeilen, die das Programm auslösen, sind mit ⚡ markiert. Ein Gerät, das es auf
   diesem System nicht gibt, steht mit seiner Adresse da.
@@ -306,7 +306,8 @@ ausgeblendet und lassen sich einblenden (*die systeminternen Programme anzeigen*
 
 Alle Zeilen der Liste sind gleich hoch. Ein Text, der nicht in seine Spalte passt – Name, Beschreibung, Auslöser –,
 wird mit „…“ gekürzt; der ganze Text erscheint, wenn der Mauszeiger darauf steht. Auf einem Telefon ist jedes Programm
-eine Karte mit denselben Zeilen.
+eine Karte aus zwei Zeilen: der Name mit seinem Schalter (und seinem Zustand, wenn es *inaktiv*, *fehlerhaft* oder
+*pausiert* ist), darunter, was es auslöst, und sein nächster Lauf.
 
 ### <a id="program-list-device"></a>Die Programme, die ein Gerät verwenden
 Die Programmliste lässt sich auf die Programme eingrenzen, die **ein Gerät** verwenden: jedes Programm, das das Gerät
@@ -323,8 +324,8 @@ Software stellt dieselbe Frage über die Schnittstelle: [`listProgramsUsing`](#i
 
 ### <a id="lists"></a>Die Listen sortieren, durchsuchen und filtern
 Die Listen der Programme und der Systemvariablen sind Tabellen von der Art des Homematic Managers: in der Zeile oben
-die Schaltflächen der Liste, ihre Suche und die Zahl ihrer Zeilen, darunter die Spaltentitel, eine Zeile mit Filtern,
-dann die Zeilen. Titel und Filter bleiben stehen, während die Zeilen rollen. Alle Zeilen sind gleich hoch; ein Text,
+die Schaltflächen der Liste, ihre Suche und die Zahl ihrer Zeilen, darunter die Spaltentitel, dann die Zeilen. Die
+Titel bleiben stehen, während die Zeilen rollen. Alle Zeilen sind gleich hoch; ein Text,
 der nicht in seine Spalte passt, wird gekürzt und steht ganz im Text am Mauszeiger.
 
 - **Sortieren:** Ein Klick auf einen Spaltentitel sortiert nach dieser Spalte (▲), der nächste Klick andersherum (▼),
@@ -336,14 +337,19 @@ der nicht in seine Spalte passt, wird gekürzt und steht ganz im Text am Mauszei
 - **Suchen:** Das Feld in der Zeile oben findet die Zeilen, in denen jedes seiner Wörter irgendwo vorkommt - im Namen,
   in der Beschreibung, in den Hinweisen, den Auslösern, einem Wert. *regen markise* findet das Programm „Markise“, das
   die Variable „Regen“ auslöst.
-- **Nach Spalten filtern:** Jedes Feld der Filterzeile schränkt die Liste über seine Spalte ein („enthält“). Der
+- **Nach Spalten filtern:** Die Trichter-Schaltfläche neben der Suche (*Spaltenfilter*) öffnet unter den Titeln eine
+  Zeile mit Filtern; sie ist markiert, solange ein Filter gesetzt und die Zeile zu ist. Jedes Feld der Filterzeile
+  schränkt die Liste über seine Spalte ein („enthält“). Der
   **Zustand** der Programme und der **Typ** der Variablen sind Auswahllisten. Suche und Filter wirken zusammen; die
   Zahl rechts sagt dann, wie viele der Zeilen zu sehen sind (*3 von 12 Programmen*). Bleibt nichts übrig, sagt die
   Liste das, und **Filter löschen** leert die Suche und alle Felder.
 - **Spaltenbreiten:** Der rechte Rand einer Spalte lässt sich in der Titelzeile ziehen; ein Doppelklick darauf passt
   die Spalte an ihren Inhalt an. Die Spalten bleiben an ihrem Platz, wenn die Liste sortiert oder gefiltert wird.
-- **In einem schmalen Fenster** (einem Telefon) behält die Liste ihre Spalten und rollt in ihrem Rahmen seitwärts; die
-  Titel folgen.
+- **In einem schmalen Fenster** lässt die Liste Spalten weg, statt seitwärts zu rollen: zuerst die Beschreibung, dann
+  die letzte Ausführung (bei einer Variablen: wann sie zuletzt geschrieben wurde), die Hinweise und die nächste Zeit
+  (den Kanal, die Hinweise, die Zahl der Programme und den Typ). Name, Wert, Schalter und Schaltflächen bleiben immer.
+  Auf einem Telefon ist jede Zeile eine Karte aus zwei Zeilen; die Suche bleibt, Filter und Sortierung gibt es dort
+  nicht.
 - **Die Adresse merkt es sich:** Sortierung, Suche und Filter stehen in der Adresse der Seite
   (`#/variables?sort=-value&q=regen&f.type=number`). Ein Neuladen zeigt dieselben Zeilen in derselben Reihenfolge, ein
   Lesezeichen oder Link öffnet die Liste so, und „Zurück“ im Browser kehrt aus einem Programm zu ihr zurück. Jede der
@@ -1984,6 +1990,9 @@ den Schaltflächen).
   Der Typ einer Variablen, die Programme verwenden, lässt sich nicht ändern. Ein Eintrag einer Werteliste, der hier
   umbenannt wird, wird in den Programmen mit umbenannt; ein verwendeter Eintrag lässt sich nicht entfernen.
 - **Löschen** geht nur, wenn kein Programm die Variable verwendet; die Spalte **Programme** nennt ihre Zahl und, am Mauszeiger, ihre Namen.
+- Ein Klick auf eine Zeile - überall außer auf ihren Wert und ihre Schaltflächen - öffnet den Dialog der Variablen,
+  wie **Bearbeiten**. Auf einem Telefon ist jede Variable eine Karte: ihr Name und ihr Wert, darunter ihr Typ, ihr Kanal
+  oder ihre Beschreibung und die Zahl der Programme, mit **Bearbeiten** und **Löschen**.
 - **Alarmmeldungen** stehen oben, solange ein Alarm ausgelöst und nicht bestätigt ist, mit *Bestätigen* je Zeile und
   *Alle bestätigen*; die Zahl steht auch rot bei **Systemvariablen** in der Navigation.
 - **Systemwerte** stehen in derselben Liste und lassen sich nicht ändern.
