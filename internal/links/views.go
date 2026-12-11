@@ -32,7 +32,13 @@ type End struct {
 	Role   string `json:"role,omitempty"`
 	// Single is a virtual channel that is the only one of its output (nothing to combine).
 	Single bool `json:"single,omitempty"`
+	// Central is a virtual key of the central unit (HmIP-RCV-50 and its kin): offered as a sender
+	// in expert view only.
+	Central bool `json:"central,omitempty"`
 }
+
+// IsCentral says whether a device type is the central unit's (its virtual keys).
+func IsCentral(deviceType string) bool { return strings.Contains(deviceType, "RCV-") }
 
 // Row is one link of the list.
 type Row struct {
@@ -49,8 +55,10 @@ type Row struct {
 	Custom       bool             `json:"custom"`
 	Summary      string           `json:"summary"`
 	SummaryParts hdc.SummaryParts `json:"summaryParts"`
-	// Pending: the sender's or the receiver's device has not taken its configuration yet.
+	// Pending: the sender's or the receiver's device has not taken its configuration yet, or
+	// settings Logic made wait for it are not sent yet.
 	Pending bool `json:"pending,omitempty"`
+
 	// Programs are Logic programs that write the same channel (a hint, not an error); none where
 	// the receiver is B or C of an output - a program there is part of the setup.
 	Programs []ProgramRef `json:"programs,omitempty"`
@@ -64,6 +72,8 @@ type InterfaceInfo struct {
 	ReadAt time.Time `json:"read_at"`
 	Error  string    `json:"error,omitempty"`
 	Links  int       `json:"links"`
+	// Revision changes when a link comes, goes or is renamed: a plan names the one it was made from.
+	Revision string `json:"revision"`
 }
 
 // List is the link list.
@@ -96,7 +106,8 @@ func endOf(iface string, st *ifaceState, names *litesource.Names, address, lang 
 	dev, _, _ := strings.Cut(address, ":")
 	c := st.channels[address]
 	e := End{Address: address, Device: dev, Type: c.Type, DeviceType: c.ParentType,
-		Name: names.Name(iface, address), DeviceName: names.Name(iface, dev), Rooms: names.RoomNames(iface, address, lang)}
+		Name: names.Name(iface, address), DeviceName: names.Name(iface, dev), Rooms: names.RoomNames(iface, address, lang),
+		Central: IsCentral(c.ParentType)}
 	if IsVirtualReceiverType(c.Type) {
 		for _, o := range VirtualOutputs(st.devices[dev]) {
 			for _, ch := range o.Channels {
@@ -170,7 +181,8 @@ func (r *Reader) List(ctx context.Context, q Query) (*List, error) {
 		if st == nil {
 			continue
 		}
-		out.Interfaces = append(out.Interfaces, InterfaceInfo{Name: iface, ReadAt: st.at, Error: st.err, Links: len(st.links)})
+		out.Interfaces = append(out.Interfaces, InterfaceInfo{Name: iface, ReadAt: st.at, Error: st.err, Links: len(st.links), Revision: st.rev})
+		waiting := r.waiting(iface)
 		if q.Device != "" && iface != devIface {
 			continue
 		}
@@ -184,7 +196,7 @@ func (r *Reader) List(ctx context.Context, q Query) (*List, error) {
 			row := Row{Interface: iface, Name: l.Name, Description: l.Description, Flags: l.Flags,
 				Sender: endOf(iface, st, names, l.Sender, q.Lang), Receiver: endOf(iface, st, names, l.Receiver, q.Lang)}
 			row.Internal = row.Sender.Device == row.Receiver.Device
-			row.Pending = pending[iface+"/"+row.Sender.Device] || pending[iface+"/"+row.Receiver.Device]
+			row.Pending = pending[iface+"/"+row.Sender.Device] || pending[iface+"/"+row.Receiver.Device] || waiting[l.Sender+"|"+l.Receiver]
 			if v, err := r.view(ctx, iface, st, l, q.Lang); err != nil {
 				row.Error = err.Error()
 				row.Custom = true
@@ -227,6 +239,10 @@ type Detail struct {
 	SenderParamset   *Paramset `json:"sender_paramset,omitempty"`
 	// Queries are the answers to the engine's LinkTypeQueries, as data.
 	Queries QueryAnswers `json:"queries"`
+	// LinksRevision is the interface's link list this was read from: a plan names it.
+	LinksRevision string `json:"links_revision"`
+	// New: the link is not made yet (Draft); the values are the description's defaults.
+	New bool `json:"new,omitempty"`
 }
 
 // Paramset is a paramset with its description.
@@ -267,15 +283,12 @@ func (r *Reader) Link(ctx context.Context, iface, sender, receiver, lang string)
 	if err != nil {
 		return nil, err
 	}
-	d := &Detail{SenderEnd: end(st, sender), ReceiverEnd: end(st, receiver),
-		Queries: QueryAnswers{Master: map[string]Paramset{}, ChannelMode: map[string]string{}, LinkParamsetID: map[string]string{}, Linked: [][2]string{}}}
+	d := newDetail(st, sender, receiver)
 	for _, row := range list.Links {
 		if row.Sender.Address == sender {
 			d.Row = row
 		}
 	}
-	q := r.queries(ctx, iface, st)
-	d.Types = hdc.ProfileTypes(iface, d.ReceiverEnd, d.SenderEnd, q)
 	desc, err := r.description(ctx, iface, st, receiver, "LINK")
 	if err != nil {
 		return nil, err
@@ -291,6 +304,20 @@ func (r *Reader) Link(ctx context.Context, iface, sender, receiver, lang string)
 			d.SenderParamset = &Paramset{Values: v, Description: sd}
 		}
 	}
+	r.answerQueries(ctx, iface, st, d)
+	return d, nil
+}
+
+func newDetail(st *ifaceState, sender, receiver string) *Detail {
+	return &Detail{SenderEnd: end(st, sender), ReceiverEnd: end(st, receiver), LinksRevision: st.rev,
+		Queries: QueryAnswers{Master: map[string]Paramset{}, ChannelMode: map[string]string{}, LinkParamsetID: map[string]string{}, Linked: [][2]string{}}}
+}
+
+// answerQueries fills in the profile types and what the engine's LinkTypeQueries ask.
+func (r *Reader) answerQueries(ctx context.Context, iface string, st *ifaceState, d *Detail) {
+	sender, receiver := d.SenderEnd.Address, d.ReceiverEnd.Address
+	q := r.queries(ctx, iface, st)
+	d.Types = hdc.ProfileTypes(iface, d.ReceiverEnd, d.SenderEnd, q)
 	for _, a := range []string{sender, receiver} {
 		if m, ok := q.Master(a); ok {
 			d.Queries.Master[a] = Paramset{Values: m.Values, Description: m.Description}
@@ -303,7 +330,120 @@ func (r *Reader) Link(ctx context.Context, iface, sender, receiver, lang string)
 	if g := d.SenderEnd.Group; g != "" && q.Linked(g, receiver) {
 		d.Queries.Linked = append(d.Queries.Linked, [2]string{g, receiver})
 	}
+}
+
+// ErrNoPair says two channels cannot be linked (their roles do not meet, or one is no channel).
+var ErrNoPair = errors.New("these channels cannot be linked")
+
+// Draft answers what the editor needs for a link that is not made yet: both ends, the receiver's
+// (and the sender's) LINK description with its defaults as the values, the profile types and the
+// engine's reads. A pair that is linked already answers the link itself.
+func (r *Reader) Draft(ctx context.Context, iface, sender, receiver, lang string) (*Detail, error) {
+	if err := r.ensure(ctx); err != nil {
+		return nil, err
+	}
+	states, _ := r.snapshot()
+	st := states[iface]
+	if st == nil || iface == r.Own {
+		return nil, ErrNotFound
+	}
+	if _, ok := linkedIn(st, pair{sender, receiver}); ok {
+		return r.Link(ctx, iface, sender, receiver, lang)
+	}
+	sc, ok1 := st.channels[sender]
+	rc, ok2 := st.channels[receiver]
+	if !ok1 || !ok2 {
+		return nil, ErrNotFound
+	}
+	if sender == receiver || !strings.Contains(sender, ":") || !strings.Contains(receiver, ":") || !rolesMeet(sc.SourceRoles, rc.TargetRoles) {
+		return nil, ErrNoPair
+	}
+	names := r.namesOf(ctx)
+	d := newDetail(st, sender, receiver)
+	d.New = true
+	d.Row = Row{Interface: iface, Sender: endOf(iface, st, names, sender, lang), Receiver: endOf(iface, st, names, receiver, lang),
+		Custom: true, SummaryParts: hdc.SummaryParts{Values: []string{}}}
+	d.Internal = d.Sender.Device == d.Receiver.Device
+	desc, err := r.description(ctx, iface, st, receiver, "LINK")
+	if err != nil {
+		return nil, err
+	}
+	d.ReceiverParamset = &Paramset{Values: defaults(desc), Description: desc}
+	if hasParamset(sc, "LINK") {
+		if sd, err := r.description(ctx, iface, st, sender, "LINK"); err == nil && len(sd) > 0 {
+			d.SenderParamset = &Paramset{Values: defaults(sd), Description: sd}
+		}
+	}
+	r.answerQueries(ctx, iface, st, d)
 	return d, nil
+}
+
+// defaults are a description's DEFAULT values (an enum's as its index).
+func defaults(desc map[string]ParamDesc) map[string]any {
+	out := map[string]any{}
+	for name, d := range desc {
+		if d.Default == nil {
+			continue
+		}
+		if c, err := coerce(ParamDesc{Type: d.Type, ValueList: d.ValueList, Special: d.Special}, d.Default); err == nil {
+			out[name] = c
+		} else {
+			out[name] = d.Default
+		}
+	}
+	return out
+}
+
+// Senders answers the channels that can be the sender of a link: a link source role and a
+// partner with a matching target role on the same interface.
+func (r *Reader) Senders(ctx context.Context, lang string) ([]Candidate, error) {
+	if err := r.ensure(ctx); err != nil {
+		return nil, err
+	}
+	states, order := r.snapshot()
+	names := r.namesOf(ctx)
+	out := []Candidate{}
+	for _, iface := range order {
+		st := states[iface]
+		if st == nil {
+			continue
+		}
+		targets := map[string]bool{}
+		for a, c := range st.channels {
+			if strings.Contains(a, ":") {
+				for role := range roles(c.TargetRoles) {
+					targets[role] = true
+				}
+			}
+		}
+		for a, c := range st.channels {
+			if !strings.Contains(a, ":") || c.SourceRoles == "" {
+				continue
+			}
+			meet := false
+			for role := range roles(c.SourceRoles) {
+				meet = meet || targets[role]
+			}
+			if meet {
+				out = append(out, Candidate{End: endOf(iface, st, names, a, lang), Interface: iface})
+			}
+		}
+	}
+	sortCandidates(out)
+	return out, nil
+}
+
+func sortCandidates(out []Candidate) {
+	sort.Slice(out, func(a, b int) bool {
+		x, y := strings.ToLower(out[a].DeviceName+" "+out[a].Name), strings.ToLower(out[b].DeviceName+" "+out[b].Name)
+		if x != y {
+			return x < y
+		}
+		if out[a].Interface != out[b].Interface {
+			return out[a].Interface < out[b].Interface
+		}
+		return channelLess(out[a].Address, out[b].Address)
+	})
 }
 
 // Candidate is a possible partner of a channel.
@@ -385,13 +525,7 @@ func (r *Reader) Candidates(ctx context.Context, channel string, asSender bool, 
 		}
 		out = append(out, cand)
 	}
-	sort.Slice(out, func(a, b int) bool {
-		x, y := strings.ToLower(out[a].DeviceName+" "+out[a].Name), strings.ToLower(out[b].DeviceName+" "+out[b].Name)
-		if x != y {
-			return x < y
-		}
-		return channelLess(out[a].Address, out[b].Address)
-	})
+	sortCandidates(out)
 	return out, nil
 }
 

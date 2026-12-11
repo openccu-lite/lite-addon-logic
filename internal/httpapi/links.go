@@ -3,6 +3,7 @@ package httpapi
 import (
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"io/fs"
@@ -28,10 +29,22 @@ type Links interface {
 	Outputs(ctx context.Context, device string) ([]links.OutputRef, error)
 	Output(ctx context.Context, iface, id, lang string) (*links.Output, error)
 	Refresh(ctx context.Context, iface string) error
+	Senders(ctx context.Context, lang string) ([]links.Candidate, error)
+	Draft(ctx context.Context, iface, sender, receiver, lang string) (*links.Detail, error)
+	Check(ctx context.Context, plan links.Plan) (links.Plan, error)
+	Apply(ctx context.Context, plan links.Plan, who string) (*links.Result, error)
+	Remove(ctx context.Context, iface, sender, receiver, who string) (*links.Snapshot, error)
+	Test(ctx context.Context, iface, sender, receiver string, long bool) error
+}
+
+// Journal is the link journal (links.Journal).
+type Journal interface {
+	List(q links.JournalQuery) ([]links.Entry, error)
 }
 
 type linksAPI struct {
-	l Links
+	l       Links
+	journal Journal
 }
 
 func (a *linksAPI) routes(mux *http.ServeMux) {
@@ -39,6 +52,13 @@ func (a *linksAPI) routes(mux *http.ServeMux) {
 	handle(mux, "POST /api/v1/links/reload", a.reload)
 	handle(mux, "GET /api/v1/links/candidates", a.candidates)
 	handle(mux, "GET /api/v1/links/{iface}/{sender}/{receiver}", a.link)
+	handle(mux, "GET /api/v1/links/senders", a.senders)
+	handle(mux, "GET /api/v1/links/draft", a.draft)
+	handle(mux, "GET /api/v1/links/journal", a.journalList)
+	handle(mux, "POST /api/v1/links/plan", a.plan)
+	handle(mux, "POST /api/v1/links/apply", a.apply)
+	handle(mux, "DELETE /api/v1/links/{iface}/{sender}/{receiver}", a.remove)
+	handle(mux, "POST /api/v1/links/{iface}/{sender}/{receiver}/test", a.test)
 	handle(mux, "GET /api/v1/outputs", a.outputs)
 	handle(mux, "GET /api/v1/outputs/{iface}/{id}", a.output)
 }
@@ -52,8 +72,19 @@ func lang(r *http.Request) string {
 
 // linksFail answers an error of the reader.
 func linksFail(w http.ResponseWriter, err error) {
-	if errors.Is(err, links.ErrNotFound) {
+	var check *links.CheckError
+	switch {
+	case errors.Is(err, links.ErrNotFound):
 		addonkit.WriteError(w, http.StatusNotFound, "not-found", "no such link, channel or output")
+		return
+	case errors.Is(err, links.ErrChanged):
+		addonkit.WriteError(w, http.StatusConflict, "changed", err.Error())
+		return
+	case errors.Is(err, links.ErrNoPair):
+		addonkit.WriteError(w, http.StatusUnprocessableEntity, "invalid", err.Error())
+		return
+	case errors.As(err, &check):
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": "invalid", "message": check.Error(), "problems": check.Problems})
 		return
 	}
 	addonkit.WriteError(w, http.StatusBadGateway, "system", "the system did not answer: "+err.Error())
@@ -68,7 +99,12 @@ func (a *linksAPI) list(w http.ResponseWriter, r *http.Request) {
 		linksFail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, struct {
+		*links.List
+		// CanChange: this session may change links (configure and above).
+		CanChange bool   `json:"can_change"`
+		Tier      string `json:"tier"`
+	}{out, canChange(r), tierOf(r)})
 }
 
 // reload reads every interface's links again (the page's "Reload").
@@ -130,6 +166,168 @@ func (a *linksAPI) output(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// The session's tier decides what it may do with links (decided 2026-12-11): configure and above
+// make, change and remove them; operate sees them and may set a virtual channel's level; read only
+// sees. The kit's session names admin, user and guest - openccu-lite's administer is admin, its
+// configure and operate are both user - so a user session is taken as operate: it cannot be told
+// from configure, and a write must not open up by doubt. (Logic's page asks for admin today, so
+// only administer sessions reach these routes; the check holds where that ever changes.)
+func tierOf(r *http.Request) string {
+	s := addonkit.FromRequest(r)
+	if s == nil {
+		// development without the session check
+		return "administer"
+	}
+	switch s.Level {
+	case addonkit.LevelAdmin:
+		return "administer"
+	case addonkit.LevelUser:
+		return "operate"
+	}
+	return "read"
+}
+
+func canChange(r *http.Request) bool {
+	t := tierOf(r)
+	return t == "administer" || t == "configure"
+}
+
+// who names the session's user for the journal.
+func who(r *http.Request) string {
+	if s := addonkit.FromRequest(r); s != nil {
+		if s.Token != "" {
+			return "token:" + s.Token
+		}
+		return s.User
+	}
+	return ""
+}
+
+// mayWrite refuses a plan this session may not apply: link, info, add, remove and rule steps need
+// configure, a level operate.
+func mayWrite(w http.ResponseWriter, r *http.Request, plan links.Plan) bool {
+	t := tierOf(r)
+	need := "operate"
+	for _, s := range plan.Steps {
+		if s.Op != "level" {
+			need = "configure"
+		}
+	}
+	ok := t == "administer" || t == "configure" || (need == "operate" && t == "operate")
+	if !ok {
+		addonkit.WriteError(w, http.StatusForbidden, "forbidden", "changing direct links needs the level "+need+"; this session has "+t)
+	}
+	return ok
+}
+
+// senders are the channels that can send to a link.
+func (a *linksAPI) senders(w http.ResponseWriter, r *http.Request) {
+	out, err := a.l.Senders(r.Context(), lang(r))
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"senders": out})
+}
+
+// draft is a link not made yet (?iface=&sender=&receiver=): what the editor needs to offer its
+// profiles; a pair that is linked answers its link.
+func (a *linksAPI) draft(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	if q.Get("iface") == "" || q.Get("sender") == "" || q.Get("receiver") == "" {
+		addonkit.WriteError(w, http.StatusBadRequest, "invalid", "iface, sender and receiver are needed")
+		return
+	}
+	out, err := a.l.Draft(r.Context(), q.Get("iface"), q.Get("sender"), q.Get("receiver"), lang(r))
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func readPlan(w http.ResponseWriter, r *http.Request) (links.Plan, bool) {
+	var plan links.Plan
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&plan); err != nil || plan.Interface == "" {
+		addonkit.WriteError(w, http.StatusBadRequest, "invalid", "a plan is {interface, revision?, steps}")
+		return plan, false
+	}
+	return plan, true
+}
+
+// plan checks a plan and answers it as it would be written; nothing is written.
+func (a *linksAPI) plan(w http.ResponseWriter, r *http.Request) {
+	plan, ok := readPlan(w, r)
+	if !ok {
+		return
+	}
+	out, err := a.l.Check(r.Context(), plan)
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"plan": out, "can_change": canChange(r)})
+}
+
+// apply applies a plan and answers what became of each step.
+func (a *linksAPI) apply(w http.ResponseWriter, r *http.Request) {
+	plan, ok := readPlan(w, r)
+	if !ok || !mayWrite(w, r, plan) {
+		return
+	}
+	out, err := a.l.Apply(r.Context(), plan, who(r))
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// remove removes a link and answers what it was, with the plan that makes it again.
+func (a *linksAPI) remove(w http.ResponseWriter, r *http.Request) {
+	if !mayWrite(w, r, links.Plan{Steps: []links.Step{{Op: "remove"}}}) {
+		return
+	}
+	out, err := a.l.Remove(r.Context(), r.PathValue("iface"), r.PathValue("sender"), r.PathValue("receiver"), who(r))
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// test lets the receiver act as on a key press of the sender ({long: true} for a long one).
+func (a *linksAPI) test(w http.ResponseWriter, r *http.Request) {
+	if !mayWrite(w, r, links.Plan{Steps: []links.Step{{Op: "link"}}}) {
+		return
+	}
+	var body struct {
+		Long bool `json:"long"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<10)).Decode(&body)
+	if err := a.l.Test(r.Context(), r.PathValue("iface"), r.PathValue("sender"), r.PathValue("receiver"), body.Long); err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+// journalList is the link journal, newest first (?iface=&sender=&receiver=&limit=).
+func (a *linksAPI) journalList(w http.ResponseWriter, r *http.Request) {
+	if a.journal == nil {
+		writeJSON(w, http.StatusOK, map[string]any{"entries": []links.Entry{}})
+		return
+	}
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	out, err := a.journal.List(links.JournalQuery{Interface: q.Get("iface"), Sender: q.Get("sender"), Receiver: q.Get("receiver"), Limit: limit})
+	if err != nil {
+		addonkit.WriteError(w, http.StatusInternalServerError, "failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"entries": out})
 }
 
 // deviceData serves homematic-device-config's data files to the page's engine from dir: each is

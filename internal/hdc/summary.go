@@ -16,6 +16,9 @@ type Param struct {
 	ValueList []string  `json:"VALUE_LIST"`
 	Special   []Special `json:"SPECIAL"`
 	Unit      string    `json:"UNIT"`
+	// Operations is the bit set of what the parameter allows (1 read, 2 write, 4 event); 0 where
+	// the description does not say.
+	Operations int `json:"OPERATIONS"`
 }
 
 // Special is one SPECIAL value of a parameter (NOT_USED …).

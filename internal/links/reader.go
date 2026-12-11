@@ -2,6 +2,8 @@ package links
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -60,6 +62,11 @@ type Reader struct {
 	// again (1 s when zero); Retry how long a failed first read waits (10 s when zero).
 	Settle time.Duration
 	Retry  time.Duration
+	// Gap is the pause between two steps of a plan on a radio interface (300 ms when zero,
+	// none when negative).
+	Gap time.Duration
+	// Journal records the changes made through Logic (nil: none).
+	Journal *Journal
 
 	mu       sync.Mutex
 	ifaces   map[string]*ifaceState
@@ -67,11 +74,15 @@ type Reader struct {
 	revision int64
 	loaded   bool
 	reads    int
+	// applying is the plan lock per interface; deferred the steps waiting for a device
+	applying map[string]*sync.Mutex
+	deferred map[string][]deferredSteps
 }
 
 // ifaceState is what is known of one interface.
 type ifaceState struct {
 	links    []RawLink
+	rev      string                   // the link list's revision: changes when a link comes, goes or is renamed
 	channels map[string]ChannelDesc   // every device and channel by address
 	devices  map[string][]ChannelDesc // a device's channels by the device's address
 	err      string
@@ -184,7 +195,19 @@ func (r *Reader) readInterface(ctx context.Context, name string) *ifaceState {
 			st.err = err.Error()
 		}
 	}
+	st.rev = linksRevision(st.links)
 	return st
+}
+
+// linksRevision is a short digest of a link list (order does not count).
+func linksRevision(links []RawLink) string {
+	lines := make([]string, 0, len(links))
+	for _, l := range links {
+		lines = append(lines, l.Sender+"\x00"+l.Receiver+"\x00"+l.Name+"\x00"+l.Description)
+	}
+	sort.Strings(lines)
+	sum := sha256.Sum256([]byte(strings.Join(lines, "\n")))
+	return hex.EncodeToString(sum[:8])
 }
 
 // ensure reads everything once when nothing was read yet.
@@ -210,6 +233,7 @@ func (r *Reader) Run(ctx context.Context) {
 	}
 	for ctx.Err() == nil {
 		if err := r.Refresh(ctx, ""); err == nil {
+			r.RetryWaiting(ctx)
 			break
 		} else if ctx.Err() == nil {
 			r.logf("the links could not be read: %v", err)
@@ -238,6 +262,11 @@ func (r *Reader) Run(ctx context.Context) {
 				if err := r.Refresh(ctx, iface); err != nil && ctx.Err() == nil {
 					r.logf("the links could not be read: %v", err)
 				}
+				if iface == "" {
+					r.RetryWaiting(ctx)
+				} else {
+					r.retryDeferred(ctx, iface)
+				}
 			}
 			dirty = map[string]bool{}
 		case m, open := <-events:
@@ -248,6 +277,21 @@ func (r *Reader) Run(ctx context.Context) {
 				timer = time.After(settle)
 			}
 		}
+	}
+}
+
+// RetryWaiting sends what waits for a device on every interface, for each link listed now (Run
+// does it after its reads).
+func (r *Reader) RetryWaiting(ctx context.Context) {
+	r.mu.Lock()
+	var ifaces []string
+	for iface := range r.deferred {
+		ifaces = append(ifaces, iface)
+	}
+	r.mu.Unlock()
+	sort.Strings(ifaces)
+	for _, iface := range ifaces {
+		r.retryDeferred(ctx, iface)
 	}
 }
 

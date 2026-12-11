@@ -42,8 +42,12 @@ type Options struct {
 	// DevClock is the engine's clock when it is a fake one (development and the page's tests
 	// only): then /api/v1/dev/clock moves it.
 	DevClock *engine.FakeClock
-	// Links answers the direct links and the outputs (nil: their routes are not served).
-	Links Links
+	// Links answers the direct links and the outputs (nil: their routes are not served);
+	// Journal is the record of the changes made to them.
+	Links   Links
+	Journal Journal
+	// Prefs keeps the account's settings of the addon (prefs.Client, prefs.Memory; nil: 503).
+	Prefs Prefs
 }
 
 // Routes lists every "METHOD /path" the API serves.
@@ -78,8 +82,10 @@ func New(o Options) http.Handler {
 			(&assistantAPI{a: o.Assistant, svc: o.Service}).routes(api)
 		}
 		if o.Links != nil {
-			(&linksAPI{l: o.Links}).routes(api)
+			(&linksAPI{l: o.Links, journal: o.Journal}).routes(api)
 		}
+		handle(api, "GET /api/v1/preferences", s.prefsGet)
+		handle(api, "PUT /api/v1/preferences", s.prefsPut)
 		handle(api, "GET /api/v1/overview", a.overview)
 		handle(api, "POST /api/v1/programs", a.createProgram)
 		handle(api, "PUT /api/v1/programs/{key}", a.updateProgram)

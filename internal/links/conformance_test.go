@@ -40,7 +40,7 @@ func TestVirtualConformance(t *testing.T) {
 			Input struct {
 				Op       string        `json:"op"`
 				Channels []ChannelDesc `json:"channels"`
-				Steps    []Step        `json:"steps"`
+				Steps    []RuleStep    `json:"steps"`
 			} `json:"input"`
 			Expect json.RawMessage `json:"expect"`
 		} `json:"cases"`

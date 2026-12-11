@@ -48,6 +48,10 @@ type Server struct {
 	// sim is the simulator behind the fake (UseSim), procs its interfaces' clients; nil without
 	sim   *Sim
 	procs map[string]*ccusource.Client
+	// late are calls that are carried out and then answered with a timeout, by "iface/method"
+	// (a battery device that has not taken its configuration: the link is made, the answer is a
+	// fault) - how many more times
+	late map[string]int
 }
 
 // Usage answers the counts reportValueUsage set, by "interface/address/parameter": one count per
@@ -327,6 +331,12 @@ func (s *Server) Handler() http.Handler {
 		}
 		if _, _, params, err := decodeRequest(body); err == nil {
 			if res, fault, ok := s.simCall(r.Context(), r.PathValue("interface"), req.Method, params); ok {
+				if fault == nil {
+					s.linkHint(r.PathValue("interface"), req.Method, params)
+					if s.takeLate(r.PathValue("interface"), req.Method) {
+						fault = &rpcFault{-1, "Failure: timeout (the device did not answer)"}
+					}
+				}
 				answer := map[string]any{"jsonrpc": "2.0", "id": req.ID}
 				if fault != nil {
 					answer["error"] = fault

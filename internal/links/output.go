@@ -193,7 +193,7 @@ func (r *Reader) Output(ctx context.Context, iface, id, lang string) (*Output, e
 		}
 	}
 	writers := r.writers()
-	steps := []Step{}
+	steps := []RuleStep{}
 	known := true
 	for _, vc := range vo.Channels {
 		ch := OutputChannel{Letter: vc.Letter, Address: vc.Address, Name: names.Name(iface, vc.Address), Type: vc.Type, Feeders: []Feeder{}}
@@ -252,7 +252,7 @@ func (r *Reader) Output(ctx context.Context, iface, id, lang string) (*Output, e
 		if ch.Rule == "" || ch.Level == nil {
 			known = false
 		} else {
-			steps = append(steps, Step{Rule: ch.Rule, Level: ch.Level.Value})
+			steps = append(steps, RuleStep{Rule: ch.Rule, Level: ch.Level.Value})
 		}
 		o.Channels = append(o.Channels, ch)
 	}

@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -69,6 +70,45 @@ func (f *fakeLinks) Output(ctx context.Context, iface, id, lang string) (*links.
 
 func (f *fakeLinks) Refresh(ctx context.Context, iface string) error {
 	return f.note("refresh")
+}
+
+func (f *fakeLinks) Senders(ctx context.Context, lang string) ([]links.Candidate, error) {
+	if err := f.note("senders " + lang); err != nil {
+		return nil, err
+	}
+	return []links.Candidate{{Interface: "HmIP-RF"}}, nil
+}
+
+func (f *fakeLinks) Draft(ctx context.Context, iface, sender, receiver, lang string) (*links.Detail, error) {
+	if err := f.note("draft " + iface + " " + sender + " " + receiver + " " + lang); err != nil {
+		return nil, err
+	}
+	return &links.Detail{Row: links.Row{Interface: iface}, New: true}, nil
+}
+
+func (f *fakeLinks) Check(ctx context.Context, plan links.Plan) (links.Plan, error) {
+	if err := f.note(fmt.Sprintf("check %s %d", plan.Interface, len(plan.Steps))); err != nil {
+		return plan, err
+	}
+	return plan, nil
+}
+
+func (f *fakeLinks) Apply(ctx context.Context, plan links.Plan, who string) (*links.Result, error) {
+	if err := f.note(fmt.Sprintf("apply %s %d %s", plan.Interface, len(plan.Steps), who)); err != nil {
+		return nil, err
+	}
+	return &links.Result{Interface: plan.Interface, Status: links.StepDone}, nil
+}
+
+func (f *fakeLinks) Remove(ctx context.Context, iface, sender, receiver, who string) (*links.Snapshot, error) {
+	if err := f.note("remove " + iface + " " + sender + " " + receiver + " " + who); err != nil {
+		return nil, err
+	}
+	return &links.Snapshot{Interface: iface, Sender: sender, Receiver: receiver}, nil
+}
+
+func (f *fakeLinks) Test(ctx context.Context, iface, sender, receiver string, long bool) error {
+	return f.note(fmt.Sprintf("test %s %s %s %v", iface, sender, receiver, long))
 }
 
 func TestLinkRoutes(t *testing.T) {

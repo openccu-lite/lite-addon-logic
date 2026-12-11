@@ -14,7 +14,7 @@ import (
 )
 
 // StatusSource is the slice of the kit's client the status uses: the interface processes, and a
-// call to one of them (reads: rpc:read, which the addon's rpc:operate includes).
+// call to one of them (reads: rpc:read, which the addon's rpc:configure includes).
 type StatusSource interface {
 	Interfaces(ctx context.Context) ([]litesource.Interface, error)
 	Call(ctx context.Context, iface, method string, params ...any) (json.RawMessage, error)

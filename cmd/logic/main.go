@@ -28,6 +28,7 @@ import (
 	"github.com/openccu-lite/lite-addon-logic/internal/importer"
 	"github.com/openccu-lite/lite-addon-logic/internal/links"
 	"github.com/openccu-lite/lite-addon-logic/internal/outbound"
+	"github.com/openccu-lite/lite-addon-logic/internal/prefs"
 	"github.com/openccu-lite/lite-addon-logic/internal/regadom"
 	"github.com/openccu-lite/lite-addon-logic/internal/rpciface"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
@@ -165,8 +166,10 @@ func run(o options) error {
 	go status.Run(ctx)
 	// the direct links: read from the interface processes, kept in memory, read again when the
 	// event stream says they changed
+	// the journal of the changes made to them through Logic
+	journal := &links.Journal{Path: filepath.Join(o.confDir, "state", "links-journal.jsonl")}
 	linkReader := &links.Reader{Lite: lite, Own: rpciface.Interface, Data: &hdc.Data{FS: httpapi.DeviceDataFS(o.www)}, Log: logf,
-		Writers: func() map[string][]links.ProgramRef { return programWriters(svc) }}
+		Writers: func() map[string][]links.ProgramRef { return programWriters(svc) }, Journal: journal}
 	go linkReader.Run(ctx)
 	boot := bootID()
 	first := svc.SystemStart(boot)
@@ -225,13 +228,20 @@ func run(o options) error {
 	logf("the interface %s answers on %s", rpciface.Interface, il.Addr())
 
 	wrap := func(h http.Handler) http.Handler { return h }
+	// the account's settings of the addon (the expert view): with the system, in memory without
+	// the session check
+	var userPrefs httpapi.Prefs = &prefs.Client{Base: o.base, Addon: o.id}
+	if o.noSession {
+		userPrefs = &prefs.Memory{}
+	}
 	if !o.noSession {
 		c := addonkit.NewChecker(addonkit.SessionOptions{Base: o.base, Need: addonkit.LevelAdmin, AddonID: o.id, OnRefused: func(r *http.Request, reason string) {
 			logf("refused %s %s: %s", r.Method, r.URL.Path, reason)
 		}})
 		wrap = c.Handler
 	}
-	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock, Links: linkReader}
+	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock, Links: linkReader,
+		Journal: journal, Prefs: userPrefs}
 	// the AI assistant: off (no request, nothing allocated) until a provider is set up
 	backend := httpapi.NewAssistantBackend(ho)
 	ho.Assistant = assistant.New(assistant.Options{Settings: assistant.OpenSettings(o.confDir, logf), Backend: backend, Installation: httpapi.Installation(backend),

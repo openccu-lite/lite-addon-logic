@@ -162,16 +162,28 @@ func (s *Server) simRoutes(mux *http.ServeMux) {
 			_ = json.NewEncoder(w).Encode(fault)
 			return
 		}
-		if hint, ok := linkHints[method]; ok && len(params) > 0 {
-			var addrs []string
-			for _, p := range params[:min(len(params), 2)] {
-				if a, ok := p.(string); ok && strings.Contains(a, ":") {
-					addrs = append(addrs, a)
-				}
-			}
-			s.Lite.Push("updateDevice", map[string]any{"interface": iface, "addresses": addrs, "hint": hint, "ts": time.Now().UTC().Format(time.RFC3339Nano)})
-		}
+		s.linkHint(iface, method, params)
 		_ = json.NewEncoder(w).Encode(map[string]any{"result": res})
+	})
+	// the next calls of a method are carried out and then answered with a timeout: {"iface",
+	// "method", "times"} (times 0 clears)
+	mux.HandleFunc("POST /dev/late", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Iface  string `json:"iface"`
+			Method string `json:"method"`
+			Times  int    `json:"times"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<10)).Decode(&body); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		s.mu.Lock()
+		if s.late == nil {
+			s.late = map[string]int{}
+		}
+		s.late[body.Iface+"/"+body.Method] = body.Times
+		s.mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /dev/scenario/{call}", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
@@ -194,6 +206,37 @@ func (s *Server) simRoutes(mux *http.ServeMux) {
 		w.WriteHeader(status)
 		_, _ = w.Write(res)
 	})
+}
+
+// linkHint sends the updateDevice an interface process sends after a call that changed links (hint
+// 1) or a LINK or MASTER paramset (hint 0).
+func (s *Server) linkHint(iface, method string, params []any) {
+	hint, ok := linkHints[method]
+	if !ok || len(params) == 0 {
+		return
+	}
+	if method == "putParamset" && len(params) > 1 && params[1] == "VALUES" {
+		return
+	}
+	var addrs []string
+	for _, p := range params[:min(len(params), 2)] {
+		if a, ok := p.(string); ok && strings.Contains(a, ":") {
+			addrs = append(addrs, a)
+		}
+	}
+	s.Lite.Push("updateDevice", map[string]any{"interface": iface, "addresses": addrs, "hint": hint, "ts": time.Now().UTC().Format(time.RFC3339Nano)})
+}
+
+// takeLate says whether this call is to be answered late (and counts it).
+func (s *Server) takeLate(iface, method string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := iface + "/" + method
+	if s.late[k] <= 0 {
+		return false
+	}
+	s.late[k]--
+	return true
 }
 
 // SeedLinks names the simulator's lab devices, with rooms, for the direct-link specs.

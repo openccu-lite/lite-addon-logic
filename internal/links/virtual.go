@@ -246,14 +246,14 @@ func CombineLevel(rule string, r, x float64) float64 {
 	return r // LOGIC_INACTIVE
 }
 
-// Step is one channel of a combination: its rule and level.
-type Step struct {
+// RuleStep is one channel of a combination: its rule and level.
+type RuleStep struct {
 	Rule  string  `json:"rule"`
 	Level float64 `json:"level"`
 }
 
 // CombineLevels is the output of a group, (((0 o A) o B) o C), rounded to the 0.5 % a level holds.
-func CombineLevels(steps []Step) float64 {
+func CombineLevels(steps []RuleStep) float64 {
 	r := 0.0
 	for _, s := range steps {
 		r = CombineLevel(s.Rule, r, s.Level)

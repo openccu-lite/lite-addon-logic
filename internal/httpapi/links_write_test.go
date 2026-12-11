@@ -1,0 +1,214 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/hobbyquaker/ccu-addon-kit/go/addonkit"
+
+	"github.com/openccu-lite/lite-addon-logic/internal/links"
+	"github.com/openccu-lite/lite-addon-logic/internal/prefs"
+	"github.com/openccu-lite/lite-addon-logic/internal/service"
+)
+
+func linkEnv(t *testing.T, o Options) (*env, *fakeLinks) {
+	t.Helper()
+	svc, err := service.Open(service.Options{Dir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { svc.Close() })
+	fl := &fakeLinks{}
+	e := &env{t: t, svc: svc, sys: &fakeSystem{}, now: time.Unix(1800000000, 0)}
+	o.Service, o.System, o.Links = svc, e.sys, fl
+	e.srv = newServer(t, o)
+	return e, fl
+}
+
+func TestLinkWriteRoutes(t *testing.T) {
+	j := &links.Journal{Path: filepath.Join(t.TempDir(), "j.jsonl")}
+	_ = j.Add(links.Entry{Action: "create", Interface: "HmIP-RF", Sender: "A:1", Receiver: "B:1"})
+	_ = j.Add(links.Entry{Action: "delete", Interface: "BidCos-RF", Sender: "C:1", Receiver: "D:1"})
+	e, fl := linkEnv(t, Options{Journal: j})
+	plan := map[string]any{"interface": "HmIP-RF", "steps": []map[string]any{{"op": "add", "sender": "A:1", "receiver": "B:1"}}}
+	for _, c := range []struct {
+		method, path string
+		body         any
+		status       int
+		asked        string
+	}{
+		{"GET", "/links/senders?lang=en", nil, 200, "senders en"},
+		{"GET", "/links/draft?iface=HmIP-RF&sender=A:1&receiver=B:1", nil, 200, "draft HmIP-RF A:1 B:1 de"},
+		{"GET", "/links/draft?iface=HmIP-RF", nil, 400, ""},
+		{"POST", "/links/plan", plan, 200, "check HmIP-RF 1"},
+		{"POST", "/links/plan", "no json", 400, ""},
+		{"POST", "/links/plan", map[string]any{"steps": []any{}}, 400, ""},
+		{"POST", "/links/apply", plan, 200, "apply HmIP-RF 1 "},
+		{"POST", "/links/apply", "{", 400, ""},
+		{"DELETE", "/links/HmIP-RF/A:1/B:1", nil, 200, "remove HmIP-RF A:1 B:1 "},
+		{"POST", "/links/HmIP-RF/A:1/B:1/test", map[string]any{"long": true}, 200, "test HmIP-RF A:1 B:1 true"},
+		{"POST", "/links/HmIP-RF/A:1/B:1/test", nil, 200, "test HmIP-RF A:1 B:1 false"},
+	} {
+		fl.asked = nil
+		status, out := e.do(c.method, c.path, c.body)
+		if status != c.status {
+			t.Errorf("%s %s: %d %v", c.method, c.path, status, out)
+		}
+		if c.asked != "" && (len(fl.asked) == 0 || fl.asked[0] != c.asked) {
+			t.Errorf("%s %s asked %v", c.method, c.path, fl.asked)
+		}
+	}
+	// the list says what this session may do (development: everything)
+	if _, out := e.do("GET", "/links", nil); out["can_change"] != true || out["tier"] != "administer" {
+		t.Errorf("list %v", out)
+	}
+	// the journal, newest first, narrowed to one link
+	_, out := e.do("GET", "/links/journal", nil)
+	if es, _ := out["entries"].([]any); len(es) != 2 || es[0].(map[string]any)["action"] != "delete" {
+		t.Errorf("journal %v", out)
+	}
+	_, out = e.do("GET", "/links/journal?iface=HmIP-RF&sender=A:1&receiver=B:1&limit=5", nil)
+	if es, _ := out["entries"].([]any); len(es) != 1 {
+		t.Errorf("one link's journal %v", out)
+	}
+	// what the reader refuses
+	for _, c := range []struct {
+		err    error
+		status int
+		code   string
+	}{
+		{links.ErrChanged, 409, "changed"},
+		{links.ErrNoPair, 422, "invalid"},
+		{&links.CheckError{Problems: []links.Problem{{Step: 0, Parameter: "X", Message: "is above 1"}}}, 422, "invalid"},
+		{links.ErrNotFound, 404, "not-found"},
+		{errors.New("timeout"), 502, "system"},
+	} {
+		fl.fail = c.err
+		for _, p := range []struct {
+			m, path string
+			body    any
+		}{{"POST", "/links/plan", plan}, {"POST", "/links/apply", plan}, {"DELETE", "/links/I/A:1/B:1", nil}, {"POST", "/links/I/A:1/B:1/test", nil}, {"GET", "/links/senders", nil}, {"GET", "/links/draft?iface=I&sender=A:1&receiver=B:1", nil}} {
+			status, out := e.do(p.m, p.path, p.body)
+			if status != c.status || out["error"] != c.code {
+				t.Errorf("%v %s %s: %d %v", c.err, p.m, p.path, status, out)
+			}
+		}
+	}
+	fl.fail = &links.CheckError{Problems: []links.Problem{{Parameter: "X", Message: "is above 1"}}}
+	if _, out := e.do("POST", "/links/plan", plan); out["problems"] == nil {
+		t.Errorf("the problems: %v", out)
+	}
+	// no journal: an empty one; a journal that cannot be read: 500
+	e2, _ := linkEnv(t, Options{})
+	if _, out := e2.do("GET", "/links/journal", nil); out["entries"] == nil {
+		t.Errorf("no journal %v", out)
+	}
+	e3, _ := linkEnv(t, Options{Journal: &links.Journal{Path: t.TempDir()}})
+	if status, _ := e3.do("GET", "/links/journal", nil); status != 500 {
+		t.Errorf("unreadable journal: %d", status)
+	}
+}
+
+// The session's tier: administer changes links, a user session (configure or operate - the kit
+// does not tell them apart) only sets a level, a guest nothing; the journal names who it was.
+func TestLinkTiers(t *testing.T) {
+	fl := &fakeLinks{}
+	a := &linksAPI{l: fl}
+	mux := http.NewServeMux()
+	a.routes(mux)
+	plan := `{"interface":"HmIP-RF","steps":[{"op":"link","sender":"A:1","receiver":"B:1"}]}`
+	level := `{"interface":"HmIP-RF","steps":[{"op":"level","channel":"V:1","parameter":"STATE","value":true}]}`
+	for _, c := range []struct {
+		s           *addonkit.SessionInfo
+		method, url string
+		body        string
+		status      int
+		asked       string
+	}{
+		{&addonkit.SessionInfo{User: "anna", Level: addonkit.LevelAdmin}, "POST", "/api/v1/links/apply", plan, 200, "apply HmIP-RF 1 anna"},
+		{&addonkit.SessionInfo{Token: "ci", Level: addonkit.LevelAdmin}, "DELETE", "/api/v1/links/I/A:1/B:1", "", 200, "remove I A:1 B:1 token:ci"},
+		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "POST", "/api/v1/links/apply", plan, 403, ""},
+		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "POST", "/api/v1/links/apply", level, 200, "apply HmIP-RF 1 bob"},
+		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "DELETE", "/api/v1/links/I/A:1/B:1", "", 403, ""},
+		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "POST", "/api/v1/links/I/A:1/B:1/test", "", 403, ""},
+		{&addonkit.SessionInfo{Level: addonkit.LevelGuest, Public: true}, "POST", "/api/v1/links/apply", level, 403, ""},
+		{&addonkit.SessionInfo{User: "bob", Level: addonkit.LevelUser}, "POST", "/api/v1/links/plan", plan, 200, "check HmIP-RF 1"},
+	} {
+		fl.asked = nil
+		req := httptest.NewRequest(c.method, c.url, strings.NewReader(c.body))
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, addonkit.WithSession(req, c.s))
+		if w.Code != c.status {
+			t.Errorf("%+v %s %s: %d %s", c.s, c.method, c.url, w.Code, w.Body)
+		}
+		if c.asked != "" && (len(fl.asked) == 0 || fl.asked[0] != c.asked) {
+			t.Errorf("%+v asked %v", c.s, fl.asked)
+		}
+	}
+	for _, c := range []struct {
+		s      *addonkit.SessionInfo
+		tier   string
+		change bool
+	}{
+		{&addonkit.SessionInfo{Level: addonkit.LevelAdmin}, "administer", true},
+		{&addonkit.SessionInfo{Level: addonkit.LevelUser}, "operate", false},
+		{&addonkit.SessionInfo{Level: addonkit.LevelGuest}, "read", false},
+	} {
+		req := httptest.NewRequest("GET", "/api/v1/links", nil)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, addonkit.WithSession(req, c.s))
+		var out map[string]any
+		_ = json.Unmarshal(w.Body.Bytes(), &out)
+		if out["tier"] != c.tier || out["can_change"] != c.change {
+			t.Errorf("%v: %v", c.s.Level, out)
+		}
+	}
+}
+
+func TestPrefsRoutes(t *testing.T) {
+	e, _ := linkEnv(t, Options{Prefs: &prefs.Memory{}})
+	if _, out := e.do("GET", "/preferences", nil); len(out) != 0 {
+		t.Errorf("none yet: %v", out)
+	}
+	if status, out := e.do("PUT", "/preferences", map[string]any{"links_expert": true}); status != 200 || out["links_expert"] != true {
+		t.Errorf("put: %d %v", status, out)
+	}
+	if _, out := e.do("GET", "/preferences", nil); out["links_expert"] != true {
+		t.Errorf("kept: %v", out)
+	}
+	if status, _ := e.do("PUT", "/preferences", "[1]"); status < 400 || status >= 500 {
+		t.Errorf("not an object: %d", status)
+	}
+	if status, _ := e.do("PUT", "/preferences", strings.Repeat("x", prefs.MaxBytes+10)); status != 413 {
+		t.Errorf("too large: %d", status)
+	}
+	e2, _ := linkEnv(t, Options{})
+	for _, m := range []string{"GET", "PUT"} {
+		if status, _ := e2.do(m, "/preferences", map[string]any{}); status != 503 {
+			t.Errorf("%s without a store: %d", m, status)
+		}
+	}
+	e3, _ := linkEnv(t, Options{Prefs: failingPrefs{}})
+	for _, m := range []string{"GET", "PUT"} {
+		if status, _ := e3.do(m, "/preferences", map[string]any{}); status != 502 {
+			t.Errorf("%s failing: %d", m, status)
+		}
+	}
+}
+
+type failingPrefs struct{}
+
+func (failingPrefs) Get(context.Context, *addonkit.SessionInfo) (json.RawMessage, error) {
+	return nil, errors.New("down")
+}
+
+func (failingPrefs) Put(context.Context, *addonkit.SessionInfo, []byte) (json.RawMessage, error) {
+	return nil, errors.New("down")
+}
