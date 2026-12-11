@@ -38,6 +38,8 @@ type Links interface {
 	// the assistant's (task 87): what two channels can be, a proposal's plan
 	PairOf(ctx context.Context, sender, receiver, lang string) (*links.Pair, error)
 	Compose(ctx context.Context, iface, revision string, changes []links.Change, lang string) (*links.Composed, error)
+	// config pending, live (task 98)
+	Pending(ctx context.Context, devices []string) ([]links.PendingDevice, error)
 }
 
 // Journal is the link journal (links.Journal).
@@ -58,6 +60,7 @@ func (a *linksAPI) routes(mux *http.ServeMux) {
 	handleOpen(mux, "GET /api/v1/links/senders", a.senders)
 	handleOpen(mux, "GET /api/v1/links/draft", a.draft)
 	handleOpen(mux, "GET /api/v1/links/journal", a.journalList)
+	handleOpen(mux, "GET /api/v1/links/pending", a.pending)
 	handleOpen(mux, "POST /api/v1/links/plan", a.plan)
 	handleOpen(mux, "POST /api/v1/links/apply", a.apply)
 	handleOpen(mux, "DELETE /api/v1/links/{iface}/{sender}/{receiver}", a.remove)
@@ -145,6 +148,22 @@ func (a *linksAPI) link(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// pending answers the configuration state of devices (?device=Interface/ADDRESS, repeated): the
+// page's config-pending notice asks it every few seconds while it is shown.
+func (a *linksAPI) pending(w http.ResponseWriter, r *http.Request) {
+	devices := r.URL.Query()["device"]
+	if len(devices) == 0 {
+		addonkit.WriteError(w, http.StatusBadRequest, "invalid", "device is needed")
+		return
+	}
+	out, err := a.l.Pending(r.Context(), devices)
+	if err != nil {
+		linksFail(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"devices": out})
 }
 
 // outputs lists a device's outputs (?device=Interface/ADDRESS).

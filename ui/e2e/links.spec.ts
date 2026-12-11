@@ -30,7 +30,7 @@ test('the marks: a program on the same channel, a device that waits, the letter 
     await expect(flur.getByTestId('marks')).toHaveAttribute('title', /⚠ Program: Also switched by: Flur nachts aus/);
     await expect(flur.getByTestId('flag-program')).toBeVisible();
     const office = row(page, '00000000000009:1', '00000000000004:4');
-    await expect(office.getByTestId('marks')).toHaveAttribute('title', /waits for device/);
+    await expect(office.getByTestId('marks')).toHaveAttribute('title', /waiting for device/);
     // A of an output that combines three channels is shown with its letter
     await expect(flur.getByTestId('marks')).toHaveAttribute('title', /^A: Virtual channel A of the output$/m);
     // the marks keep their box: a row with one mark is as tall as one with three

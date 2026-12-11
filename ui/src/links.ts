@@ -6,6 +6,7 @@ import type {Paramset as Values, ParamsetDescription} from 'homematic-device-con
 import {t} from 'occulite-ui/i18n';
 
 import type {Mark, Program} from './model.js';
+import {deviceKey, guidanceText, type PendingDeviceState} from './pending-watch.svelte.js';
 
 /** One end of a link, in the user's words. */
 export interface LinkEnd {
@@ -51,6 +52,8 @@ export interface LinkRow {
     summary: string;
     summaryParts: SummaryParts;
     pending?: boolean;
+    /** The sender's and the receiver's devices whose CONFIG_PENDING is set (as the list was read). */
+    pending_devices?: string[];
     programs?: ProgramRef[];
     error?: string;
 }
@@ -252,13 +255,58 @@ export function roleText(role: string): string {
     return '';
 }
 
+/** The device names of a link's two ends, by device address (for the config-pending notice). */
+export function endDevices(row: LinkRow): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const e of [row.sender, row.receiver]) if (e.device_name) out[e.device] = e.device_name;
+    return out;
+}
+
+/** The devices of link ends, each once, with their names (a result's config-pending notice). */
+export function endsDevices(ends: readonly LinkEnd[]): {devices: string[]; names: Record<string, string>} {
+    const names: Record<string, string> = {};
+    for (const e of ends) if (e.device_name) names[e.device] = e.device_name;
+    return {devices: [...new Set(ends.map((e) => e.device))], names};
+}
+
+/** The devices of an output view's config-pending notice: the actuator, then the senders linked to its channels. */
+export function outputDevices(o: Output): string[] {
+    const senders = o.channels.flatMap((c) => c.feeders.filter((f) => f.kind === 'link' && f.sender).map((f) => f.sender!.split(':')[0]!));
+    return [...new Set([o.device, ...senders])];
+}
+
+/** Their names, by device address, where the output knows them (the actuator's). */
+export function outputNames(o: Output): Record<string, string> {
+    return o.device_name ? {[o.device]: o.device_name} : {};
+}
+
+/** A row's "waiting for device" pill: per device that waits, named, what to do about it - live where the devices
+ * were asked since the list was read; "transmitted" once all of them took their data. */
+export function pendingMark(row: LinkRow, live: Record<string, PendingDeviceState> = {}): Mark | null {
+    const devices = row.pending_devices ?? [];
+    if (devices.length === 0) {
+        return row.pending ? {id: 'pending', label: t('waiting for device'), kind: 'warn', title: t('The device has not taken its configuration yet.')} : null;
+    }
+    const states = devices.map((d) => live[deviceKey(row.interface, d)]);
+    const done = states.every((s) => s !== undefined && !s.pending);
+    const lines = devices.map((d, i) => {
+        const s = states[i];
+        const end = [row.sender, row.receiver].find((e) => e.device === d);
+        const name = s?.name || end?.device_name || d;
+        const what = s === undefined ? t('The device has not taken its configuration yet.') : s.pending ? guidanceText(s) : t('transmitted');
+        return `${name}: ${what}`;
+    });
+    return {id: 'pending', label: done ? t('transmitted') : t('waiting for device'), kind: done ? 'ok' : 'warn', title: lines.join('\n')};
+}
+
 /** The marks of a link row, what needs attention first (in the expert view with channel numbers). */
-export function linkMarks(row: LinkRow, expert = false): Mark[] {
+export function linkMarks(row: LinkRow, expert = false, live: Record<string, PendingDeviceState> = {}): Mark[] {
     const out: Mark[] = [];
     if (row.error) out.push({id: 'error', label: t('not readable'), kind: 'bad', title: row.error});
     if (row.programs?.length)
         out.push({id: 'program', label: '⚠ ' + t('Program'), kind: 'warn', title: t('Also switched by: {names}', {names: row.programs.map((p) => p.name).join(', ')})});
-    if (row.pending) out.push({id: 'pending', label: t('waits for device'), kind: 'warn', title: t('The device has not taken its configuration yet.')});
+    const waiting = pendingMark(row, live);
+    if (waiting) out.push(waiting);
     if (row.custom) out.push({id: 'expert', label: t('Expert'), kind: 'lgc-pill-expert', title: t('The values match no profile: own setting (expert).')});
     const letter = letterText(row.receiver, expert);
     if (letter) out.push({id: 'letter', label: letter, kind: '', title: t('Virtual channel {letter} of the output', {letter: row.receiver.letter ?? ''})});

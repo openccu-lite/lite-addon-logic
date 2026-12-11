@@ -12,6 +12,7 @@ export const TOPICS = [
     'links-editor',
     'links-expert',
     'links-journal',
+    'links-pending',
     'outputs',
     'bridges',
     'lists',

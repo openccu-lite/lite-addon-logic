@@ -25,7 +25,9 @@ type ChannelDesc struct {
 	Version    int      `json:"VERSION"`
 	Paramsets  []string `json:"PARAMSETS"`
 	Flags      int      `json:"FLAGS"`
-	Group      string   `json:"GROUP"`
+	// RxMode is RX_MODE: how a device takes configuration data (nil where it is not given).
+	RxMode *int   `json:"RX_MODE,omitempty"`
+	Group  string `json:"GROUP"`
 	// SourceRoles and TargetRoles are the link roles, space-separated in the description.
 	SourceRoles string `json:"LINK_SOURCE_ROLES"`
 	TargetRoles string `json:"LINK_TARGET_ROLES"`

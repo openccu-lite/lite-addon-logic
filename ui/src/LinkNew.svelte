@@ -13,10 +13,11 @@
 
     import HelpLink from './HelpLink.svelte';
     import LinkResults from './LinkResults.svelte';
+    import PendingNotice from './PendingNotice.svelte';
     import {ApiError, del, get, post} from './api.js';
     import {createPlan, newLinkItem, parseNewLink, proposedName, type Edit, type Plan, type PlanResult, type Snapshot} from './link-edit.js';
     import {applyPairs, common, fitsChosen, madePairs, pairKey, pairStatus, pairText, pairsOf, pairsSummary, removePairs, undoRemoved, type PairResult} from './link-multi.js';
-    import {endName, letterText, type LinkDetail, type LinkEnd} from './links.js';
+    import {endName, endsDevices, letterText, type LinkDetail, type LinkEnd} from './links.js';
     import {userPrefs} from './prefs.svelte.js';
 
     interface Candidate extends LinkEnd {
@@ -188,6 +189,8 @@
     const names = $derived(Object.fromEntries(chosen.map((c) => [c.address, endName(c)])));
     const senderNames = $derived(Object.fromEntries(chosenSenders.map((c) => [c.address, endName(c)])));
     const summary = $derived(results ? pairsSummary(results) : null);
+    // the devices a result's config-pending notice watches: every sender's and receiver's (task 98)
+    const involved = $derived(endsDevices([...chosenSenders, ...chosen]));
 
     // the whole set removed again, and that removal undone - as often as wanted: after an undo the
     // pairs made again can be removed once more
@@ -234,6 +237,7 @@
             {#if summary?.status === 'pending'}<p class="lgc-muted lgc-small">{t('The rest is sent when the device has taken the link; the list marks it until then.')}</p>{/if}
         </div>
         {#if setText}<p class="lgc-notice" role="status" data-testid="link-new-set-message">{setText}</p>{/if}
+        <PendingNotice iface={asked.iface} devices={involved.devices} names={involved.names} testId="link-new-pending" />
         <div class="lgc-actions">
             {#if removedSet}
                 <button class="hmm-button" onclick={undoSet} disabled={busy} data-testid="link-new-undo-set">{t('Undo')}</button>
@@ -244,6 +248,7 @@
         </div>
     {:else if result && result.status !== 'failed'}
         <LinkResults {result} {names} />
+        <PendingNotice iface={asked.iface} devices={involved.devices} names={involved.names} testId="link-new-pending" />
         <div class="lgc-actions">
             {#if chosen.length === 1}
                 <button class="hmm-button lgc-primary" onclick={() => onopen(`${asked.iface}/${asked.sender}/${chosen[0]!.address}`)} data-testid="link-new-open">{t('Show the link')}</button>

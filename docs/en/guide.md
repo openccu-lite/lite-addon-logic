@@ -1029,8 +1029,8 @@ link through Logic, and when ([Changes](#links-journal)).
 - **Marks** on a line, each of a fixed width:
   - **⚠ Program** - a Logic program switches the same channel. Often that is meant (a program switches off at night
     what a key switched on); it is worth knowing all the same.
-  - **waits for device** - a battery-powered device has not taken its configuration yet. Press a key on the device
-    to wake it.
+  - **waiting for device** - a device has not taken its configuration yet; the tooltip names it and says what to do
+    ([Configuration data waiting for a device](#links-pending)). Once it has, the mark says **transmitted**.
   - **Expert** - the values match no profile ("own setting"); the link does what its values say.
   - **A**, **B**, **C** with a role - the receiver is a virtual channel of an output ([Outputs](#outputs)).
 - **Internal links** - a device's own keys to its output - and links from the central unit's virtual keys are
@@ -1081,7 +1081,8 @@ one after the other, and says per receiver what became of it:
 - **set up** - the link is in the device; where the device reads a value back other than it was written, its name
   is shown.
 - **waits for device** - a battery-powered device is asleep. The link is made; the rest is sent when the device has
-  taken it - press a key on the device or wait until it wakes up. Until then the list marks it.
+  taken it - press a key on the device or wait until it wakes up. Until then the list marks it, and a notice under
+  the result names each device that waits ([Configuration data waiting for a device](#links-pending)).
 - **failed** - nothing was kept. When a step goes wrong, Logic undoes everything it had already done for this
   request; **a half set-up link never stays behind**. Whatever could not be undone is named in the message.
 
@@ -1128,6 +1129,30 @@ entries.
 
 Changes made elsewhere - in a CCU's WebUI, in another program - are not in it; the devices keep the links themselves.
 The last 500 entries are kept.
+
+### <a id="links-pending"></a>Configuration data waiting for a device
+
+A device takes what Logic writes for a link - the link itself, its values, a rule - when it is reached. A
+battery device that sleeps takes it later; until then the system marks it with *configuration data ready for
+transmission*. Logic shows that wherever it writes:
+
+- on a **link's page**, for its sender and its receiver;
+- in the **output view**, for the actuator and the senders linked to it;
+- under the **result** of a new link;
+- in the **list**, as the mark *waiting for device*; its tooltip says the same as the notice.
+
+The notice names each device that waits and says what to do, by the kind of device:
+
+- **mains-powered and wired devices** take the data by themselves within a few seconds; if the notice stays, check
+  the power supply, the radio range or the bus;
+- **devices the system wakes by radio** and **thermostats and weather sensors** take it by themselves, usually within
+  a few minutes; pressing the device's system or teach-in button is faster;
+- **battery remotes and wall switches**: press a key on the device;
+- **battery sensors** (contacts, motion detectors): trigger them once;
+- **devices that only listen while set to configuration**: press their teach-in button.
+
+The state is asked of the system every few seconds while the notice is shown: once the device has taken the data,
+the notice says *configuration data transmitted* in the same place, until the page is left.
 
 ### <a id="outputs"></a>Outputs and virtual channels: what drives this output?
 

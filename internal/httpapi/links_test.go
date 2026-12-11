@@ -125,6 +125,13 @@ func (f *fakeLinks) Compose(ctx context.Context, iface, revision string, changes
 	return &links.Composed{Plan: links.Plan{Interface: iface}}, nil
 }
 
+func (f *fakeLinks) Pending(ctx context.Context, devices []string) ([]links.PendingDevice, error) {
+	if err := f.note("pending " + strings.Join(devices, ",")); err != nil {
+		return nil, err
+	}
+	return []links.PendingDevice{{Interface: "HmIP-RF", Address: "A", Pending: true}}, nil
+}
+
 func TestLinkRoutes(t *testing.T) {
 	svc, err := service.Open(service.Options{Dir: t.TempDir()})
 	if err != nil {
@@ -148,6 +155,8 @@ func TestLinkRoutes(t *testing.T) {
 		{"GET", "/outputs?device=HmIP-RF/X", 200, "outputs HmIP-RF/X"},
 		{"GET", "/outputs", 400, ""},
 		{"GET", "/outputs/HmIP-RF/X:1?lang=en", 200, "output HmIP-RF X:1 en"},
+		{"GET", "/links/pending?device=HmIP-RF/A&device=HmIP-RF/B:1", 200, "pending HmIP-RF/A,HmIP-RF/B:1"},
+		{"GET", "/links/pending", 400, ""},
 	} {
 		fl.asked = nil
 		status, out := e.do(c.method, c.path, nil)
@@ -164,7 +173,7 @@ func TestLinkRoutes(t *testing.T) {
 		status int
 	}{{links.ErrNotFound, 404}, {errors.New("timeout"), 502}} {
 		fl.fail = c.err
-		for _, p := range [][2]string{{"GET", "/links"}, {"POST", "/links/reload"}, {"GET", "/links/candidates?sender=x"}, {"GET", "/links/I/A:1/B:1"}, {"GET", "/outputs?device=I/X"}, {"GET", "/outputs/I/X:1"}} {
+		for _, p := range [][2]string{{"GET", "/links"}, {"POST", "/links/reload"}, {"GET", "/links/candidates?sender=x"}, {"GET", "/links/I/A:1/B:1"}, {"GET", "/outputs?device=I/X"}, {"GET", "/outputs/I/X:1"}, {"GET", "/links/pending?device=I/X"}} {
 			if status, _ := e.do(p[0], p[1], nil); status != c.status {
 				t.Errorf("%v %s: %d", c.err, p[1], status)
 			}

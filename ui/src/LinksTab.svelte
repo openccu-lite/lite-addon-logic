@@ -19,6 +19,7 @@
     import type {PlanResult, Snapshot} from './link-edit.js';
     import {GROUPINGS, endName, linkGroups, linkItem, linkMarks, outputItem, type LinkList, type LinksQuery} from './links.js';
     import {removed} from './links-state.svelte.js';
+    import {deviceKey, pendingStates, watchPending} from './pending-watch.svelte.js';
     import {userPrefs} from './prefs.svelte.js';
 
     let {
@@ -62,6 +63,9 @@
     });
 
     const expert = $derived(userPrefs.expert);
+    // the devices the list marks as waiting are asked live while it is shown (task 98)
+    const pendingKeys = $derived(list && !item ? [...new Set(list.links.flatMap((r) => (r.pending_devices ?? []).map((d) => deviceKey(r.interface, d))))] : []);
+    $effect(() => watchPending(pendingKeys));
     const canChange = $derived(list?.can_change ?? false);
     const groups = $derived(list ? linkGroups(list.links, query, i18n.language, expert) : []);
 
@@ -186,7 +190,7 @@
                                     {#if query.group === 'sender'}→ {endName(other)}{:else if query.group === 'receiver'}{endName(other)} →{:else}{endName(r.sender)} → {endName(r.receiver)}{/if}
                                 </button>
                                 <span class="lgc-link-summary" data-testid="link-summary"><LinkSummary view={r} /></span>
-                                <Marks marks={linkMarks(r, expert)} />
+                                <Marks marks={linkMarks(r, expert, pendingStates)} />
                                 {#if r.receiver.output && !r.receiver.single}
                                     <button class="lgc-linklike lgc-small" onclick={() => (item = outputItem(r.interface, r.receiver.output!))} title={t('What drives this output?')} data-testid="link-output">{t('Output')}</button>
                                 {:else}

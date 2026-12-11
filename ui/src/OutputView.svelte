@@ -6,8 +6,9 @@
     import {i18n, t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
+    import PendingNotice from './PendingNotice.svelte';
     import {ApiError, get} from './api.js';
-    import {feederText, formula, levelText, powerupText, reportTime, roleText, ruleWord, type Output} from './links.js';
+    import {feederText, formula, levelText, outputDevices, outputNames, powerupText, reportTime, roleText, ruleWord, type Output} from './links.js';
 
     let {
         iface,
@@ -51,6 +52,7 @@
             <strong>{t('Output')}: {levelText(out.result?.value, out.family)}</strong>
             {#if out.result?.at}<span class="lgc-muted lgc-small">({t('reported {time}', {time: reportTime(out.result.at, i18n.language)})})</span>{/if}
         </p>
+        {#key out.interface + '/' + out.id}<PendingNotice iface={out.interface} devices={outputDevices(out)} names={outputNames(out)} testId="output-pending" />{/key}
         <div class="lgc-tablewrap">
             <table class="lgc-output-table" data-testid="output-channels">
                 <thead>

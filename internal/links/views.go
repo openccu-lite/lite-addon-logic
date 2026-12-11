@@ -3,6 +3,7 @@ package links
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -58,6 +59,9 @@ type Row struct {
 	// Pending: the sender's or the receiver's device has not taken its configuration yet, or
 	// settings Logic made wait for it are not sent yet.
 	Pending bool `json:"pending,omitempty"`
+	// PendingDevices are the sender's and the receiver's devices whose CONFIG_PENDING is set (the
+	// page asks them live for its notice, task 98).
+	PendingDevices []string `json:"pending_devices,omitempty"`
 
 	// Programs are Logic programs that write the same channel (a hint, not an error); none where
 	// the receiver is B or C of an output - a program there is part of the setup.
@@ -196,7 +200,12 @@ func (r *Reader) List(ctx context.Context, q Query) (*List, error) {
 			row := Row{Interface: iface, Name: l.Name, Description: l.Description, Flags: l.Flags,
 				Sender: endOf(iface, st, names, l.Sender, q.Lang), Receiver: endOf(iface, st, names, l.Receiver, q.Lang)}
 			row.Internal = row.Sender.Device == row.Receiver.Device
-			row.Pending = pending[iface+"/"+row.Sender.Device] || pending[iface+"/"+row.Receiver.Device] || waiting[l.Sender+"|"+l.Receiver]
+			for _, dev := range []string{row.Sender.Device, row.Receiver.Device} {
+				if pending[iface+"/"+dev] && !slices.Contains(row.PendingDevices, dev) {
+					row.PendingDevices = append(row.PendingDevices, dev)
+				}
+			}
+			row.Pending = len(row.PendingDevices) > 0 || waiting[l.Sender+"|"+l.Receiver]
 			if v, err := r.view(ctx, iface, st, l, q.Lang); err != nil {
 				row.Error = err.Error()
 				row.Custom = true

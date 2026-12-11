@@ -253,10 +253,19 @@ func (s *Server) SeedLinks(ctx context.Context) error {
 	for _, n := range simNames {
 		l.SetName(n[0], n[1], n[2:]...)
 	}
-	// the office's wall switch has not taken its configuration yet
+	// the office's wall switch has not taken its configuration yet: in the state store and in
+	// the simulator, which the page asks live (task 98)
 	for _, e := range l.State {
 		if e["address"] == "00000000000009:0" && e["datapoint"] == "CONFIG_PENDING" {
 			e["value"] = true
+		}
+	}
+	s.mu.Lock()
+	sim := s.sim
+	s.mu.Unlock()
+	if sim != nil {
+		if _, err := sim.Scenario(ctx, "setConfigPending", "hmip", "00000000000009", map[string]any{"sticky": true}); err != nil {
+			return err
 		}
 	}
 	// the switch actuator's first output: B (14:3) joins by AND, and the week program switches B

@@ -1105,8 +1105,9 @@ eine Zeile öffnet sie zum Ändern, Testen und Löschen ([Verknüpfung anlegen u
 - **Hinweise** an einer Zeile, je einer in fester Breite:
   - **⚠ Programm** - ein Logic-Programm schaltet denselben Kanal. Oft ist das gewollt (ein Programm schaltet nachts
     aus, was eine Taste eingeschaltet hat); gut zu wissen ist es trotzdem.
-  - **wartet auf Gerät** - ein batteriebetriebenes Gerät hat seine Konfiguration noch nicht übernommen. Eine Taste am
-    Gerät drücken, damit es aufwacht.
+  - **wartet auf Gerät** - ein Gerät hat seine Konfiguration noch nicht übernommen; der Tooltip nennt es und sagt, was
+    zu tun ist ([Konfigurationsdaten warten auf ein Gerät](#links-pending)). Hat es sie übernommen, steht dort
+    **übertragen**.
   - **Experte** - die Werte passen zu keinem Profil („eigene Einstellung“); die Verknüpfung tut, was ihre Werte sagen.
   - **A**, **B**, **C** mit einer Rolle - der Empfänger ist ein virtueller Kanal eines Ausgangs
     ([Ausgänge](#outputs)).
@@ -1160,7 +1161,8 @@ legt die Verknüpfungen an, eine nach der anderen, und sagt je Empfänger, was d
   wurde, steht sein Name dabei.
 - **wartet auf Gerät** - ein batteriebetriebenes Gerät schläft. Die Verknüpfung ist angelegt; der Rest wird gesendet,
   sobald das Gerät sie übernommen hat - eine Taste am Gerät drücken oder warten, bis es aufwacht. Bis dahin ist sie in
-  der Liste markiert.
+  der Liste markiert, und ein Hinweis unter dem Ergebnis nennt jedes Gerät, das wartet
+  ([Konfigurationsdaten warten auf ein Gerät](#links-pending)).
 - **fehlgeschlagen** - nichts ist geblieben. Ging ein Schritt schief, nimmt Logic alles zurück, was es für diesen
   Auftrag schon getan hat; es bleibt **nie eine halb eingerichtete Verknüpfung** zurück. Ließ sich etwas nicht
   zurücknehmen, steht es in der Meldung.
@@ -1210,6 +1212,30 @@ Werten. Die Seite einer Verknüpfung zeigt ihre eigenen Einträge.
 
 Änderungen an anderer Stelle - in der WebUI einer CCU, in einem anderen Programm - stehen nicht darin; die
 Verknüpfungen selbst halten die Geräte. Aufbewahrt werden die letzten 500 Einträge.
+
+### <a id="links-pending"></a>Konfigurationsdaten warten auf ein Gerät
+
+Ein Gerät übernimmt, was Logic für eine Verknüpfung schreibt - die Verknüpfung selbst, ihre Werte, eine Regel -,
+sobald es erreicht wird. Ein Batteriegerät, das schläft, übernimmt es später; bis dahin meldet das System
+*Konfigurationsdaten stehen zur Übertragung an*. Logic zeigt das überall, wo es schreibt:
+
+- auf der **Seite einer Verknüpfung**, für ihren Sender und ihren Empfänger;
+- in der **Ausgangsansicht**, für den Aktor und die mit ihm verknüpften Sender;
+- unter dem **Ergebnis** einer neuen Verknüpfung;
+- in der **Liste** als Hinweis *wartet auf Gerät*; sein Tooltip sagt dasselbe wie der Hinweis.
+
+Der Hinweis nennt jedes Gerät, das wartet, und sagt, was zu tun ist - nach der Art des Geräts:
+
+- **Netz- und Wired-Geräte** übernehmen die Daten in wenigen Sekunden von selbst; bleibt die Meldung, Stromversorgung,
+  Funkreichweite oder Bus prüfen;
+- **Geräte, die das System per Funk weckt**, und **Thermostate und Wettersensoren** übernehmen sie von selbst, meist
+  innerhalb weniger Minuten; schneller geht es mit der System- oder Anlerntaste am Gerät;
+- **batteriebetriebene Fernbedienungen und Wandtaster**: eine Taste am Gerät drücken;
+- **batteriebetriebene Sensoren** (Kontakte, Bewegungsmelder): einmal auslösen;
+- **Geräte, die nur im Konfigurationsmodus empfangen**: kurz die Anlerntaste drücken.
+
+Solange der Hinweis zu sehen ist, fragt Logic den Zustand alle paar Sekunden beim System ab: Hat das Gerät die Daten
+übernommen, sagt der Hinweis an derselben Stelle *Konfigurationsdaten übertragen*, bis die Seite verlassen wird.
 
 ### <a id="outputs"></a>Ausgänge und virtuelle Kanäle: Was steuert diesen Ausgang?
 

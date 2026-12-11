@@ -25,6 +25,10 @@
   it and presses them while the key is pressed: short switches, held dims or moves; two keys (up and down) or one key
   that turns. Each bridge shows its state, has test presses and is removed with its links. Bridges of
   ccu-addon-longpressdim are taken over when the page is opened and stay inactive until longpressdim is removed.
+- **Configuration data waiting for a device** is shown wherever Logic writes - on a link's page, in the output view,
+  under a new link's result and as the list's mark - with each device named and what to do about it by its kind
+  (wait, press a key, trigger the sensor, press the system or teach-in button). The notice follows the device live
+  and says *transmitted* once it has taken the data.
 - **A journal of link changes** (*Changes*): who changed which link through Logic, when, and what it was before and
   after; a link's page shows its own entries.
 - **An expert view** (*Settings → Direct links*), kept with the user account: a device's internal links, the central

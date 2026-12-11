@@ -25,7 +25,7 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
     "@lezer/highlight": "1.2.5",
-    "homematic-device-config": "file:vendor/homematic-device-config-0.1.0-08564e0.tgz",
+    "homematic-device-config": "file:vendor/homematic-device-config-0.1.0-202f418.tgz",
     "leaflet": "1.9.4",
     "occulite-ui": "^0.4.0",
     "svelte": "^5.57.0"
@@ -37,7 +37,7 @@
     "@types/leaflet": "1.9.23",
     "@types/node": "^22.20.5",
     "@vitest/coverage-v8": "^5.0.0",
-    "hm-simulator": "git+https://github.com/hobbyquaker/hm-simulator.git#2d149222dc74ecce6294704b14c77d49ec2a1943",
+    "hm-simulator": "git+https://github.com/hobbyquaker/hm-simulator.git#43f83b596bd9bd91992fb01189cdbf4449f9b03c",
     "jsdom": "^30.0.1",
     "svelte-check": "^4.7.6",
     "typescript": "^5.9.3",

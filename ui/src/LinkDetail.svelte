@@ -9,12 +9,14 @@
     import ConfirmDialog from './ConfirmDialog.svelte';
     import HelpLink from './HelpLink.svelte';
     import LinkResults from './LinkResults.svelte';
+    import PendingNotice from './PendingNotice.svelte';
+    import {pendingStates} from './pending-watch.svelte.js';
     import LinkSummary from 'homematic-device-config/svelte/LinkSummary';
     import LinksJournal from './LinksJournal.svelte';
     import Marks from './Marks.svelte';
     import {ApiError, del, get, post} from './api.js';
     import {changePlan, type Edit, type PlanResult, type Snapshot} from './link-edit.js';
-    import {endName, letterText, linkMarks, type LinkDetail} from './links.js';
+    import {endDevices, endName, letterText, linkMarks, type LinkDetail} from './links.js';
     import {userPrefs} from './prefs.svelte.js';
 
     let {
@@ -139,7 +141,7 @@
         </h2>
         <div class="lgc-row lgc-link-head">
             <span class="lgc-link-summary" data-testid="link-detail-summary"><LinkSummary view={detail} /></span>
-            <Marks marks={linkMarks(detail, expert)} />
+            <Marks marks={linkMarks(detail, expert, pendingStates)} />
         </div>
         <dl class="lgc-link-ends">
             <dt>{t('Sender')}</dt>
@@ -153,9 +155,9 @@
                 {/if}
             </dd>
         </dl>
-        {#if detail.pending}
-            <p class="lgc-notice" data-testid="link-pending">{t('The device has not taken its configuration yet: a battery device takes it when a key on it is pressed or when it wakes up.')}</p>
-        {/if}
+        {#key detail.interface + '/' + detail.sender.address + '/' + detail.receiver.address}
+            <PendingNotice iface={detail.interface} devices={[detail.sender.device, detail.receiver.device]} known={detail.pending_devices} names={endDevices(detail)} testId="link-pending" />
+        {/key}
         {#if detail.programs?.length}
             <p class="lgc-notice" data-testid="link-programs">
                 ⚠ {t('Logic programs switch the same channel:')}

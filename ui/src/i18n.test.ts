@@ -1,10 +1,13 @@
 import {readdirSync, readFileSync} from 'node:fs';
 import {describe, expect, it} from 'vitest';
 
+import {PENDING_MESSAGES} from 'homematic-device-config/engine';
+
 import {MESSAGES} from './messages.js';
 
+// homematic-device-config's config-pending words come with it (pending-watch adds them)
 const has = (key: string) => {
-    const e = MESSAGES[key] as {de?: string; en?: string} | undefined;
+    const e = (MESSAGES[key] ?? (PENDING_MESSAGES as Record<string, unknown>)[key]) as {de?: string; en?: string} | undefined;
     return !!e?.de && !!e?.en;
 };
 

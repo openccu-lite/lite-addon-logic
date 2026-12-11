@@ -5,7 +5,9 @@ import {FetchDataSource} from './hdc-source.js';
 import {
     durationText,
     emptyLinksQuery,
+    endDevices,
     endName,
+    endsDevices,
     feederText,
     formula,
     letterText,
@@ -14,7 +16,10 @@ import {
     linkItem,
     linkMarks,
     linksQueryString,
+    outputDevices,
     outputItem,
+    outputNames,
+    pendingMark,
     parseLinksQuery,
     powerupText,
     programChannels,
@@ -26,6 +31,7 @@ import {
     weekdaysText,
     type LinkEnd,
     type LinkRow,
+    type Output,
 } from './links.js';
 import {MESSAGES} from './messages.js';
 
@@ -93,6 +99,38 @@ describe('the marks', () => {
         expect(linkMarks(r, true).find((m) => m.id === 'letter')!.label).toBe('B (3) · Sperre');
         expect(linkMarks(r)[1]!.title).toBe('Auch geschaltet von: Flur');
         expect(linkMarks(row(end('A:1'), end('B:1')))).toEqual([]);
+    });
+});
+
+describe('config pending', () => {
+    const sw = end('S:1', {device_name: 'Wandtaster'});
+    const live = (pending: boolean) => ({
+        'HmIP-RF/S': {interface: 'HmIP-RF', address: 'S', name: 'Taster Büro', pending, type: 'HMIP-WRC2', rx_mode: 4, channels: ['KEY_TRANSCEIVER'], maintenance_params: ['LOW_BAT', 'CONFIG_PENDING']},
+    });
+    it('names every device that waits, with what to do, and says when it took the data', () => {
+        const r = row(sw, end('R:4'), {pending: true, pending_devices: ['S']});
+        // before the devices were asked: what the list read
+        expect(pendingMark(r)).toEqual({id: 'pending', label: 'wartet auf Gerät', kind: 'warn', title: 'Wandtaster: Das Gerät hat seine Konfiguration noch nicht übernommen.'});
+        // asked: the battery key device wants a key pressed (the name the system gives wins)
+        expect(pendingMark(r, live(true))!.title).toBe('Taster Büro: Drücken Sie eine Taste am Gerät; dann übernimmt es die Daten. Hilft das nicht, kurz die Systemtaste am Gerät drücken.');
+        expect(pendingMark(r, live(false))).toEqual({id: 'pending', label: 'übertragen', kind: 'ok', title: 'Taster Büro: übertragen'});
+        // a device without a name in the answer or the ends: its address
+        expect(pendingMark(row(end('S:1'), end('R:4'), {pending_devices: ['S']}))!.title).toMatch(/^S: /);
+        // a link only Logic waits for (its settings are not sent yet)
+        expect(pendingMark(row(sw, end('R:4'), {pending: true}))!.label).toBe('wartet auf Gerät');
+        expect(pendingMark(row(sw, end('R:4')))).toBeNull();
+        expect(linkMarks(r, false, live(false)).map((m) => m.label)).toEqual(['übertragen']);
+    });
+    it('finds the devices of links and outputs', () => {
+        expect(endDevices(row(sw, end('R:4')))).toEqual({S: 'Wandtaster'});
+        expect(endsDevices([sw, end('S:2', {device_name: 'Wandtaster'}), end('R:4')])).toEqual({devices: ['S', 'R'], names: {S: 'Wandtaster'}});
+        const o = {interface: 'HmIP-RF', id: 'A:1', device: 'A', device_name: 'Aktor', family: 'switch', combinable: true, channels: [
+            {address: 'A:2', type: 'V', feeders: [{kind: 'link', sender: 'S:1'}, {kind: 'program', program: 'p'}, {kind: 'internal', sender: 'A:1'}]},
+            {address: 'A:3', type: 'V', feeders: [{kind: 'link', sender: 'T:2'}, {kind: 'link', sender: 'S:2'}]},
+        ]} as unknown as Output;
+        expect(outputDevices(o)).toEqual(['A', 'S', 'T']);
+        expect(outputNames(o)).toEqual({A: 'Aktor'});
+        expect(outputNames({...o, device_name: undefined})).toEqual({});
     });
 });
 
