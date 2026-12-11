@@ -36,11 +36,13 @@ var secretRef = regexp.MustCompile(`\{secret:[a-z0-9-]+\}`)
 
 type assistantApplier struct {
 	page *pageAPI
+	// links composes, checks and applies link proposals (nil: none)
+	links Links
 }
 
 // NewAssistantApplier makes the assistant's way to check and write proposals.
 func NewAssistantApplier(o Options) assistant.Applier {
-	return &assistantApplier{page: &pageAPI{svc: o.Service, sys: o.System}}
+	return &assistantApplier{page: &pageAPI{svc: o.Service, sys: o.System}, links: o.Links}
 }
 
 func problemsError(problems []service.Problem) error {

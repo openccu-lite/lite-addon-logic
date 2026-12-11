@@ -21,7 +21,7 @@ import (
 // MaxProposals is how many proposals one conversation keeps.
 var MaxProposals = 30
 
-// The kinds of a proposal.
+// The kinds of a proposal (and KindLinks).
 const (
 	KindProgram  = "program"
 	KindVariable = "variable"
@@ -112,6 +112,9 @@ type DraftView struct {
 	Error string `json:"error,omitempty"`
 	// Written is the revision of the file as applied (for the undo).
 	Written string `json:"-"`
+	// Links is a link proposal's part (kind links); the program fields above are then its
+	// hybrid program, if it has one.
+	Links *LinkDraft `json:"links,omitempty"`
 }
 
 // Proposals answers a conversation's proposals, oldest first.
@@ -182,6 +185,9 @@ func (a *Assistant) apply(ctx context.Context, c *Conversation, id, user string,
 	if d == nil {
 		return v, err
 	}
+	if v.Kind == KindLinks {
+		return a.applyLinks(ctx, c, d, v, user)
+	}
 	key, rev, err := a.o.Applier.Apply(ctx, v, user)
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -223,6 +229,9 @@ func (a *Assistant) Undo(ctx context.Context, c *Conversation, id, user string) 
 	d, v, err := c.takeDraft(id, Applied)
 	if d == nil {
 		return v, err
+	}
+	if v.Kind == KindLinks {
+		return a.undoLinks(ctx, c, d, v, user)
 	}
 	err = a.o.Applier.Undo(ctx, v, user)
 	c.mu.Lock()

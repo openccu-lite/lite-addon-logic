@@ -248,7 +248,7 @@ func run(o options) error {
 	// the AI assistant: off (no request, nothing allocated) until a provider is set up
 	backend := httpapi.NewAssistantBackend(ho)
 	ho.Assistant = assistant.New(assistant.Options{Settings: assistant.OpenSettings(o.confDir, logf), Backend: backend, Installation: httpapi.Installation(backend),
-		Applier: httpapi.NewAssistantApplier(ho), Notes: assistant.OpenNotes(o.confDir, nil, logf),
+		Applier: httpapi.NewAssistantApplier(ho), Links: httpapi.NewAssistantLinks(ho), Notes: assistant.OpenNotes(o.confDir, nil, logf),
 		UserAgent: "lite-addon-logic/" + version, Log: logf})
 	defer ho.Assistant.Close()
 	h := httpapi.New(ho)

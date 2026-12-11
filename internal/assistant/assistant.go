@@ -50,8 +50,11 @@ type Options struct {
 	Backend  Backend
 	// Notes are the memory notes (nil: none).
 	Notes *Notes
-	// Applier checks and applies proposals (nil: proposals are off).
+	// Applier checks and applies proposals (nil: proposals are off); when it is a LinkApplier
+	// too, link proposals are on.
 	Applier Applier
+	// Links answers the link tools (nil: no link tools).
+	Links LinkReader
 	// UserAgent is sent to the providers.
 	UserAgent string
 	// Now is the time (time.Now when nil).
@@ -281,6 +284,16 @@ func (a *Assistant) toolSet() map[string]*tool {
 	if a.o.Applier != nil {
 		for k, v := range proposalTools() {
 			all[k] = v
+		}
+	}
+	if a.o.Links != nil {
+		for k, v := range linkTools() {
+			all[k] = v
+		}
+		if a.linkApplier() != nil {
+			for k, v := range linkProposalTools() {
+				all[k] = v
+			}
 		}
 	}
 	if a.o.Notes != nil && !a.o.Settings.Config().NoNotes {

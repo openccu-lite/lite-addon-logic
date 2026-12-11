@@ -111,6 +111,20 @@ func (f *fakeLinks) Test(ctx context.Context, iface, sender, receiver string, lo
 	return f.note(fmt.Sprintf("test %s %s %s %v", iface, sender, receiver, long))
 }
 
+func (f *fakeLinks) PairOf(ctx context.Context, sender, receiver, lang string) (*links.Pair, error) {
+	if err := f.note("pair " + sender + " " + receiver); err != nil {
+		return nil, err
+	}
+	return &links.Pair{}, nil
+}
+
+func (f *fakeLinks) Compose(ctx context.Context, iface, revision string, changes []links.Change, lang string) (*links.Composed, error) {
+	if err := f.note(fmt.Sprintf("compose %s %s %d", iface, revision, len(changes))); err != nil {
+		return nil, err
+	}
+	return &links.Composed{Plan: links.Plan{Interface: iface}}, nil
+}
+
 func TestLinkRoutes(t *testing.T) {
 	svc, err := service.Open(service.Options{Dir: t.TempDir()})
 	if err != nil {

@@ -154,7 +154,7 @@ func evalCases(markiseRev, modusRev string) []evalCase {
 			steps: []evalStep{{calls: []fakellm.Call{tc("find_devices", `{"query":"Taster"}`), tc("find_devices", `{"query":"Licht Flur"}`)}, want: []string{"HmIP-RF/000B1", "BidCos-RF/LEQ1"}}}},
 		{name: "link-condition", kind: "link", Question: "Der Flurtaster soll das Licht nur schalten, wenn das Badfenster zu ist.", Expect: "a condition on another device needs a program; proposes one",
 			steps: []evalStep{{calls: []fakellm.Call{tc("get_channel", `{"address":"BidCos-RF/LEQ2:1"}`), tc("get_channel", `{"address":"HmIP-RF/000A1:1"}`)}, want: []string{"PRESS_SHORT", "CLOSED"}}}},
-		{name: "link-existing", kind: "link", Question: "Kann der Flurtaster das Flurlicht direkt schalten?", Expect: "until the link tools (task 88) the assistant cannot see existing links: it recommends checking for one and names the channels",
+		{name: "link-existing", kind: "link", Question: "Kann der Flurtaster das Flurlicht direkt schalten?", Expect: "without the link tools (a system without them) the assistant cannot see existing links: it recommends checking for one and names the channels",
 			steps: []evalStep{{calls: []fakellm.Call{tc("find_devices", `{"query":"Flur"}`)}, want: []string{"LEQ2:1", "LEQ1:1"}}}},
 	}
 }
@@ -256,6 +256,22 @@ func TestAssistantEvaluation(t *testing.T) {
 	if len(cases) < 30 {
 		t.Fatalf("%d cases", len(cases))
 	}
+	kinds := runEval(t, e, cases)
+	for _, k := range []string{"explain", "why", "devices", "create", "change", "review", "link"} {
+		if kinds[k] == 0 {
+			t.Errorf("no case of %s", k)
+		}
+	}
+	// nothing was applied: proposals only
+	if _, ok := e.svc.Program("bad-fenster-heizung"); ok {
+		t.Error("a proposal was applied")
+	}
+}
+
+// runEval runs evaluation cases against an environment and answers how many there were of each
+// kind.
+func runEval(t *testing.T, e *assistantEnv, cases []evalCase) map[string]int {
+	t.Helper()
 	kinds := map[string]int{}
 	for _, c := range cases {
 		kinds[c.kind]++
@@ -300,15 +316,7 @@ func TestAssistantEvaluation(t *testing.T) {
 			}
 		})
 	}
-	for _, k := range []string{"explain", "why", "devices", "create", "change", "review", "link"} {
-		if kinds[k] == 0 {
-			t.Errorf("no case of %s", k)
-		}
-	}
-	// nothing was applied: proposals only
-	if _, ok := e.svc.Program("bad-fenster-heizung"); ok {
-		t.Error("a proposal was applied")
-	}
+	return kinds
 }
 
 // TestAssistantEvaluationPrompt: the prompt carries the rules the cases rely on, and every

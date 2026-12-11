@@ -35,6 +35,9 @@ type Links interface {
 	Apply(ctx context.Context, plan links.Plan, who string) (*links.Result, error)
 	Remove(ctx context.Context, iface, sender, receiver, who string) (*links.Snapshot, error)
 	Test(ctx context.Context, iface, sender, receiver string, long bool) error
+	// the assistant's (task 87): what two channels can be, a proposal's plan
+	PairOf(ctx context.Context, sender, receiver, lang string) (*links.Pair, error)
+	Compose(ctx context.Context, iface, revision string, changes []links.Change, lang string) (*links.Composed, error)
 }
 
 // Journal is the link journal (links.Journal).
