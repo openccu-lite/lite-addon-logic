@@ -32,6 +32,9 @@
   WebUI's options, or, when it cannot be reached, later automatically (cancellable on its page) or from the system
   only; before the click the dialog names its direct links and the programs, system variables and device helpers of
   Logic that use it. A Homematic device takes the place of a broken one of its type with *Exchange*.
+- The addon now asks for the API scopes `rpc:admin` (was `rpc:configure`, which it includes) and `system:read`:
+  teaching out, exchanging and the device firmware need the first, the pairing attempts, the downloaded firmware and
+  the heating groups the second.
 - **One pause between the radio's write commands for everything**: direct links, device settings and the function
   test take turns per interface, and a program's write keeps the same pause after them.
 - The package carries `THIRD_PARTY_NOTICES`: every Go module and npm package in it, with its licence.
