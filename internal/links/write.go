@@ -46,6 +46,8 @@ type Plan struct {
 	// plan whose list changed since is refused (ErrChanged). Empty: not compared.
 	Revision string `json:"revision,omitempty"`
 	Steps    []Step `json:"steps"`
+	// Note goes into the journal's entries of the plan (the assistant's proposals say so).
+	Note string `json:"note,omitempty"`
 }
 
 // Problem is why a step cannot be done.
@@ -166,7 +168,7 @@ func (r *Reader) Check(ctx context.Context, plan Plan) (Plan, error) {
 	if plan.Revision != "" && plan.Revision != st.rev {
 		return plan, ErrChanged
 	}
-	out := Plan{Interface: plan.Interface, Revision: plan.Revision, Steps: make([]Step, len(plan.Steps))}
+	out := Plan{Interface: plan.Interface, Revision: plan.Revision, Steps: make([]Step, len(plan.Steps)), Note: plan.Note}
 	var problems []Problem
 	bad := func(i int, param, msg string) {
 		problems = append(problems, Problem{Step: i, Parameter: param, Message: msg})

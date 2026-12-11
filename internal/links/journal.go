@@ -320,19 +320,29 @@ func (r *Reader) journalPlan(ctx context.Context, iface string, st *ifaceState, 
 				}
 			}
 		}
+		a.entry.Note = plan.Note
 		if a.status == StepFailed {
-			a.entry.Note = failure(res)
+			a.entry.Note = joinNote(plan.Note, failure(res))
 		}
 		r.journalAdd(a.entry)
 	}
 	for _, c := range channels {
 		a := byChannel[c]
 		a.entry.Status, a.entry.User = a.status, who
+		a.entry.Note = plan.Note
 		if a.status == StepFailed {
-			a.entry.Note = failure(res)
+			a.entry.Note = joinNote(plan.Note, failure(res))
 		}
 		r.journalAdd(a.entry)
 	}
+}
+
+// joinNote puts a plan's note and a failure together.
+func joinNote(note, fault string) string {
+	if note == "" || fault == "" {
+		return note + fault
+	}
+	return note + "; " + fault
 }
 
 // failure is the first failed step's fault.

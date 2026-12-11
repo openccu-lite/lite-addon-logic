@@ -186,6 +186,10 @@ var LogicRules = []string{
 // RuleOf answers the rule a MASTER value names: the index getParamset answers, or the name.
 func RuleOf(v any) (string, bool) {
 	switch x := v.(type) {
+	case int:
+		if x >= 0 && x < len(LogicRules) {
+			return LogicRules[x], true
+		}
 	case float64:
 		if x == math.Trunc(x) && x >= 0 && int(x) < len(LogicRules) {
 			return LogicRules[int(x)], true

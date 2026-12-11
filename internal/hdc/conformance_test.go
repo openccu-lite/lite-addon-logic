@@ -149,3 +149,97 @@ func TestConformance(t *testing.T) {
 		t.Fatalf("only %d link cases ran", n)
 	}
 }
+
+// TestConformanceApply runs homematic-device-config's apply cases: what a profile writes when it
+// is chosen (EasyModeEngine.applyProfile), the problems it reports and the profile the values are
+// detected as afterwards - the assistant's link proposals are completed with ApplyProfile.
+func TestConformanceApply(t *testing.T) {
+	pkg := packageDir(t)
+	data := packageData(t)
+	var corpus struct {
+		Descriptions map[string]map[string]Param `json:"descriptions"`
+	}
+	readJSON(t, filepath.Join(pkg, "fixtures", "descriptions.json"), &corpus)
+	var cases struct {
+		Cases []struct {
+			ID    string `json:"id"`
+			Kind  string `json:"kind"`
+			Input struct {
+				ReceiverType string         `json:"receiverType"`
+				SenderType   string         `json:"senderType"`
+				ProfileID    int            `json:"profileId"`
+				Description  string         `json:"description"`
+				Current      map[string]any `json:"current"`
+				KeepCurrent  *bool          `json:"keepCurrent"`
+			} `json:"input"`
+			Expect struct {
+				Writes   map[string]any `json:"writes"`
+				Problems []struct {
+					Param string `json:"param"`
+					Code  string `json:"code"`
+				} `json:"problems"`
+				Detected *int `json:"detected"`
+			} `json:"expect"`
+		} `json:"cases"`
+	}
+	readJSON(t, filepath.Join(pkg, "fixtures", "cases", "apply.json"), &cases)
+	n := 0
+	for _, c := range cases.Cases {
+		if c.Kind != "apply" {
+			continue
+		}
+		n++
+		in := c.Input
+		desc, ok := corpus.Descriptions[in.Description]
+		if !ok {
+			t.Fatalf("%s: no description %s", c.ID, in.Description)
+		}
+		profiles := data.ProfilesFor(in.ReceiverType, in.SenderType)
+		var p *Profile
+		for i := range profiles {
+			if profiles[i].ID == in.ProfileID {
+				p = &profiles[i]
+			}
+		}
+		if p == nil {
+			t.Fatalf("%s: no profile %d", c.ID, in.ProfileID)
+		}
+		current := in.Current
+		if current == nil {
+			current = Defaults(desc)
+		}
+		keep := in.KeepCurrent == nil || *in.KeepCurrent
+		values, problems := ApplyProfile(*p, current, desc, keep)
+		writes := map[string]any{}
+		for k, v := range values {
+			// JavaScript's !==: a number and its text differ
+			if cur, ok := current[k]; !ok || cur != v {
+				writes[k] = v
+			}
+		}
+		if !reflect.DeepEqual(writes, c.Expect.Writes) {
+			t.Errorf("%s: writes\n got %v\nwant %v", c.ID, writes, c.Expect.Writes)
+		}
+		got := make([]string, len(problems))
+		for i, pr := range problems {
+			got[i] = pr.Param + "/" + pr.Code
+		}
+		want := make([]string, len(c.Expect.Problems))
+		for i, pr := range c.Expect.Problems {
+			want[i] = pr.Param + "/" + pr.Code
+		}
+		if !reflect.DeepEqual(got, want) && !(len(got) == 0 && len(want) == 0) {
+			t.Errorf("%s: problems %v, want %v", c.ID, got, want)
+		}
+		var detected *int
+		if d := DetectProfile(values, profiles); d != nil {
+			detected = &d.ID
+		}
+		if (detected == nil) != (c.Expect.Detected == nil) || (detected != nil && *detected != *c.Expect.Detected) {
+			t.Errorf("%s: detected %v, want %v", c.ID, detected, c.Expect.Detected)
+		}
+	}
+	if n < 50 {
+		t.Fatalf("only %d apply cases ran", n)
+	}
+}
