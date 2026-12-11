@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **The daemon reaches the system's API at its own address** (`http://127.0.0.1:8183`, as openccu-lite documents it
+  for addons) instead of through the web server; `-system` still takes another.
 - **Which programs use a device**: `#/programs?device=<interface>/<address>` narrows the program list to the programs
   that name the device or one of its channels (with `:<channel>` to one channel), with the device's name on top and
   **✕** for all programs again. Other software asks the interface: `listProgramsUsing(address)` answers the programs

@@ -64,7 +64,11 @@ func main() {
 	flag.StringVar(&o.id, "id", "logic", "the addon id (token file, base path)")
 	flag.IntVar(&o.port, "port", 8301, "the loopback port lighttpd proxies to")
 	flag.IntVar(&o.rpcPort, "rpc-port", 31310, "the loopback port of the interface process \"Logic\" (the manifest's runtime.rpc_interface)")
-	flag.StringVar(&o.base, "system", "http://127.0.0.1", "openccu-lite's URL")
+	// occulited itself, not lighttpd in front of it: the address openccu-lite documents for an
+	// addon's backend (occulited's docs/system-api.md, "The address for addons"). While occulited
+	// (re)starts it refuses the connection where lighttpd answered 503: both are a failure here, the
+	// polls and the retries ask again at their pace as before. Older systems answer the same at both.
+	flag.StringVar(&o.base, "system", "http://127.0.0.1:8183", "openccu-lite's URL (occulited's own address; http://127.0.0.1 goes through lighttpd)")
 	flag.StringVar(&o.basePath, "base-path", "", "the path the page is served at (/addons/<id> by default)")
 	flag.StringVar(&o.www, "www", "", "the built page (<addon-dir>/app by default)")
 	flag.StringVar(&o.tokenFile, "token-file", "", "a token file for the system's API (the addon's own token by default)")
