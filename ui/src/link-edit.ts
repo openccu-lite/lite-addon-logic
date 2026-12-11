@@ -161,6 +161,8 @@ export interface JournalEntry {
     before?: JournalState;
     after?: JournalState;
     note?: string;
+    /** A note the page words in its language: 'assistant-proposed', 'assistant-undone'. */
+    note_key?: string;
 }
 
 export interface JournalState {
@@ -225,6 +227,31 @@ export function journalChange(e: JournalEntry, language: string): string {
     }
     if (e.before?.name !== undefined && e.after?.name !== undefined && e.before.name !== e.after.name && e.action === 'change')
         parts.push(t('name: {before} → {after}', {before: e.before.name || '–', after: e.after.name || '–'}));
+    return parts.join('; ');
+}
+
+/** The journal's note keys in the words of the page. */
+const noteKeys: Record<string, string> = {
+    'assistant-proposed': 'proposed by the assistant',
+    'assistant-undone': "the assistant's proposal undone",
+};
+
+/** An entry's note in the page's language: the keyed note, then the note as written (a bridge's name, a
+ * device's fault). Entries written before the keys have the assistant's notes in English in `note`; they are
+ * worded too. */
+export function journalNote(e: JournalEntry): string {
+    const parts: string[] = [];
+    const keyed = e.note_key ? noteKeys[e.note_key] : undefined;
+    if (keyed) parts.push(t(keyed));
+    let note = e.note ?? '';
+    for (const text of Object.values(noteKeys)) {
+        if (note === text || note.startsWith(text + '; ')) {
+            parts.push(t(text));
+            note = note.slice(text.length + 2);
+            break;
+        }
+    }
+    if (note) parts.push(note);
     return parts.join('; ');
 }
 

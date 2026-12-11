@@ -23,7 +23,8 @@ import (
 // writes, from the revision the proposal was made against. The history names the assistant;
 // the author is the person.
 
-// The history's words for what the assistant's proposals did.
+// The history's words for what the assistant's proposals did: kept in English in the commit message, which
+// the page words in its language by these very texts (ui/src/versions.ts messageText).
 const (
 	proposedNew    = "created (proposed by the assistant)"
 	proposedChange = "changed (proposed by the assistant)"

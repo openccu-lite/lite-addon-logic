@@ -18,9 +18,6 @@ import (
 // editor's Check) and applied by the editor's Apply, with the journal naming the assistant. A
 // hybrid's program goes through the program proposals' own check and save.
 
-// linkNote is the journal's note on what the assistant's proposals did.
-const linkNote = "proposed by the assistant"
-
 type assistantLinks struct {
 	l Links
 }
@@ -512,7 +509,7 @@ func (x *assistantApplier) ApplyLinks(ctx context.Context, d assistant.DraftView
 		return assistant.AppliedLinks{}, errors.Join(err, errors.New("direct links are not available"))
 	}
 	plan := c.Plan
-	plan.Note = linkNote
+	plan.NoteKey = links.NoteProposed
 	res, err := x.links.Apply(ctx, plan, user)
 	switch {
 	case errors.Is(err, links.ErrChanged):
@@ -532,7 +529,7 @@ func (x *assistantApplier) ApplyLinks(ctx context.Context, d assistant.DraftView
 	key, rev, err := x.Apply(ctx, pd, user)
 	if err != nil {
 		undo := c.Undo
-		undo.Revision, undo.Note = res.Revision, linkNote
+		undo.Revision, undo.NoteKey = res.Revision, links.NoteUndone
 		if ur, uerr := x.links.Apply(ctx, undo, user); uerr != nil || ur.Status == links.StepFailed {
 			return assistant.AppliedLinks{}, fmt.Errorf("the program could not be saved (%v), and undoing the links failed too: check them in the link editor", err)
 		}
@@ -556,7 +553,7 @@ func (x *assistantApplier) UndoLinks(ctx context.Context, d assistant.DraftView,
 		}
 	}
 	undo := c.Undo
-	undo.Revision, undo.Note = d.Links.Applied, "the assistant's proposal undone"
+	undo.Revision, undo.NoteKey = d.Links.Applied, links.NoteUndone
 	res, err := x.links.Apply(ctx, undo, user)
 	switch {
 	case errors.Is(err, links.ErrChanged):

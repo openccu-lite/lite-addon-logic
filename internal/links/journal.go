@@ -48,6 +48,9 @@ type Entry struct {
 	Before *LinkState `json:"before,omitempty"`
 	After  *LinkState `json:"after,omitempty"`
 	Note   string     `json:"note,omitempty"`
+	// NoteKey is a note the page words in its language (NoteProposed, NoteUndone); entries
+	// written before it have the assistant's notes in English in Note.
+	NoteKey string `json:"note_key,omitempty"`
 }
 
 // Journal keeps the entries in a file.
@@ -320,7 +323,7 @@ func (r *Reader) journalPlan(ctx context.Context, iface string, st *ifaceState, 
 				}
 			}
 		}
-		a.entry.Note = plan.Note
+		a.entry.Note, a.entry.NoteKey = plan.Note, plan.NoteKey
 		if a.status == StepFailed {
 			a.entry.Note = joinNote(plan.Note, failure(res))
 		}
@@ -329,7 +332,7 @@ func (r *Reader) journalPlan(ctx context.Context, iface string, st *ifaceState, 
 	for _, c := range channels {
 		a := byChannel[c]
 		a.entry.Status, a.entry.User = a.status, who
-		a.entry.Note = plan.Note
+		a.entry.Note, a.entry.NoteKey = plan.Note, plan.NoteKey
 		if a.status == StepFailed {
 			a.entry.Note = joinNote(plan.Note, failure(res))
 		}

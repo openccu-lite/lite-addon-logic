@@ -313,7 +313,7 @@ func TestAssistantLinkApply(t *testing.T) {
 	if err != nil || a.Status != links.StepDone || a.Revision == "" || !linked() {
 		t.Fatalf("applied: %+v %v", a, err)
 	}
-	if es, _ := r.Journal.List(links.JournalQuery{}); len(es) == 0 || es[0].Note != linkNote || es[0].User != "anna" {
+	if es, _ := r.Journal.List(links.JournalQuery{}); len(es) == 0 || es[0].NoteKey != links.NoteProposed || es[0].Note != "" || es[0].User != "anna" {
 		t.Errorf("the journal: %+v", es)
 	}
 	// the same plan again: the links changed since
@@ -322,6 +322,9 @@ func TestAssistantLinkApply(t *testing.T) {
 	}
 	if err := x.UndoLinks(ctx, applied(d, a), "anna"); err != nil || linked() {
 		t.Fatalf("undone: %v", err)
+	}
+	if es, _ := r.Journal.List(links.JournalQuery{}); len(es) == 0 || es[0].NoteKey != links.NoteUndone {
+		t.Errorf("the undo's journal entry: %+v", es)
 	}
 	// undone once more: the revision is gone
 	if err := x.UndoLinks(ctx, applied(d, a), "anna"); err == nil || !strings.Contains(err.Error(), "changed since the proposal was applied") {

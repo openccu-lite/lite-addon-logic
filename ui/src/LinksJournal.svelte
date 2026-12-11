@@ -4,7 +4,7 @@
     import {i18n, t} from 'occulite-ui/i18n';
 
     import {get} from './api.js';
-    import {journalAction, journalChange, journalSubject, journalTime, type JournalEntry} from './link-edit.js';
+    import {journalAction, journalChange, journalNote, journalSubject, journalTime, type JournalEntry} from './link-edit.js';
 
     let {
         iface = '',
@@ -50,8 +50,8 @@
                     <span class={e.status === 'failed' ? 'lgc-bad' : ''}>{journalAction(e)}</span>
                     {#if e.user}<span class="lgc-muted">· {e.user}</span>{/if}
                 </span>
-                {#if journalChange(e, i18n.language) || e.note}
-                    <span class="lgc-small lgc-journal-change" data-testid="journal-change">{journalChange(e, i18n.language)}{#if e.note}{journalChange(e, i18n.language) ? ' · ' : ''}<span class="lgc-muted">{e.note}</span>{/if}</span>
+                {#if journalChange(e, i18n.language) || journalNote(e)}
+                    <span class="lgc-small lgc-journal-change" data-testid="journal-change">{journalChange(e, i18n.language)}{#if journalNote(e)}{journalChange(e, i18n.language) ? ' · ' : ''}<span class="lgc-muted" data-testid="journal-note">{journalNote(e)}</span>{/if}</span>
                 {/if}
             </li>
         {/each}

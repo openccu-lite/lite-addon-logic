@@ -1635,8 +1635,8 @@ Gespräch zeigt, was sich ändern würde. Geschrieben wird nichts, bis Sie es ü
   an seinem Kanal vorhanden sein, mit einem passenden Wert. Was abgelehnt würde, erreicht die Karte nicht - der
   Assistent erfährt, warum, und versucht es erneut. Wurde das Programm oder die Variable geändert, seit der Assistent
   es gelesen hat, wird der Vorschlag ebenfalls abgelehnt.
-- **Übernehmen** speichert ihn. Der Verlauf sagt dann *changed (proposed by the assistant)* oder *created (proposed by
-  the assistant)*, mit Ihrem Namen. **Rückgängig** stellt den vorigen Stand wieder her - oder entfernt ein neues wieder
+- **Übernehmen** speichert ihn. Der Verlauf sagt dann *geändert (vom Assistenten vorgeschlagen)* oder *angelegt (vom
+  Assistenten vorgeschlagen)*, mit Ihrem Namen. **Rückgängig** stellt den vorigen Stand wieder her - oder entfernt ein neues wieder
   -, solange es seitdem niemand geändert hat.
 - **Im Editor öffnen** (Programme) öffnet den Vorschlag im Programm-Editor, um ihn weiter zu ändern, bevor Sie ihn dort
   speichern. **Verwerfen** lässt ihn fallen.
@@ -1674,7 +1674,7 @@ Dazu liest er die [Verknüpfungen](#links), welche Profile ein Paar von Kanälen
 Bevor er gezeigt wird, wird der Vorschlag geprüft wie eine Änderung im [Verknüpfungseditor](#links-editor), gegen die
 Verknüpfungen, wie sie sind; was das Gerät ablehnen würde, erreicht die Karte nie. **Übernehmen** schreibt ihn mit
 denselben Schritten wie der Editor: Schlägt ein Schritt fehl, wird zurückgenommen, was schon geschrieben war. Die
-[Liste der Änderungen](#links-journal) vermerkt dazu *proposed by the assistant*. **Rückgängig** nimmt ihn zurück,
+[Liste der Änderungen](#links-journal) vermerkt dazu *vom Assistenten vorgeschlagen*. **Rückgängig** nimmt ihn zurück,
 solange die Verknüpfungen seitdem nicht geändert wurden. **Im Verknüpfungseditor öffnen** öffnet eine neue Verknüpfung
 im Editor mit ihrem Profil, eine geänderte auf ihrer Seite, einen Aufbau an seinem Ausgang.
 

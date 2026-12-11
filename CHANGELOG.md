@@ -46,6 +46,9 @@
 
 - Heating groups of BidCos thermostats could not be made while Logic was installed: the system asks every interface
   for its direct links, and Logic's interface did not know the question. It now answers that it has none.
+- The notes the assistant's proposals leave in a program's or variable's history and in the list of link changes were
+  English on the German page. They are now shown in the page's language, older entries included; so are the history's
+  entries of imports, device helpers and changes made outside the page.
 
 ## [1.0.0-beta.10] - 2026-12-11
 

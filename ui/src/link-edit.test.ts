@@ -1,4 +1,4 @@
-import {i18n} from 'occulite-ui/i18n';
+import {addMessages, i18n} from 'occulite-ui/i18n';
 import {beforeAll, describe, expect, it} from 'vitest';
 
 import {
@@ -7,6 +7,7 @@ import {
     createPlan,
     journalAction,
     journalChange,
+    journalNote,
     journalSubject,
     journalTime,
     newLinkItem,
@@ -18,8 +19,10 @@ import {
     type PlanResult,
 } from './link-edit.js';
 import type {LinkEnd} from './links.js';
+import {MESSAGES} from './messages.js';
 
 beforeAll(() => {
+    addMessages(MESSAGES);
     i18n.language = 'en';
 });
 
@@ -107,6 +110,20 @@ describe('the journal', () => {
         expect(journalChange(e({action: 'change', before: {name: 'a'}, after: {name: ''}}), 'en')).toContain('a → –');
         expect(journalChange(e({action: 'rule', before: {values: {L: 0}}, after: {values: {L: 1}}}), 'en')).toBe('L 0 → 1');
         expect(journalChange(e({after: {summary: {de: 'nur de'}}}), 'en')).toBe('nur de');
+    });
+    it('words its note in the page\'s language', () => {
+        expect(journalNote(e({}))).toBe('');
+        expect(journalNote(e({note: 'logic-bridge:pdt-3'}))).toBe('logic-bridge:pdt-3');
+        expect(journalNote(e({note_key: 'assistant-proposed'}))).toBe('proposed by the assistant');
+        expect(journalNote(e({note_key: 'unknown', note: 'x'}))).toBe('x');
+        i18n.language = 'de';
+        expect(journalNote(e({note_key: 'assistant-proposed', note: 'device answered no'}))).toBe('vom Assistenten vorgeschlagen; device answered no');
+        expect(journalNote(e({note_key: 'assistant-undone'}))).toBe('Vorschlag des Assistenten rückgängig gemacht');
+        // entries written before the keys: the assistant's notes in English
+        expect(journalNote(e({note: 'proposed by the assistant'}))).toBe('vom Assistenten vorgeschlagen');
+        expect(journalNote(e({note: "the assistant's proposal undone; timeout"}))).toBe('Vorschlag des Assistenten rückgängig gemacht; timeout');
+        expect(journalNote(e({note: 'proposed by the assistants'}))).toBe('proposed by the assistants');
+        i18n.language = 'en';
     });
     it('shows the time', () => {
         expect(journalTime('2026-12-11T08:00:00Z', 'de')).toMatch(/11\.12\.26/);

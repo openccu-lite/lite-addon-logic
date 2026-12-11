@@ -119,14 +119,14 @@ func TestComposeCreateAndUndo(t *testing.T) {
 	if len(c.Undo.Steps) != 1 || c.Undo.Steps[0].Op != "remove" || len(c.Tables) != 0 || len(c.Warnings) != 0 {
 		t.Errorf("undo %+v tables %+v warnings %+v", c.Undo, c.Tables, c.Warnings)
 	}
-	c.Plan.Note = "proposed by the assistant"
+	c.Plan.Note, c.Plan.NoteKey = "a name", links.NoteProposed
 	res := apply(t, r, c.Plan)
 	row, ok := linked(t, r, wSender, wRecv1)
 	if !ok || !strings.HasPrefix(row.Summary, "Schalter ein / aus") {
 		t.Fatalf("not made: %+v", row)
 	}
 	es, _ := r.Journal.List(links.JournalQuery{})
-	if len(es) == 0 || es[0].Note != "proposed by the assistant" {
+	if len(es) == 0 || es[0].Note != "a name" || es[0].NoteKey != links.NoteProposed {
 		t.Errorf("journal %+v", es)
 	}
 	c.Undo.Revision = res.Revision

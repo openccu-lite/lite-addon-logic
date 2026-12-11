@@ -46,9 +46,19 @@ type Plan struct {
 	// plan whose list changed since is refused (ErrChanged). Empty: not compared.
 	Revision string `json:"revision,omitempty"`
 	Steps    []Step `json:"steps"`
-	// Note goes into the journal's entries of the plan (the assistant's proposals say so).
+	// Note goes into the journal's entries of the plan as it is (a bridge's name).
 	Note string `json:"note,omitempty"`
+	// NoteKey goes into them as a key the page words in its language (NoteProposed, NoteUndone).
+	NoteKey string `json:"note_key,omitempty"`
 }
+
+// The journal's note keys: the page shows them in its language.
+const (
+	// NoteProposed marks what the assistant's proposal wrote.
+	NoteProposed = "assistant-proposed"
+	// NoteUndone marks what undid an assistant's proposal.
+	NoteUndone = "assistant-undone"
+)
 
 // Problem is why a step cannot be done.
 type Problem struct {
@@ -168,7 +178,7 @@ func (r *Reader) Check(ctx context.Context, plan Plan) (Plan, error) {
 	if plan.Revision != "" && plan.Revision != st.rev {
 		return plan, ErrChanged
 	}
-	out := Plan{Interface: plan.Interface, Revision: plan.Revision, Steps: make([]Step, len(plan.Steps)), Note: plan.Note}
+	out := Plan{Interface: plan.Interface, Revision: plan.Revision, Steps: make([]Step, len(plan.Steps)), Note: plan.Note, NoteKey: plan.NoteKey}
 	var problems []Problem
 	bad := func(i int, param, msg string) {
 		problems = append(problems, Problem{Step: i, Parameter: param, Message: msg})

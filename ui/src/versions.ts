@@ -86,7 +86,19 @@ export function diffStats(diff: DiffLine[]): {added: number; removed: number} {
 
 /** What a history entry says happened, in the reader's language: the addon writes its entries in English. */
 export function messageText(message: string): string {
-    let m = /^(Program|Variable) (.*) (created|changed|removed)$/.exec(message);
+    // the assistant's proposals (written in English before and after; the message is the key)
+    let m = /^(Program|Variable) (.*) (created|changed) \(proposed by the assistant\)$/.exec(message);
+    if (m) return t(`${m[1]} {name} ${m[3]} (proposed by the assistant)`, {name: m[2]!});
+    m = /^(Program|Variable) (.*) put back as it was before the assistant's proposal$/.exec(message);
+    if (m) return t(`${m[1]} {name} put back as it was before the assistant's proposal`, {name: m[2]!});
+    m = /^(Program|Variable) (.*) removed again \(the assistant's proposal undone\)$/.exec(message);
+    if (m) return t(`${m[1]} {name} removed again (the assistant's proposal undone)`, {name: m[2]!});
+    if (message === 'Changed outside the page') return t('Changed outside the page');
+    m = /^Import: (\d+) programs, (\d+) variables$/.exec(message);
+    if (m) return t('Import: {programs} programs, {variables} variables', {programs: m[1]!, variables: m[2]!});
+    m = /^Device helper (.*) (created|removed)$/.exec(message);
+    if (m) return t(`Device helper {name} ${m[2]}`, {name: m[1]!});
+    m = /^(Program|Variable) (.*) (created|changed|removed)$/.exec(message);
     if (m) return t(`${m[1]} {name} ${m[3]}`, {name: m[2]!});
     m = /^(Program|Variable) (.*) restored to its version ([0-9a-f]+)$/.exec(message);
     if (m) return t(`${m[1]} {name} restored to its version {version}`, {name: m[2]!, version: m[3]!});

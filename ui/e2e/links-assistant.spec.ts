@@ -49,7 +49,7 @@ test.afterEach(async ({request}) => {
     await reset(request);
 });
 
-test('a new link as a card: applied, the assistant\'s in the journal, undone, opened in the link editor', async ({page, request}) => {
+test('a new link as a card: applied, the assistant\'s in the journal, undone, opened in the link editor', async ({page, request, browser}) => {
     const rev = await revision(request);
     const change = {op: 'create', sender: SENDER, receiver: STAIRS, profile: 3, times: {SHORT_ON_TIME: 180}};
     expect((await request.put(`${FAKE}fake/script`, {data: {key: KEY, rules: [
@@ -80,8 +80,9 @@ test('a new link as a card: applied, the assistant\'s in the journal, undone, op
     await expect(card.getByTestId('proposal-state')).toHaveText('Applied');
     expect((await request.get(`${API}links/HmIP-RF/${SENDER}/${STAIRS}`)).status()).toBe(200);
     expect(await box('proposal-undo')).toEqual(before);
-    const journal = (await (await request.get(API + 'links/journal')).json()).entries as {action: string; note?: string}[];
-    expect(journal[0]).toMatchObject({action: 'create', note: 'proposed by the assistant'});
+    const journal = (await (await request.get(API + 'links/journal')).json()).entries as {action: string; note?: string; note_key?: string}[];
+    expect(journal[0]).toMatchObject({action: 'create', note_key: 'assistant-proposed'});
+    expect(journal[0].note).toBeUndefined();
 
     await card.getByTestId('proposal-undo').click();
     await expect(card.getByTestId('proposal-state')).toHaveText('Undone: as it was before');
@@ -93,6 +94,17 @@ test('a new link as a card: applied, the assistant\'s in the journal, undone, op
     await again.getByTestId('proposal-open').click();
     await expect(page).toHaveURL(/#\/links\/new\?sender=HmIP-RF%2F00000000000010%3A2&receiver=HmIP-RF%2F00000000000014%3A6&profile=3$/);
     await expect(page.getByTestId('link-new-sender')).toContainText('Wandtaster Flur rechts');
+    // the journal's notes are keys: worded in the page's language, German and English
+    const notes = async (p: Page) => {
+        await p.goto('./#/links/journal');
+        const entries = p.getByTestId('journal-entry');
+        await expect(entries.first()).toHaveAttribute('data-action', 'delete');
+        return [await entries.nth(0).getByTestId('journal-note').textContent(), await entries.nth(1).getByTestId('journal-note').textContent()];
+    };
+    expect(await notes(page)).toEqual(["the assistant's proposal undone", 'proposed by the assistant']);
+    const de = await browser.newPage({locale: 'de-DE', baseURL: BASE});
+    expect(await notes(de)).toEqual(['Vorschlag des Assistenten rückgängig gemacht', 'vom Assistenten vorgeschlagen']);
+    await de.close();
 });
 
 test('a setup on the virtual channels: what may surprise, the warning, the truth table, opened on its output', async ({page, request}) => {
