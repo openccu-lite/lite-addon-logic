@@ -1304,8 +1304,6 @@ export const MESSAGES: Catalogue = {
     "Reads the versions": {de: "Liest die Versionen", en: "Reads the versions"},
     "Reads the guide": {de: "Liest das Handbuch", en: "Reads the guide"},
     "Reads the recorded values": {de: "Liest die aufgezeichneten Werte", en: "Reads the recorded values"},
-    "Close panel": {de: "Seitenleiste schließen", en: "Close panel"},
-    "Resize panel": {de: "Breite der Seitenleiste ändern", en: "Resize panel"},
     "Change of the variable “{name}”": {de: "Änderung der Systemvariablen „{name}“", en: "Change of the variable “{name}”"},
     "New variable “{name}”": {de: "Neue Systemvariable „{name}“", en: "New variable “{name}”"},
     "Change of the program “{name}”": {de: "Änderung des Programms „{name}“", en: "Change of the program “{name}”"},

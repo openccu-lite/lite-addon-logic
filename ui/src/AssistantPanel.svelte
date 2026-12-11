@@ -9,7 +9,7 @@
 
     import HelpLink from './HelpLink.svelte';
     import ProposalCard from './ProposalCard.svelte';
-    import SidePanel from './SidePanel.svelte';
+    import {SidePanel} from 'occulite-ui';
     import {assistantUI, type AskRequest} from './ask.svelte.js';
     import {ApiError, apiUrl, del, get, post, put} from './api.js';
     import {EMPTY, apply, dropCopy, errorText, fullness, loadCopies, markdown, noteLine, noteUndo, noteUndone, providerName, replaceProposal, storeCopy, toolText, usageLine, type AssistantEvent, type Copy, type ConversationView, type MessageContext, type NoteEvent, type Proposal, type Shown} from './assistant.js';

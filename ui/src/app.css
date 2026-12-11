@@ -2912,12 +2912,6 @@ button.lgc-ed-convert {
     height: auto;
 }
 
-/* the band keeps all its lines at a phone's width: the rows (all of them are drawn) must not
-   squeeze it - occulite-ui 0.2.0 lets them, the kit's next version does not */
-.lgc-tablebox .hmm-table-band {
-    flex: none;
-}
-
 .lgc-tablebox .hmm-table-actions {
     gap: 8px;
     flex-wrap: wrap;
