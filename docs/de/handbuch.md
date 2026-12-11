@@ -1574,6 +1574,9 @@ und schnell nur, was nicht verloren gehen darf:
 
 - **Ein Beenden verliert nichts.** Wird das Addon oder das System beendet, neu gestartet oder aktualisiert, wird vorher
   alles geschrieben.
+- **Ein Addon, das hängt, wird neu gestartet.** Das Addon meldet dem System jede halbe Minute, dass es lebt - erst
+  nachdem die Ausführung seiner Programme geantwortet hat. Bleibt das eine Minute lang aus, startet das System das
+  Addon neu (ab openccu-lite 2.1.0-dev.0); es macht mit dem weiter, was zuletzt gespeichert war, wie in der Tabelle.
 - **Ein Gerätehelfer nach einem Stromausfall:** Seine Mengen und der Zählerstand des Geräts, bis zu dem sie gezählt
   wurden, werden zusammen gespeichert, so wie sie in einem Augenblick standen. Das Gerät zählt inzwischen weiter, und
   seine erste Meldung nach dem Start wird vom gespeicherten Zählerstand an gezählt – die Gesamtmenge und *heute*

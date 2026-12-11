@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **A daemon that hangs is restarted**: the addon asks the system for a watchdog of a minute and says it is alive
+  every half minute, each time only after its programs' engine answered (openccu-lite 2.1.0-dev.0 and later).
 - **The daemon reaches the system's API at its own address** (`http://127.0.0.1:8183`, as openccu-lite documents it
   for addons) instead of through the web server; `-system` still takes another.
 - **Which programs use a device**: `#/programs?device=<interface>/<address>` narrows the program list to the programs

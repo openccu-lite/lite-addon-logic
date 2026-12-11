@@ -36,8 +36,11 @@ type scheduler struct {
 	// show their sum when it wakes
 	armedAt  time.Time
 	armedFor time.Duration
-	cursor   time.Time
-	started  bool
+	// armedReal is when the timer was armed on the monotonic clock: Healthy measures with it
+	// whether the timer overslept, which a clock that is set does not change
+	armedReal time.Time
+	cursor    time.Time
+	started   bool
 	// clockOK says the clock is set; clockAsked is when that was first asked
 	clockOK    bool
 	clockAsked time.Time
@@ -165,8 +168,26 @@ func (e *Engine) arm() {
 			}
 		})
 	}
-	s.armedAt, s.armedFor = now, wait
+	s.armedAt, s.armedFor, s.armedReal = now, wait, time.Now()
 	s.timer = e.o.Clock.AfterFunc(wait, e.wake)
+}
+
+// Healthy answers whether the engine is alive, for the system's watchdog: its lock can be had -
+// no evaluation hangs and nothing holds it - and the time modules' timer, where one is armed,
+// has not overslept by more than slack. That is measured on the monotonic clock, so a clock
+// that is set (the system's, after a start) is no fault; on another clock than the system's (a
+// test's, the page's development clock) only the lock is looked at.
+func (e *Engine) Healthy(slack time.Duration) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	s := &e.sched
+	if s.timer == nil || e.o.Clock != SystemClock {
+		return nil
+	}
+	if late := time.Since(s.armedReal) - s.armedFor; late > slack {
+		return fmt.Errorf("the time modules' timer is overdue by %s", late.Round(time.Second))
+	}
+	return nil
 }
 
 // wake is the timer's function.

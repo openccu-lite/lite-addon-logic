@@ -37,6 +37,7 @@ import (
 	"github.com/openccu-lite/lite-addon-logic/internal/rpciface"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
 	"github.com/openccu-lite/lite-addon-logic/internal/system"
+	"github.com/openccu-lite/lite-addon-logic/internal/watchdog"
 )
 
 // version is set by the build (-ldflags "-X main.version=…").
@@ -214,6 +215,15 @@ func run(o options) error {
 			}
 		}
 	}()
+	// the system's watchdog (the manifest's runtime.watchdog_seconds): "alive" only while the
+	// engine answers - its lock can be had and its time modules' timer has not overslept - so a
+	// daemon that hangs is restarted. Without the service manager's socket nothing is sent.
+	wd, every, err := watchdog.Open(os.Getenv)
+	if err != nil {
+		logf("watchdog: %v", err)
+	}
+	defer wd.Close()
+	go watchdog.Run(ctx, wd, every, func() error { return svc.Engine().Healthy(watchdog.Seconds * time.Second / 2) }, logf)
 	// what goes to storage and when is the saver's (service/saver.go): the delayed activities
 	// and what must not be lost within seconds, what changed otherwise seldom, the rest at the
 	// settings' interval and at the stop

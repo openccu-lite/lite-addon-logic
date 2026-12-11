@@ -1468,6 +1468,9 @@ system adds its own bookkeeping to each one. The addon therefore writes seldom, 
 | The entries of the [History](#trace) | every 15 minutes, only the new ones, compressed | at most the last 15 minutes of the History - nothing else |
 
 - **A stop loses nothing.** When the addon or the system is stopped, restarted or updated, everything is written first.
+- **A daemon that hangs is restarted.** The addon tells the system every half minute that it is alive - only after its
+  programs' engine has answered. When that stops for a minute, the system restarts the addon (from openccu-lite
+  2.1.0-dev.0 on); what was last on storage, as in the table, is where it goes on.
 - **A device helper after a power cut:** its amounts and the device's reading they were counted up to are stored
   together, as they stood at one moment. The device goes on counting meanwhile, and its first report after the start is
   counted from the stored reading - the total and *today* are whole again. The day's turn is written when it happens,

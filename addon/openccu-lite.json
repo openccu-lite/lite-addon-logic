@@ -28,6 +28,7 @@
   },
   "runtime": {
     "daemon": true,
+    "watchdog_seconds": 60,
     "needs": [],
     "capabilities": [],
     "ports": [],

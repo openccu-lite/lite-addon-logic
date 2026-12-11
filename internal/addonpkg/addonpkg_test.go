@@ -63,6 +63,9 @@ func load(t *testing.T) (*manifest.Manifest, rpcInterface, string, []string) {
 		}
 	}
 	delete(rt, "rpc_interface")
+	// (runtime.watchdog_seconds: openccu-lite 2.1.0-dev.0 has it, the kit's validator not yet;
+	// an older system ignores the key - TestWatchdog)
+	delete(rt, "watchdog_seconds")
 	delete(ui, "regadom_import_url")
 	rt["api_scopes"], _ = json.Marshal(old)
 	raw["ui"], _ = json.Marshal(ui)
@@ -289,5 +292,26 @@ func TestPrerelease(t *testing.T) {
 	}
 	if !pre && m.Release.Prerelease != nil {
 		t.Errorf("version %s: release.prerelease must go", m.Version)
+	}
+}
+
+// The watchdog time the manifest asks for: within the system's 10-600 seconds, for a daemon,
+// and the one the daemon says "alive" for (internal/watchdog checks the value itself).
+func TestWatchdog(t *testing.T) {
+	b, err := os.ReadFile("../../addon/openccu-lite.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Runtime struct {
+			Daemon   bool `json:"daemon"`
+			Watchdog *int `json:"watchdog_seconds"`
+		} `json:"runtime"`
+	}
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	if w := m.Runtime.Watchdog; w == nil || *w < 10 || *w > 600 || !m.Runtime.Daemon {
+		t.Errorf("runtime.watchdog_seconds: %v (daemon %v)", w, m.Runtime.Daemon)
 	}
 }
