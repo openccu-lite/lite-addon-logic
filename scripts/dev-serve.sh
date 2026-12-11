@@ -11,6 +11,9 @@
 #   content becomes the tree (programs/, variables/), and TZ is the daemon's time zone.
 #   LOGIC_SIM=1 puts hm-simulator (ui/node_modules) behind the fake system's interfaces, with its
 #   lab devices and their direct links, instead of the seeded devices (the direct-link specs).
+#   LOGIC_DEVICE_AREA=1 runs the devices area's fake system instead (internal/devices/fakesys:
+#   hm-simulator with the lab devices, their names, rooms and functions, the catalogue's
+#   pictures; the devices area's specs).
 #
 set -e
 cd "$(dirname "$0")/.."
@@ -28,15 +31,19 @@ if [ -n "$LOGIC_SEED" ]; then
     cp -r "$LOGIC_SEED"/. "$DIR/tree/"
 fi
 # (the fake system takes the daemon's Wake-on-LAN packets on a UDP port of the same number)
-build/fakesystem -addr "127.0.0.1:$SYSTEM_PORT" -wake-port "$SYSTEM_PORT" ${LOGIC_SIM:+-simulator} &
+if [ -n "$LOGIC_DEVICE_AREA" ]; then
+    build/fakesystem -addr "127.0.0.1:$SYSTEM_PORT" -device-area &
+else
+    build/fakesystem -addr "127.0.0.1:$SYSTEM_PORT" -wake-port "$SYSTEM_PORT" ${LOGIC_SIM:+-simulator} &
+fi
 FAKE=$!
 sleep 0.5
-if [ -n "$LOGIC_SIM" ]; then
+if [ -n "$LOGIC_SIM$LOGIC_DEVICE_AREA" ]; then
     # the simulator takes a moment: the daemon starts once the fake system answers
     i=0
     until curl -s -o /dev/null -m 1 "http://127.0.0.1:$SYSTEM_PORT/api/rpc/v1/interfaces" || [ $i -ge 60 ]; do sleep 0.5; i=$((i+1)); done
 fi
-build/logic-dev -system "http://127.0.0.1:$SYSTEM_PORT" -no-session-check -port "$PORT" -rpc-port "$RPC_PORT" -conf-dir "$DIR" -addon-dir "$DIR/addon" -www ui/dist -token-file "$DIR/token" -dev-wake-port "$SYSTEM_PORT" -status-every "${LOGIC_STATUS_EVERY:-1s}" ${LOGIC_DEV_CLOCK:+-dev-clock "$LOGIC_DEV_CLOCK"} &
+build/logic-dev -system "http://127.0.0.1:$SYSTEM_PORT" -web "http://127.0.0.1:$SYSTEM_PORT" -no-session-check -port "$PORT" -rpc-port "$RPC_PORT" -conf-dir "$DIR" -addon-dir "$DIR/addon" -www ui/dist -token-file "$DIR/token" -dev-wake-port "$SYSTEM_PORT" -status-every "${LOGIC_STATUS_EVERY:-1s}" ${LOGIC_DEV_CLOCK:+-dev-clock "$LOGIC_DEV_CLOCK"} &
 DAEMON=$!
 trap 'kill $DAEMON $FAKE 2>/dev/null' EXIT INT TERM
 wait $DAEMON

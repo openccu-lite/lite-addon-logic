@@ -25,6 +25,15 @@ import (
 	bservice "github.com/openccu-lite/lite-addon-logic/internal/bridge/service"
 	bstore "github.com/openccu-lite/lite-addon-logic/internal/bridge/store"
 	bsystem "github.com/openccu-lite/lite-addon-logic/internal/bridge/system"
+	devapi "github.com/openccu-lite/lite-addon-logic/internal/devices/api"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/devdb"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/functest"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/inbox"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/metawrite"
+	dmodel "github.com/openccu-lite/lite-addon-logic/internal/devices/model"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/settings"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/taxonomy"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/undo"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/hdc"
 	"github.com/openccu-lite/lite-addon-logic/internal/httpapi"
@@ -32,6 +41,7 @@ import (
 	"github.com/openccu-lite/lite-addon-logic/internal/links"
 	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/outbound"
+	"github.com/openccu-lite/lite-addon-logic/internal/pace"
 	"github.com/openccu-lite/lite-addon-logic/internal/prefs"
 	"github.com/openccu-lite/lite-addon-logic/internal/regadom"
 	"github.com/openccu-lite/lite-addon-logic/internal/rpciface"
@@ -47,6 +57,7 @@ type options struct {
 	addonDir, confDir, id string
 	port, rpcPort         int
 	base, basePath, www   string
+	web                   string
 	tokenFile             string
 	noSession             bool
 	devClock              string
@@ -70,6 +81,9 @@ func main() {
 	// (re)starts it refuses the connection where lighttpd answered 503: both are a failure here, the
 	// polls and the retries ask again at their pace as before. Older systems answer the same at both.
 	flag.StringVar(&o.base, "system", "http://127.0.0.1:8183", "openccu-lite's URL (occulited's own address; http://127.0.0.1 goes through lighttpd)")
+	// the WebUI's files - the device pictures, the device database and its texts - are the web
+	// server's, not occulited's
+	flag.StringVar(&o.web, "web", "http://127.0.0.1", "the system's web server (the WebUI's device pictures and device database)")
 	flag.StringVar(&o.basePath, "base-path", "", "the path the page is served at (/addons/<id> by default)")
 	flag.StringVar(&o.www, "www", "", "the built page (<addon-dir>/app by default)")
 	flag.StringVar(&o.tokenFile, "token-file", "", "a token file for the system's API (the addon's own token by default)")
@@ -131,7 +145,11 @@ func run(o options) error {
 	}
 	lite := litesource.New(o.base, token)
 	lite.Log = logf
-	writer := &system.Writer{Lite: lite}
+	// the addon's one pacer: every write to a device - the programs', a direct link's plan, the
+	// devices area's settings and function test - keeps the pause between radio writes (the
+	// setting), and one configuration change at a time per interface
+	pacer := &pace.Pacer{}
+	writer := &system.Writer{Lite: lite, Pace: pacer}
 	names := &system.Names{Lite: lite}
 	// the clock: the system's - whose time modules wait until it is set - or, for the page's
 	// tests, one that stands still until it is moved
@@ -176,7 +194,7 @@ func run(o options) error {
 	// event stream says they changed
 	// the journal of the changes made to them through Logic
 	journal := &links.Journal{Path: filepath.Join(o.confDir, "state", "links-journal.jsonl")}
-	linkReader := &links.Reader{Lite: lite, Own: rpciface.Interface, Data: &hdc.Data{FS: httpapi.DeviceDataFS(o.www)}, Log: logf,
+	linkReader := &links.Reader{Lite: lite, Own: rpciface.Interface, Data: &hdc.Data{FS: httpapi.DeviceDataFS(o.www)}, Log: logf, Pace: pacer,
 		Writers: func() map[string][]links.ProgramRef { return programWriters(svc) }, Journal: journal}
 	go linkReader.Run(ctx)
 	// the bridges across interfaces (ccu-addon-longpressdim's function): bridges/<id>.yaml in the
@@ -274,8 +292,11 @@ func run(o options) error {
 		}})
 		wrap = c.Handler
 	}
+	// the devices area (D-129): the device model, read from every interface and the metadata
+	devices, stopDevices := startDevices(o, lite, token, pacer, httpapi.DeviceRefs{Svc: svc}, logf)
+	defer stopDevices()
 	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock, Links: linkReader,
-		Journal: journal, Prefs: userPrefs, Bridges: bridges}
+		Journal: journal, Prefs: userPrefs, Bridges: bridges, Devices: devices}
 	// the AI assistant: off (no request, nothing allocated) until a provider is set up
 	backend := httpapi.NewAssistantBackend(ho)
 	ho.Assistant = assistant.New(assistant.Options{Settings: assistant.OpenSettings(o.confDir, logf), Backend: backend, Installation: httpapi.Installation(backend),
@@ -288,6 +309,8 @@ func run(o options) error {
 		return err
 	}
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
+	// the devices area's event streams end at once when the server stops
+	srv.RegisterOnShutdown(devices.Close)
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -307,6 +330,38 @@ func run(o options) error {
 	}
 	os.Stdout.Sync()
 	return nil
+}
+
+// startDevices starts the devices area (decision D-129, ported from lite-addon-devices): the
+// device model of every interface with the system's names, rooms and functions and the
+// catalogue's pictures, kept in devices-cache.json across a restart; the metadata's writes with
+// their undo; the settings and the function test through the addon's pacer. stop ends the
+// model and writes its cache.
+func startDevices(o options, lite *litesource.Client, token addonkit.TokenSource, pacer *pace.Pacer, refs devapi.Refs, logf func(string, ...any)) (*devapi.Server, func()) {
+	catalog := &devdb.Catalog{Base: o.web}
+	model := dmodel.New(dmodel.Options{System: lite, Catalog: catalog, CacheFile: filepath.Join(o.confDir, "devices-cache.json"), Log: logf, Own: rpciface.Interface})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		model.Run(ctx)
+	}()
+	stop := func() {
+		cancel()
+		<-done
+		if err := model.Save(); err != nil {
+			logf("the device cache: %v", err)
+		}
+	}
+	// the metadata's writes, and the undo of each for the notice that confirms it
+	writer, undos := metawrite.New(o.base, token), &undo.Store{}
+	return devapi.New(devapi.Options{
+		Model: model, Images: catalog, Log: logf, Undos: undos, Refs: refs,
+		Inbox:    &inbox.Inbox{W: writer, D: model, U: undos},
+		Tester:   functest.Bound{Tester: &functest.Tester{C: lite, W: model, Pace: pacer}, D: model},
+		Taxonomy: &taxonomy.Editor{W: writer, S: model, U: undos},
+		Settings: &settings.Service{C: lite, Pace: pacer},
+	}), stop
 }
 
 // tokenSource is the addon's own token, or the one of -token-file.

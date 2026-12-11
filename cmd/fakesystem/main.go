@@ -22,7 +22,11 @@ func main() {
 	wake := flag.Int("wake-port", 0, "a loopback UDP port that takes Wake-on-LAN packets (0: none)")
 	simulator := flag.Bool("simulator", false, "put hm-simulator behind the interfaces (the direct-link specs) instead of the seeded devices")
 	devices := flag.String("devices", "", "hm-simulator's device file (default: its lab fixture)")
+	deviceArea := flag.Bool("device-area", false, "the fake system of the devices area (internal/devices/fakesys): hm-simulator with the lab devices, their names, rooms and functions, the catalogue's pictures, pairing, firmware and groups")
 	flag.Parse()
+	if *deviceArea {
+		log.Fatal(serveDeviceArea(*addr, *devices))
+	}
 	s := fakesys.New()
 	defer s.Close()
 	if *simulator {

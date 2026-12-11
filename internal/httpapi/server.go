@@ -18,6 +18,7 @@ import (
 	"github.com/openccu-lite/lite-addon-logic/docs"
 	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
 	bservice "github.com/openccu-lite/lite-addon-logic/internal/bridge/service"
+	devapi "github.com/openccu-lite/lite-addon-logic/internal/devices/api"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
 )
@@ -51,6 +52,9 @@ type Options struct {
 	Prefs Prefs
 	// Bridges are the bridges across interfaces (nil: their routes are not served).
 	Bridges *bservice.Service
+	// Devices is the devices area's API (D-129; nil: its routes and the device pictures are not
+	// served): administrators only, like the programs.
+	Devices *devapi.Server
 }
 
 // Routes lists every "METHOD /path" the API serves.
@@ -113,6 +117,9 @@ func New(o Options) http.Handler {
 		}
 		if o.Bridges != nil {
 			(&bridgesAPI{b: o.Bridges, links: o.Links, journal: o.Journal}).routes(api)
+		}
+		if o.Devices != nil {
+			o.Devices.Mount(api, handle)
 		}
 		handleOpen(api, "GET /api/v1/preferences", s.prefsGet)
 		handleOpen(api, "PUT /api/v1/preferences", s.prefsPut)
@@ -181,6 +188,10 @@ func New(o Options) http.Handler {
 	page.HandleFunc("GET /docs/screenshots/{lang}/{name}", s.picture)
 	// homematic-device-config's data for the page's engine, as the build put it beside the page
 	page.HandleFunc("GET /hdc/{path...}", deviceData(filepath.Join(o.WWW, "hdc"), o.Version))
+	// the system's device pictures for the devices area (img/50/…, img/250/…)
+	if o.Devices != nil {
+		page.Handle("GET /img/{size}/{file}", administer(o.Devices.Image))
+	}
 	page.Handle("/", addonkit.AppFiles(o.WWW))
 
 	var h http.Handler = http.StripPrefix(o.BasePath, page)
