@@ -23,6 +23,8 @@ export interface LinkEnd {
     role?: string;
     /** The only virtual channel of its output: nothing to combine, no letter shown. */
     single?: boolean;
+    /** A virtual key of the central unit (expert view only). */
+    central?: boolean;
 }
 
 export interface ProgramRef {
@@ -55,8 +57,11 @@ export interface LinkRow {
 
 export interface LinkList {
     revision: number;
-    interfaces: {name: string; read_at: string; error?: string; links: number}[];
+    interfaces: {name: string; read_at: string; error?: string; links: number; revision: string}[];
     links: LinkRow[];
+    /** This session may change links (configure and above). */
+    can_change?: boolean;
+    tier?: string;
 }
 
 export interface Paramset {
@@ -81,6 +86,10 @@ export interface LinkDetail extends LinkRow {
     receiver_paramset: Paramset;
     sender_paramset?: Paramset;
     queries: {master: Record<string, Paramset>; channelMode: Record<string, string>; linkParamsetId: Record<string, string>; linked: [string, string][]};
+    /** The interface's link list this was read from: a plan names it. */
+    links_revision: string;
+    /** Not made yet: the values are the description's defaults. */
+    new?: boolean;
 }
 
 /** A reported level: 0..1, the parameter, since when. */
@@ -159,15 +168,14 @@ export interface Output {
 export type Grouping = 'sender' | 'receiver' | 'room';
 export const GROUPINGS: readonly Grouping[] = ['sender', 'receiver', 'room'];
 
-/** What the list shows: a search, a grouping, one device (devices' jump-in), the internal links. */
+/** What the list shows: a search, a grouping, one device (devices' jump-in). */
 export interface LinksQuery {
     q: string;
     group: Grouping;
     device: string;
-    internal: boolean;
 }
 
-export const emptyLinksQuery = (): LinksQuery => ({q: '', group: 'sender', device: '', internal: false});
+export const emptyLinksQuery = (): LinksQuery => ({q: '', group: 'sender', device: ''});
 
 /** The list's state from the hash's query (`#/links?device=HmIP-RF/0001…&q=flur&group=room`). */
 export function parseLinksQuery(hash: string): LinksQuery {
@@ -179,7 +187,6 @@ export function parseLinksQuery(hash: string): LinksQuery {
     out.device = p.get('device') ?? '';
     const g = p.get('group') ?? '';
     if ((GROUPINGS as readonly string[]).includes(g)) out.group = g as Grouping;
-    out.internal = p.get('internal') === '1';
     return out;
 }
 
@@ -189,7 +196,6 @@ export function linksQueryString(q: LinksQuery): string {
     if (q.device) p.set('device', q.device);
     if (q.q) p.set('q', q.q);
     if (q.group !== 'sender') p.set('group', q.group);
-    if (q.internal) p.set('internal', '1');
     const s = p.toString();
     return s ? '?' + s : '';
 }
@@ -210,11 +216,15 @@ export const linkItem = (row: Pick<LinkRow, 'interface' | 'sender' | 'receiver'>
 /** An output's route item: `outputs/<interface>/<id>`. */
 export const outputItem = (iface: string, id: string) => `outputs/${iface}/${id}`;
 
-/** The letter and role shown on a receiver: "B · Höchstwert", "" for a plain channel or a lone virtual one. */
-export function letterText(e: LinkEnd): string {
+/**
+ * The letter and role shown on a receiver: "B · Höchstwert", "" for a plain channel or a lone
+ * virtual one; in the expert view with the channel number ("B (3) · Höchstwert").
+ */
+export function letterText(e: LinkEnd, expert = false): string {
     if (!e.letter || e.single) return '';
+    const letter = expert ? `${e.letter} (${e.address.split(':')[1] ?? ''})` : e.letter;
     const role = e.role ? roleText(e.role) : '';
-    return role ? `${e.letter} · ${role}` : e.letter;
+    return role ? `${letter} · ${role}` : letter;
 }
 
 /** A derived role in words (plan §3.4). */
@@ -242,17 +252,18 @@ export function roleText(role: string): string {
     return '';
 }
 
-/** The marks of a link row, what needs attention first. */
-export function linkMarks(row: LinkRow): Mark[] {
+/** The marks of a link row, what needs attention first (in the expert view with channel numbers). */
+export function linkMarks(row: LinkRow, expert = false): Mark[] {
     const out: Mark[] = [];
     if (row.error) out.push({id: 'error', label: t('not readable'), kind: 'bad', title: row.error});
     if (row.programs?.length)
         out.push({id: 'program', label: '⚠ ' + t('Program'), kind: 'warn', title: t('Also switched by: {names}', {names: row.programs.map((p) => p.name).join(', ')})});
     if (row.pending) out.push({id: 'pending', label: t('waits for device'), kind: 'warn', title: t('The device has not taken its configuration yet.')});
     if (row.custom) out.push({id: 'expert', label: t('Expert'), kind: 'lgc-pill-expert', title: t('The values match no profile: own setting (expert).')});
-    const letter = letterText(row.receiver);
+    const letter = letterText(row.receiver, expert);
     if (letter) out.push({id: 'letter', label: letter, kind: '', title: t('Virtual channel {letter} of the output', {letter: row.receiver.letter ?? ''})});
     if (row.internal) out.push({id: 'internal', label: t('internal'), kind: '', title: t("A link inside one device: its own keys to its output.")});
+    if (row.sender.central) out.push({id: 'central', label: t('central'), kind: '', title: t("A virtual key of the central unit as the sender.")});
     return out;
 }
 
@@ -270,14 +281,17 @@ export interface LinkGroup {
     rows: LinkRow[];
 }
 
-/** The list as shown: narrowed by the query (device, internal links, search), grouped and sorted. */
-export function linkGroups(rows: readonly LinkRow[], q: LinksQuery, language: string): LinkGroup[] {
+/**
+ * The list as shown: narrowed by the query (device, search), grouped and sorted. A device's own
+ * links (its keys to its output) and links from the central unit's virtual keys are shown in the
+ * expert view, and on that device's own list.
+ */
+export function linkGroups(rows: readonly LinkRow[], q: LinksQuery, language: string, expert = false): LinkGroup[] {
     const words = q.q.toLowerCase().split(/\s+/).filter(Boolean);
     const [devIface, devAddr] = q.device.includes('/') ? [q.device.slice(0, q.device.indexOf('/')), q.device.slice(q.device.indexOf('/') + 1)] : ['', q.device];
     const shown = rows.filter((r) => {
         if (q.device && !((!devIface || r.interface === devIface) && (r.sender.device === devAddr || r.receiver.device === devAddr))) return false;
-        // a device's own links are shown when asked for, and on that device's own list
-        if (r.internal && !q.internal && !q.device) return false;
+        if ((r.internal || r.sender.central) && !expert && !q.device) return false;
         if (words.length) {
             const h = haystack(r);
             if (!words.every((w) => h.includes(w))) return false;

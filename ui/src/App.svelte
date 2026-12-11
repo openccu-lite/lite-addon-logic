@@ -23,6 +23,7 @@
     import {ApiError, del, get, post, put, upload} from './api.js';
     import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {linksQueryString, parseLinksQuery, sameLinksQuery} from './links.js';
+    import {loadPrefs} from './prefs.svelte.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
     import type {Codes, Overview, Preview, Program, Report, Settings, Value, VariableDef} from './model.js';
     import type {AssistantConfig, Proposal} from './assistant.js';
@@ -80,6 +81,8 @@
 
 
     onMount(() => {
+        // the account's settings (the expert view of the direct links)
+        void loadPrefs();
         // back, forward, a link clicked in the same window, a hash typed into the address
         const onHash = () => {
             const to = parseRoute(location.hash, TAB_IDS) ?? START;

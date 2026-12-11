@@ -1,17 +1,24 @@
 <script lang="ts">
     // The direct links: every link of the system, one sentence each, grouped by sender, receiver
-    // or room, with a search; a link opens read-only, a virtual channel's output opens its view
-    // ("what drives this output?"). The list is the daemon's read model; "Reload" reads the
-    // interfaces again. Creating and changing links comes later.
+    // or room, with a search; a link opens in the editor (read-only for a session that may not
+    // change links), a virtual channel's output opens its view ("what drives this output?"), "New
+    // link" the editor on a new one, "Changes" the journal. The list is the daemon's read model;
+    // "Reload" reads the interfaces again. A device's own links and the central unit's virtual
+    // keys are shown in the expert view (Settings).
     import {i18n, t} from 'occulite-ui/i18n';
 
     import HelpLink from './HelpLink.svelte';
-    import LinkSummary from './LinkSentence.svelte';
+    import LinkSummary from 'homematic-device-config/svelte/LinkSummary';
     import LinkDetailView from './LinkDetail.svelte';
+    import LinkNew from './LinkNew.svelte';
+    import LinksJournal from './LinksJournal.svelte';
     import Marks from './Marks.svelte';
     import OutputView from './OutputView.svelte';
     import {ApiError, get, post} from './api.js';
+    import type {PlanResult, Snapshot} from './link-edit.js';
     import {GROUPINGS, endName, linkGroups, linkItem, linkMarks, outputItem, type LinkList, type LinksQuery} from './links.js';
+    import {removed} from './links-state.svelte.js';
+    import {userPrefs} from './prefs.svelte.js';
 
     let {
         query = $bindable(),
@@ -52,7 +59,38 @@
         load();
     });
 
-    const groups = $derived(list ? linkGroups(list.links, query, i18n.language) : []);
+    const expert = $derived(userPrefs.expert);
+    const canChange = $derived(list?.can_change ?? false);
+    const groups = $derived(list ? linkGroups(list.links, query, i18n.language, expert) : []);
+
+    // a link removed: the list says so, with Undo while the page is open
+    let undoing = $state(false);
+    let undoText = $state('');
+    function wasRemoved(s: Snapshot, title: string) {
+        removed.snapshot = s;
+        removed.title = title;
+        undoText = '';
+        item = '';
+        load();
+    }
+    async function undo() {
+        const s = removed.snapshot;
+        if (!s) return;
+        undoing = true;
+        try {
+            const res = await post<PlanResult>('api/v1/links/apply', s.undo);
+            if (res.status === 'failed') {
+                undoText = t('Undo failed: {error}', {error: res.steps.find((x) => x.status === 'failed')?.error ?? ''});
+            } else {
+                removed.snapshot = null;
+                undoText = t('The link {title} is there again.', {title: removed.title});
+            }
+        } catch (e) {
+            undoText = t('Undo failed: {error}', {error: message(e)});
+        }
+        undoing = false;
+        await load();
+    }
     const failed = $derived(list?.interfaces.filter((i) => i.error) ?? []);
     const groupLabel = (g: string) => (g === 'room' ? t('by room') : g === 'receiver' ? t('by receiver') : t('by sender'));
     const deviceName = $derived.by(() => {
@@ -63,28 +101,51 @@
     });
 </script>
 
-{#if item.startsWith('outputs/')}
+{#if item === 'journal'}
+    <section class="lgc-section lgc-section-wide" data-testid="links-journal">
+        <div class="lgc-section-head">
+            <button class="hmm-button" onclick={() => (item = '')} data-testid="link-back">← {t('Direct links')}</button>
+            <h2>{t('Changes to direct links')}</h2>
+            <HelpLink topic="links-journal" />
+        </div>
+        <p class="lgc-muted">{t('Every change made to a direct link through Logic: who, when, and what it was before and after. Changes made elsewhere (in the CCU WebUI, in another program) are not in it; the devices keep the links themselves.')}</p>
+        <LinksJournal />
+    </section>
+{:else if item === 'new' || item.startsWith('new?')}
+    <LinkNew {item} {canChange} onback={() => { item = ''; load(); }} onitem={(i) => (item = i)} onopen={(i) => { item = i; load(); }} />
+{:else if item.startsWith('outputs/')}
     {@const [, iface = '', id = ''] = item.split('/')}
     <OutputView {iface} {id} onback={() => (item = '')} onlink={(i) => (item = i)} {onprogram} />
 {:else if item}
     {@const [iface = '', sender = '', receiver = ''] = item.split('/')}
-    <LinkDetailView {iface} {sender} {receiver} onback={() => (item = '')} onoutput={(i, o) => (item = outputItem(i, o))} {onprogram} />
+    <LinkDetailView {iface} {sender} {receiver} {canChange} onback={() => { item = ''; load(); }} onoutput={(i, o) => (item = outputItem(i, o))} {onprogram} onremoved={wasRemoved} />
 {:else}
     <section class="lgc-section lgc-section-wide" data-testid="links">
         <div class="lgc-section-head">
             <h2>{t('Direct links')}</h2>
             <HelpLink topic="links" />
             <span class="lgc-spacer"></span>
-            <label class="lgc-check lgc-small" title={t("Links inside one device: its own keys to its output.")}>
-                <input type="checkbox" bind:checked={query.internal} data-testid="links-internal" />
-                {t('internal links')}
-            </label>
+            {#if expert}<span class="lgc-pill lgc-pill-expert" title={t("The expert view shows a device's own links, the central unit's virtual keys, addresses and every value (Settings).")} data-testid="links-expert">{t('Expert view')}</span>{/if}
             <select class="hmm-select" aria-label={t('Group')} bind:value={query.group} data-testid="links-group">
                 {#each GROUPINGS as g (g)}<option value={g}>{groupLabel(g)}</option>{/each}
             </select>
             <input class="hmm-input lgc-search" type="search" placeholder={t('Search device, room, profile…')} aria-label={t('Search device, room, profile…')} bind:value={query.q} data-testid="links-search" />
             <button class="hmm-button" onclick={reload} disabled={busy} title={t('Read the links from the devices\' interfaces again.')} data-testid="links-reload">{t('Reload')}</button>
+            <button class="hmm-button" onclick={() => (item = 'journal')} title={t('Every change made to a direct link through Logic')} data-testid="links-journal-open">{t('Changes')}</button>
+            {#if canChange}<button class="hmm-button lgc-primary" onclick={() => (item = 'new')} data-testid="links-new">{t('New link')}</button>{/if}
         </div>
+        {#if removed.snapshot || undoText}
+            <p class="lgc-notice lgc-row" role="status" data-testid="links-removed">
+                {#if removed.snapshot}
+                    <span>{t('The link {title} is deleted.', {title: removed.title})}</span>
+                    <button class="hmm-button" onclick={undo} disabled={undoing} data-testid="links-undo">{t('Undo')}</button>
+                    <button class="lgc-linklike" onclick={() => (removed.snapshot = null)} data-testid="links-undo-dismiss">{t('Close')}</button>
+                {:else}
+                    <span>{undoText}</span>
+                    <button class="lgc-linklike" onclick={() => (undoText = '')}>{t('Close')}</button>
+                {/if}
+            </p>
+        {/if}
         {#if query.device}
             <p class="lgc-row lgc-links-device" data-testid="links-device">
                 <span>{t('Links of {device}', {device: deviceName})}</span>
@@ -101,6 +162,7 @@
             <div class="lgc-empty" data-testid="links-empty">
                 <p>{t('There are no direct links yet.')}</p>
                 <p class="lgc-muted">{t('A direct link connects two devices: a key and a light, a contact and a blind. It works without the system, directly between the devices.')}</p>
+                {#if canChange}<button class="hmm-button lgc-primary" onclick={() => (item = 'new')} data-testid="links-empty-new">{t('New link')}</button>{/if}
             </div>
         {:else if list}
             <div class="lgc-links" data-testid="links-list">
@@ -115,11 +177,11 @@
                         {#each g.rows as r (linkItem(r))}
                             {@const other = query.group === 'sender' ? r.receiver : r.sender}
                             <div class="lgc-link-row" data-testid="link-row" data-link={linkItem(r)}>
-                                <button class="lgc-linklike lgc-link-sentence lgc-cut" onclick={() => (item = linkItem(r))} title={endName(r.sender) + ' → ' + endName(r.receiver) + ': ' + r.summary} data-testid="link-open">
+                                <button class="lgc-linklike lgc-link-sentence lgc-cut" onclick={() => (item = linkItem(r))} title={endName(r.sender) + ' → ' + endName(r.receiver) + ': ' + r.summary + (expert ? `\n${r.sender.address} → ${r.receiver.address}` : '')} data-testid="link-open">
                                     {#if query.group === 'sender'}→ {endName(other)}{:else if query.group === 'receiver'}{endName(other)} →{:else}{endName(r.sender)} → {endName(r.receiver)}{/if}
                                 </button>
                                 <span class="lgc-link-summary" data-testid="link-summary"><LinkSummary view={r} /></span>
-                                <Marks marks={linkMarks(r)} />
+                                <Marks marks={linkMarks(r, expert)} />
                                 {#if r.receiver.output && !r.receiver.single}
                                     <button class="lgc-linklike lgc-small" onclick={() => (item = outputItem(r.interface, r.receiver.output!))} title={t('What drives this output?')} data-testid="link-output">{t('Output')}</button>
                                 {:else}

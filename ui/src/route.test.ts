@@ -61,6 +61,10 @@ describe('the direct links routes', () => {
         ['#/links/HmIP-RF//0002:3', {tab: 'links', item: ''}],
         ['#/outputs/HmIP-RF/0014:1', {tab: 'links', item: 'outputs/HmIP-RF/0014:1'}],
         ['#/outputs/HmIP-RF', {tab: 'links', item: ''}],
+        ['#/links/journal', {tab: 'links', item: 'journal'}],
+        ['#/links/journal/x', {tab: 'links', item: ''}],
+        ['#/links/new', {tab: 'links', item: 'new'}],
+        ['#/links/new?sender=HmIP-RF/0001:1&receiver=HmIP-RF/0002:3', {tab: 'links', item: 'new?sender=HmIP-RF/0001:1&receiver=HmIP-RF/0002:3'}],
     ])('%s -> %o', (hash, want) => {
         expect(parseRoute(hash, tabs)).toEqual(want);
     });
@@ -72,6 +76,9 @@ describe('the direct links routes', () => {
         [{tab: 'links', item: 'outputs/HmIP-RF/0014:1'}, '#/outputs/HmIP-RF/0014:1'],
         [{tab: 'links', item: 'BidCos-RF/A B:1/C:2'}, '#/links/BidCos-RF/A%20B:1/C:2'],
         [{tab: 'links', item: ''}, '#/links'],
+        [{tab: 'links', item: 'journal'}, '#/links/journal'],
+        [{tab: 'links', item: 'new'}, '#/links/new'],
+        [{tab: 'links', item: 'new?sender=HmIP-RF%2F0001%3A1'}, '#/links/new?sender=HmIP-RF%2F0001%3A1'],
     ])('%o -> %s', (route, hash) => {
         expect(routeHash(route)).toBe(hash);
         expect(parseRoute(hash, tabs)).toEqual(route);

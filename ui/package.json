@@ -25,7 +25,7 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.3",
     "@lezer/highlight": "1.2.5",
-    "homematic-device-config": "file:vendor/homematic-device-config-0.1.0-37f6118.tgz",
+    "homematic-device-config": "file:vendor/homematic-device-config-0.1.0-08564e0.tgz",
     "leaflet": "1.9.4",
     "occulite-ui": "^0.4.0",
     "svelte": "^5.57.0"

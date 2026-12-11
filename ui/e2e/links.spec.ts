@@ -1,6 +1,6 @@
 import {expect, test, type Page} from '@playwright/test';
 
-// The direct links (read-only): the list with its grouping, search and marks, a link opened, the
+// The direct links as they are read: the list with its grouping, search and marks, a link opened, the
 // output view ("what drives this output?"), the device page's way in (#/links?device=…) and the
 // line on a program's page. On the daemon whose fake system has hm-simulator behind it (its lab
 // devices and links), with the programs of e2e/links-seed: one switches A of the switch
@@ -22,10 +22,6 @@ test('the tab lists the links, one sentence each, grouped by sender', async ({pa
     await expect(r.getByTestId('link-open')).toHaveText('→ Licht Flur');
     await expect(r.getByTestId('link-summary')).toContainText('Switch - on / off');
     await expect(page.getByTestId('links-group-title').first()).toHaveText('Wandtaster Büro links');
-    await page.getByTestId('links-internal').check();
-    await expect(page).toHaveURL(/#\/links\?internal=1$/);
-    await expect(row(page, '00000000000006:1', '00000000000006:3')).toBeVisible();
-    await expect(row(page, '00000000000006:1', '00000000000006:3').getByTestId('marks')).toHaveAttribute('title', /^internal: /m);
 });
 
 test('the marks: a program on the same channel, a device that waits, the letter of a virtual channel', async ({page}) => {
@@ -58,13 +54,13 @@ test('search, grouping by receiver and by room are in the address', async ({page
     await expect(page.getByTestId('links-group')).toHaveValue('room');
 });
 
-test('a link opens read-only with its profile, and leads to its output', async ({page}) => {
+test('a link opens with its profile, and leads to its output', async ({page}) => {
     await page.goto('./#/links');
     await row(page, '00000000000010:1', '00000000000014:2').getByTestId('link-open').click();
     await expect(page).toHaveURL(/#\/links\/HmIP-RF\/00000000000010:1\/00000000000014:2$/);
     await expect(page.getByTestId('link-title')).toHaveText('Wandtaster Flur links → Licht Flur');
     await expect(page.getByTestId('link-form')).toBeVisible();
-    await expect(page.getByTestId('link-form').locator('input, select, button').first()).toBeDisabled();
+    await expect(page.getByRole('radio', {name: /^Switch - on \/ off/})).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('link-programs')).toContainText('Flur nachts aus');
     await page.getByTestId('link-values').locator('summary').click();
     await expect(page.getByTestId('link-values')).toContainText('SHORT_PROFILE_ACTION_TYPE');

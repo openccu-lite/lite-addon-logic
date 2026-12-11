@@ -3649,6 +3649,113 @@ button.lgc-ed-convert {
     max-width: 48rem;
 }
 
+/* the link editor (task 91): name and description, the action bar, the expert tables, the
+   pickers of a new link, the results and the journal */
+.lgc-link-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 8px 16px;
+    max-width: 48rem;
+    margin: 8px 0;
+}
+
+.lgc-link-info .lgc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.lgc-link-actions {
+    flex-wrap: wrap;
+    margin-top: 12px;
+    max-width: 48rem;
+}
+
+.lgc-expert-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--hmm-warn, #c80);
+}
+
+.lgc-link-new {
+    max-width: 48rem;
+}
+
+.lgc-link-new h3 {
+    margin: 16px 0 6px;
+}
+
+.lgc-pick-list {
+    list-style: none;
+    margin: 6px 0;
+    padding: 0;
+    max-height: 22rem;
+    overflow-y: auto;
+    border: 1px solid var(--hmm-border, #8884);
+    border-radius: var(--hmm-radius, 4px);
+}
+
+.lgc-pick-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6rem;
+    align-items: center;
+    gap: 8px;
+    min-height: 2rem;
+    padding: 2px 8px;
+    border-bottom: 1px solid var(--hmm-border, #8884);
+}
+
+.lgc-pick-list li:last-child {
+    border-bottom: none;
+}
+
+.lgc-pick-list .lgc-check {
+    min-width: 0;
+}
+
+.lgc-pick-list .lgc-pill {
+    justify-self: end;
+}
+
+.lgc-link-results {
+    max-width: 48rem;
+    margin: 8px 0;
+}
+
+.lgc-link-results p,
+.lgc-link-results ul {
+    margin: 2px 0;
+}
+
+.lgc-journal {
+    list-style: none;
+    margin: 8px 0;
+    padding: 0;
+}
+
+.lgc-journal-entry {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    gap: 2px 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--hmm-border, #8884);
+}
+
+.lgc-journal-what {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+    align-items: baseline;
+}
+
+.lgc-journal-change {
+    grid-column: 2;
+    overflow-wrap: anywhere;
+}
+
 .lgc-output-table {
     border-collapse: collapse;
     width: 100%;
@@ -3671,6 +3778,23 @@ button.lgc-ed-convert {
 }
 
 @media (max-width: 48rem) {
+    .lgc-pick-list li {
+        grid-template-columns: minmax(0, 1fr) 6rem;
+    }
+
+    .lgc-pick-list li > .lgc-muted {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .lgc-journal-entry {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lgc-journal-change {
+        grid-column: 1;
+    }
+
     .lgc-link-row {
         grid-template-columns: minmax(0, 1fr) 4.5rem;
         padding-left: 4px;

@@ -17,6 +17,9 @@ const WITH_ITEM = ['programs', 'history'];
 // The direct links (task 90): `#/links/<interface>/<sender>/<receiver>` is one link,
 // `#/outputs/<interface>/<output>` the output view - shown in the links tab, so its item is
 // `outputs/<interface>/<output>`. Their items have several parts, each encoded on its own.
+// `#/links/new?sender=<iface/address>&receiver=…&profile=<id>` is the editor on a new link (task
+// 91: lite-addon-devices' "make a link" and the assistant's "open in the editor" come here, so its
+// query is part of the item), `#/links/journal` the record of the changes.
 
 function decode(part: string): string {
     try {
@@ -28,6 +31,7 @@ function decode(part: string): string {
 
 /** The route a hash such as `#/import`, `#import` or `#/programs/licht-aus` names, or null for none the page has. */
 export function parseRoute(hash: string, tabs: readonly string[]): Route | null {
+    const query = hash.includes('?') ? hash.slice(hash.indexOf('?')) : '';
     const [tab = '', item = '', ...more] = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/');
     if (tab === 'outputs' && tabs.includes('links')) {
         const parts = [item, ...more].map(decode);
@@ -35,6 +39,8 @@ export function parseRoute(hash: string, tabs: readonly string[]): Route | null 
     }
     if (!tabs.includes(tab)) return null;
     if (tab === 'links') {
+        if (item === 'new' && more.length === 0) return {tab, item: 'new' + query};
+        if (item === 'journal' && more.length === 0) return {tab, item: 'journal'};
         const parts = [item, ...more].map(decode);
         return {tab, item: parts.length === 3 && parts.every(Boolean) ? parts.join('/') : ''};
     }
@@ -43,6 +49,7 @@ export function parseRoute(hash: string, tabs: readonly string[]): Route | null 
 
 /** The hash for a route. */
 export function routeHash(route: Route): string {
+    if (route.tab === 'links' && (route.item === 'journal' || route.item === 'new' || route.item.startsWith('new?'))) return '#/links/' + route.item;
     if (route.tab === 'links' && route.item) {
         // (an address's colon stays as it is: `#/links/HmIP-RF/0001…:1/0002…:3`)
         const enc = (p: string) => encodeURIComponent(p).replace(/%3A/g, ':');

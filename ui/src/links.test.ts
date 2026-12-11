@@ -47,9 +47,10 @@ const row = (sender: LinkEnd, receiver: LinkEnd, more: Partial<LinkRow> = {}): L
 describe('the list query', () => {
     it('reads and writes the hash', () => {
         expect(parseLinksQuery('#/links')).toEqual(emptyLinksQuery());
+        // (internal=1 of task 90 is gone: the expert view shows the internal links)
         const q = parseLinksQuery('#/links?device=HmIP-RF/0001&q=flur&group=room&internal=1');
-        expect(q).toEqual({q: 'flur', group: 'room', device: 'HmIP-RF/0001', internal: true});
-        expect(linksQueryString(q)).toBe('?device=HmIP-RF%2F0001&q=flur&group=room&internal=1');
+        expect(q).toEqual({q: 'flur', group: 'room', device: 'HmIP-RF/0001'});
+        expect(linksQueryString(q)).toBe('?device=HmIP-RF%2F0001&q=flur&group=room');
         expect(parseLinksQuery('#/links?group=nonsense').group).toBe('sender');
         expect(linksQueryString(emptyLinksQuery())).toBe('');
         expect(sameLinksQuery(q, parseLinksQuery('#/links' + linksQueryString(q)))).toBe(true);
@@ -72,6 +73,8 @@ describe('names, items, letters', () => {
         expect(letterText(end('B:2', {letter: 'A', single: true}))).toBe('');
         expect(letterText(end('B:3', {letter: 'B', role: 'cap'}))).toBe('B · Höchstwert');
         expect(letterText(end('B:3', {letter: 'C', role: 'nonsense'}))).toBe('C');
+        // the expert view adds the channel number
+        expect(letterText(end('B:3', {letter: 'B', role: 'cap'}), true)).toBe('B (3) · Höchstwert');
         for (const r of ['normal', 'minimum', 'base', 'cap', 'enable', 'block', 'range', 'keys', 'override']) expect(roleText(r)).not.toBe('');
     });
 });
@@ -86,6 +89,8 @@ describe('the marks', () => {
             internal: true,
         });
         expect(linkMarks(r).map((m) => m.id)).toEqual(['error', 'program', 'pending', 'expert', 'letter', 'internal']);
+        expect(linkMarks(row(end('Z:45', {central: true}), end('B:1'))).map((m) => m.id)).toEqual(['central']);
+        expect(linkMarks(r, true).find((m) => m.id === 'letter')!.label).toBe('B (3) · Sperre');
         expect(linkMarks(r)[1]!.title).toBe('Auch geschaltet von: Flur');
         expect(linkMarks(row(end('A:1'), end('B:1')))).toEqual([]);
     });
@@ -97,11 +102,12 @@ describe('the groups', () => {
         row(end('S2:1', {name: 'Taster Bad'}), end('R:2', {name: 'Licht Flur', letter: 'A', output: 'R:1'})),
         row(end('R:5', {name: 'Taste'}), end('R:2', {name: 'Licht Flur', letter: 'A', output: 'R:1'}), {internal: true}),
         row(end('S3:1', {name: 'Kontakt'}), end('X:1', {name: 'Steckdose', output: 'X:1', single: true}), {interface: 'BidCos-RF'}),
+        row(end('Z:45', {name: 'Zentrale 45', central: true}), end('X:1', {name: 'Steckdose', output: 'X:1', single: true}), {interface: 'BidCos-RF'}),
     ];
-    it('groups by sender, hides the internal links', () => {
+    it('groups by sender, hides the internal links and the central keys outside the expert view', () => {
         const g = linkGroups(rows, emptyLinksQuery(), 'de');
         expect(g.map((x) => x.title)).toEqual(['Kontakt', 'Taster Bad', 'Taster Flur']);
-        expect(linkGroups(rows, {...emptyLinksQuery(), internal: true}, 'de')).toHaveLength(4);
+        expect(linkGroups(rows, emptyLinksQuery(), 'de', true)).toHaveLength(5);
     });
     it('groups by receiver, with the output of a combinable one', () => {
         const g = linkGroups(rows, {...emptyLinksQuery(), group: 'receiver'}, 'de');

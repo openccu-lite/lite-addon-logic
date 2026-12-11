@@ -11,6 +11,7 @@
     import RemoteSection from './RemoteSection.svelte';
     import ReplaceSection from './ReplaceSection.svelte';
     import SecretsSection from './SecretsSection.svelte';
+    import {setExpert, userPrefs} from './prefs.svelte.js';
     import {GEO_MESSAGES, TILE_HOST, askBrowser, fieldsOf, geoEnvironment, geoState, parseCoordinate, pointOf, standaloneLabel, standaloneUrl, type GeoFailure, type GeoState} from './location.js';
     import type {AssistantConfig} from './assistant.js';
     import {CHANGES_CHOICES, RUNTIME, intervalText, runtimeFormOf, runtimeOf, saveChoices, wallTime, writtenText, type Overview, type RuntimeForm, type Settings} from './model.js';
@@ -249,6 +250,19 @@
             {#if runtimeError}<span class="lgc-bad">{runtimeError}</span>{:else if runtimeSaved}{runtimeSaved}{:else}&nbsp;{/if}
         </p>
     </form>
+</section>
+
+<section class="lgc-section" data-testid="settings-links">
+    <div class="lgc-section-head lgc-head-tight">
+        <h2>{t('Direct links')}</h2>
+        <HelpLink topic="links-expert" />
+    </div>
+    <label class="lgc-check">
+        <input type="checkbox" checked={userPrefs.expert} onchange={(e) => setExpert(e.currentTarget.checked)} data-testid="links-expert-switch" />
+        {t('Expert view for direct links')}
+    </label>
+    <p class="lgc-muted lgc-small">{t("Shows a device's own links, the central unit's virtual keys as senders, addresses and channel types, the channel numbers of A, B and C, and every value of a link. It changes what is shown, never what is checked.")}</p>
+    <p class="lgc-muted lgc-small" data-testid="links-expert-kept">{userPrefs.kept === 'account' ? t('Kept with your user account: it follows you to every browser.') : t('This session has no user account: the switch is kept in this browser.')}</p>
 </section>
 
 <SecretsSection programs={programNames} />
