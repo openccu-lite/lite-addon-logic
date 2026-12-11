@@ -1036,26 +1036,37 @@ The **Direct links** tab beside the programs shows all of them; **New link** mak
 change, test and delete it ([Making and changing a link](#links-editor)), and **Changes** shows who changed which
 link through Logic, and when ([Changes](#links-journal)).
 
-- **One line per link**, as a sentence: the other partner and what the link does, for example
-  "→ Hallway light · Switch - on / off" or "Staircase light, 3 min". The words are those of the CCU's interface, from
-  the same profiles.
-- **Grouped** by sender, by receiver or by room; the **search** finds names, rooms, addresses and profiles. Search
-  and grouping are in the page's address, a reload keeps them.
-- **Marks** on a line, each of a fixed width:
-  - **⚠ Program** - a Logic program switches the same channel. Often that is meant (a program switches off at night
-    what a key switched on); it is worth knowing all the same.
+- **A table, one row per link**, with the columns **Sender**, **Receiver**, **What happens** (the profile in the
+  words of the CCU's interface, for example "Switch - on / off" or "Staircase light, 3 min"), **Ch.** (A, B or C where
+  the receiver is a virtual channel of an output, with its role; see [Outputs](#outputs)), **Notes** and **Output**.
+  A click on a column's label sorts by it; the filter button above the table opens a filter field per column (the
+  sender's and the receiver's fields find rooms too). The **search** finds names, rooms, addresses and profiles.
+- **Grouped** on request by sender, by receiver or by room: each group is a heading row with its links below it,
+  and folds with **−**. Not grouped, the links are sorted by sender, then receiver. Search and grouping are in the
+  page's address, a reload keeps them.
+- **Notes** on a row, each with its meaning as a tooltip (and once more under *What the notes mean* below the table):
+  - **also: 1 program** - a Logic program switches the same channel. Often that is meant (a program switches off at
+    night what a key switched on); it is worth knowing all the same. A click leads to the program.
   - **waiting for device** - a device has not taken its configuration yet; the tooltip names it and says what to do
-    ([Configuration data waiting for a device](#links-pending)). Once it has, the mark says **transmitted**.
+    ([Configuration data waiting for a device](#links-pending)). Once it has, the note says **transmitted**, in the
+    same place and width.
   - **Expert** - the values match no profile ("own setting"); the link does what its values say.
-  - **A**, **B**, **C** with a role - the receiver is a virtual channel of an output ([Outputs](#outputs)).
+  - **not readable** - the link could not be read from the device.
+- **Output** leads to the view of the receiver's output ("what drives this output?").
+- On a **phone** every link is a card of two lines: sender → receiver with its notes, then the channel and what
+  happens. Grouped, the groups' links follow one another there.
 - **Internal links** - a device's own keys to its output - and links from the central unit's virtual keys are
   hidden; the [expert view](#links-expert) shows them.
 - **Reload** reads the links of every interface again. Otherwise the addon reads them at its start and whenever an
   interface reports that a device's links changed.
 
-A click on a line opens the link: sender and receiver, the **profile** with its values as the device management shows
-them, and under *All values of the receiver* every value of the link. Where the receiver is a virtual channel, *What
-drives this output?* leads to the output.
+A click on a row opens the link. At the top stand **sender** and **receiver** side by side (in the
+[expert view](#links-expert) with address, device type and channel type), below them the **profile** with its values
+as the device management shows them. On a wide window a second column beside it shows what else acts on the
+receiver: the programs that switch the same channel, and where the receiver is a virtual channel, **This output**
+with its channels A, B and C and what feeds each of them (this link in bold), the result and *Open the output view*;
+below that *All values of the receiver* and the link's *Changes made through Logic*. On a narrow window all of this
+follows under the form.
 
 The device page of the device management jumps straight into a device's links with the address
 `#/links?device=<interface>/<address>`; its internal ones are listed there too.

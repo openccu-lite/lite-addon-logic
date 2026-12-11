@@ -76,7 +76,7 @@ test('the link page: the device that waits, named, with what to do; transmitted 
 
 test('the list: the pill tells what to do, and says transmitted when the device took it', async ({page, request}) => {
     await page.goto('./#/links');
-    const office = page.locator(`[data-testid="link-row"][data-link="HmIP-RF/${OFFICE}:1/${BLIND}:4"]`);
+    const office = page.locator('.hmm-tr', {has: page.locator(`[data-testid=\"link-open\"][data-link=\"HmIP-RF/${OFFICE}:1/${BLIND}:4\"]`)});
     await expect(office.getByTestId('flag-pending')).toHaveText('waiting for device');
     await expect(office.getByTestId('marks')).toHaveAttribute('title', /Wandtaster Büro: Press a key on the device; it then takes the data\./);
     const pill = await box(office.getByTestId('flag-pending'));

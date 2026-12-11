@@ -1113,28 +1113,39 @@ Der Reiter **Verknüpfungen** neben den Programmen zeigt sie alle; **Neue Verkn�
 eine Zeile öffnet sie zum Ändern, Testen und Löschen ([Verknüpfung anlegen und ändern](#links-editor)), und
 **Änderungen** zeigt, wer wann welche Verknüpfung über Logic geändert hat ([Änderungen](#links-journal)).
 
-- **Eine Zeile je Verknüpfung**, als Satz: der andere Partner und was die Verknüpfung tut, etwa
-  „→ Licht Flur · Schalter ein / aus“ oder „Treppenhauslicht, 3 min“. Die Worte sind die der CCU-Oberfläche, aus
-  denselben Profilen.
-- **Gruppiert** nach Sender, nach Empfänger oder nach Raum; die **Suche** findet Namen, Räume, Adressen und Profile.
-  Suche und Gruppierung stehen in der Adresse der Seite, ein Neuladen behält sie.
-- **Hinweise** an einer Zeile, je einer in fester Breite:
-  - **⚠ Programm** - ein Logic-Programm schaltet denselben Kanal. Oft ist das gewollt (ein Programm schaltet nachts
-    aus, was eine Taste eingeschaltet hat); gut zu wissen ist es trotzdem.
+- **Eine Tabelle, eine Zeile je Verknüpfung**, mit den Spalten **Sender**, **Empfänger**, **Was passiert** (das Profil
+  in den Worten der CCU-Oberfläche, etwa „Schalter ein / aus“ oder „Treppenhauslicht, 3 min“), **Kan.** (A, B oder C,
+  wenn der Empfänger ein virtueller Kanal eines Ausgangs ist, mit seiner Rolle; siehe [Ausgänge](#outputs)),
+  **Hinweise** und **Ausgang**. Ein Klick auf die Überschrift einer Spalte sortiert nach ihr; der Filter-Knopf über der
+  Tabelle öffnet ein Filterfeld je Spalte (die Felder von Sender und Empfänger finden auch Räume). Die **Suche** findet
+  Namen, Räume, Adressen und Profile.
+- **Gruppiert** auf Wunsch nach Sender, nach Empfänger oder nach Raum: jede Gruppe ist eine Überschriftenzeile mit
+  ihren Verknüpfungen darunter und klappt mit **−** zu. Ungruppiert stehen die Verknüpfungen nach Sender, dann
+  Empfänger sortiert. Suche und Gruppierung stehen in der Adresse der Seite, ein Neuladen behält sie.
+- **Hinweise** an einer Zeile, jeder mit seiner Bedeutung als Tooltip (und noch einmal unter *Was die Hinweise
+  bedeuten* unter der Tabelle):
+  - **auch: 1 Programm** - ein Logic-Programm schaltet denselben Kanal. Oft ist das gewollt (ein Programm schaltet
+    nachts aus, was eine Taste eingeschaltet hat); gut zu wissen ist es trotzdem. Ein Klick führt zum Programm.
   - **wartet auf Gerät** - ein Gerät hat seine Konfiguration noch nicht übernommen; der Tooltip nennt es und sagt, was
     zu tun ist ([Konfigurationsdaten warten auf ein Gerät](#links-pending)). Hat es sie übernommen, steht dort
-    **übertragen**.
+    **übertragen**, an derselben Stelle und in derselben Breite.
   - **Experte** - die Werte passen zu keinem Profil („eigene Einstellung“); die Verknüpfung tut, was ihre Werte sagen.
-  - **A**, **B**, **C** mit einer Rolle - der Empfänger ist ein virtueller Kanal eines Ausgangs
-    ([Ausgänge](#outputs)).
+  - **nicht lesbar** - die Verknüpfung konnte nicht vom Gerät gelesen werden.
+- **Ausgang** führt zur Ansicht des Ausgangs, zu dem der Empfänger gehört („Was steuert diesen Ausgang?“).
+- Auf einem **Telefon** ist jede Verknüpfung eine Karte mit zwei Zeilen: Sender → Empfänger mit den Hinweisen, darunter
+  Kanal und was passiert. Gruppiert folgen die Verknüpfungen der Gruppen dort aufeinander.
 - **Interne Verknüpfungen** - die eigenen Tasten eines Geräts auf seinen Ausgang - und Verknüpfungen von den
   virtuellen Tasten der Zentrale sind ausgeblendet; die [Expertenansicht](#links-expert) zeigt sie.
 - **Neu laden** liest die Verknüpfungen aller Schnittstellen neu. Sonst liest das Addon sie beim Start und immer
   dann, wenn eine Schnittstelle meldet, dass sich die Verknüpfungen eines Geräts geändert haben.
 
-Ein Klick auf eine Zeile öffnet die Verknüpfung: Sender und Empfänger, das **Profil** mit seinen Werten, wie die
-Geräteverwaltung sie zeigt, und unter *Alle Werte des Empfängers* jeden Wert der Verknüpfung. Ist der Empfänger ein
-virtueller Kanal, führt *Was steuert diesen Ausgang?* zum Ausgang.
+Ein Klick auf eine Zeile öffnet die Verknüpfung. Oben stehen **Sender** und **Empfänger** nebeneinander (in der
+[Expertenansicht](#links-expert) mit Adresse, Gerätetyp und Kanaltyp), darunter das **Profil** mit seinen Werten, wie
+die Geräteverwaltung sie zeigt. In einem breiten Fenster zeigt eine zweite Spalte daneben, was sonst auf den Empfänger
+wirkt: die Programme, die denselben Kanal schalten, und, wenn der Empfänger ein virtueller Kanal ist, **Dieser
+Ausgang** mit seinen Kanälen A, B und C und dem, was jeden speist (diese Verknüpfung fett), dem Ergebnis und
+*Ausgangsansicht öffnen*; darunter *Alle Werte des Empfängers* und die *Änderungen über Logic* der Verknüpfung. In
+einem schmalen Fenster folgt all das unter dem Formular.
 
 Die Geräteseite der Geräteverwaltung springt mit der Adresse `#/links?device=<Schnittstelle>/<Adresse>` direkt in
 die Verknüpfungen eines Geräts; dort stehen auch seine internen.

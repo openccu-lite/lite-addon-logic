@@ -14,6 +14,7 @@ import {
     levelText,
     linkGroups,
     linkItem,
+    linkLines,
     linkMarks,
     linksQueryString,
     outputDevices,
@@ -59,7 +60,9 @@ describe('the list query', () => {
         const q = parseLinksQuery('#/links?device=HmIP-RF/0001&q=flur&group=room&internal=1');
         expect(q).toEqual({q: 'flur', group: 'room', device: 'HmIP-RF/0001'});
         expect(linksQueryString(q)).toBe('?device=HmIP-RF%2F0001&q=flur&group=room');
-        expect(parseLinksQuery('#/links?group=nonsense').group).toBe('sender');
+        expect(parseLinksQuery('#/links?group=nonsense').group).toBe('none');
+        expect(linksQueryString({...emptyLinksQuery(), group: 'sender'})).toBe('?group=sender');
+        expect(linksQueryString(emptyLinksQuery())).toBe('');
         expect(linksQueryString(emptyLinksQuery())).toBe('');
         expect(sameLinksQuery(q, parseLinksQuery('#/links' + linksQueryString(q)))).toBe(true);
     });
@@ -96,9 +99,11 @@ describe('the marks', () => {
             custom: true,
             internal: true,
         });
-        expect(linkMarks(r).map((m) => m.id)).toEqual(['error', 'program', 'pending', 'expert', 'letter', 'internal']);
+        // the letter has a column of its own (task 106)
+        expect(linkMarks(r).map((m) => m.id)).toEqual(['error', 'program', 'pending', 'expert', 'internal']);
         expect(linkMarks(row(end('Z:45', {central: true}), end('B:1'))).map((m) => m.id)).toEqual(['central']);
-        expect(linkMarks(r, true).find((m) => m.id === 'letter')!.label).toBe('B (3) · Sperre');
+        expect(linkMarks(r)[1]!.label).toBe('auch: 1 Programm');
+        expect(linkMarks({...r, programs: [{key: 'p', name: 'Flur'}, {key: 'q', name: 'Bad'}]})[1]!.label).toBe('auch: 2 Programme');
         expect(linkMarks(r)[1]!.title).toBe('Auch geschaltet von: Flur');
         expect(linkMarks(row(end('A:1'), end('B:1')))).toEqual([]);
     });
@@ -121,7 +126,7 @@ describe('config pending', () => {
         // a link only Logic waits for (its settings are not sent yet)
         expect(pendingMark(row(sw, end('R:4'), {pending: true}))!.label).toBe('wartet auf Gerät');
         expect(pendingMark(row(sw, end('R:4')))).toBeNull();
-        expect(linkMarks(r, false, live(false)).map((m) => m.label)).toEqual(['übertragen']);
+        expect(linkMarks(r, live(false)).map((m) => m.label)).toEqual(['übertragen']);
     });
     it('finds the devices of links and outputs', () => {
         expect(endDevices(row(sw, end('R:4')))).toEqual({S: 'Wandtaster'});
@@ -144,10 +149,25 @@ describe('the groups', () => {
         row(end('S3:1', {name: 'Kontakt'}), end('X:1', {name: 'Steckdose', output: 'X:1', single: true}), {interface: 'BidCos-RF'}),
         row(end('Z:45', {name: 'Zentrale 45', central: true}), end('X:1', {name: 'Steckdose', output: 'X:1', single: true}), {interface: 'BidCos-RF'}),
     ];
+    const bySender = {...emptyLinksQuery(), group: 'sender' as const};
     it('groups by sender, hides the internal links and the central keys outside the expert view', () => {
-        const g = linkGroups(rows, emptyLinksQuery(), 'de');
+        const g = linkGroups(rows, bySender, 'de');
         expect(g.map((x) => x.title)).toEqual(['Kontakt', 'Taster Bad', 'Taster Flur']);
-        expect(linkGroups(rows, emptyLinksQuery(), 'de', true)).toHaveLength(5);
+        expect(linkGroups(rows, bySender, 'de', true)).toHaveLength(5);
+    });
+    it('is one group without a title when not grouped: by sender, then receiver', () => {
+        const g = linkGroups(rows, emptyLinksQuery(), 'de', true);
+        expect(g).toHaveLength(1);
+        expect(g[0]!.title).toBe('');
+        expect(g[0]!.rows.map((r) => endName(r.sender) + '>' + endName(r.receiver))).toEqual(['Kontakt>Steckdose', 'Taste>Licht Flur', 'Taster Bad>Licht Flur', 'Taster Flur>Licht Flur', 'Zentrale 45>Steckdose']);
+    });
+    it('makes the table lines: a heading per group with its links, or every link once', () => {
+        const twoRooms = row(end('S1:1', {name: 'Taster', rooms: ['Flur', 'Bad']}), end('R:2', {name: 'Licht'}));
+        const g = linkGroups([twoRooms], {...emptyLinksQuery(), group: 'room'}, 'de');
+        const grouped = linkLines(g, true);
+        expect(grouped.map((l) => [l.id, l.links?.length])).toEqual([['group:room:Bad', 1], ['group:room:Flur', 1]]);
+        expect(grouped[0]!.links![0]!.id).toBe('room:Bad|HmIP-RF/S1:1/R:2');
+        expect(linkLines(g, false).map((l) => l.id)).toEqual(['HmIP-RF/S1:1/R:2']);
     });
     it('groups by receiver, with the output of a combinable one', () => {
         const g = linkGroups(rows, {...emptyLinksQuery(), group: 'receiver'}, 'de');

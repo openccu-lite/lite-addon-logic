@@ -16,7 +16,7 @@ const STAIRS = '00000000000014:6'; // Licht Treppe, A of the actuator's second o
 const THIRD = '00000000000014:10'; // A of its third output
 const HDR = {'X-CCU-Addon-Request': '1'};
 
-const row = (page: Page, sender: string, receiver: string) => page.locator(`[data-testid="link-row"][data-link="HmIP-RF/${sender}/${receiver}"]`);
+const row = (page: Page, sender: string, receiver: string) => page.locator('.hmm-tr', {has: page.locator(`[data-testid=\"link-open\"][data-link=\"HmIP-RF/${sender}/${receiver}\"]`)});
 
 async function unlink(request: APIRequestContext, ...receivers: string[]) {
     for (const r of receivers) await request.delete(`${API}links/HmIP-RF/${SENDER}/${r}`, {headers: HDR});

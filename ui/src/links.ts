@@ -172,9 +172,9 @@ export interface Output {
     errors?: string[];
 }
 
-/** How the list is grouped. */
-export type Grouping = 'sender' | 'receiver' | 'room';
-export const GROUPINGS: readonly Grouping[] = ['sender', 'receiver', 'room'];
+/** How the list is grouped: not at all (a flat table, task 106), by sender, receiver or room. */
+export type Grouping = 'none' | 'sender' | 'receiver' | 'room';
+export const GROUPINGS: readonly Grouping[] = ['none', 'sender', 'receiver', 'room'];
 
 /** What the list shows: a search, a grouping, one device (devices' jump-in). */
 export interface LinksQuery {
@@ -183,7 +183,7 @@ export interface LinksQuery {
     device: string;
 }
 
-export const emptyLinksQuery = (): LinksQuery => ({q: '', group: 'sender', device: ''});
+export const emptyLinksQuery = (): LinksQuery => ({q: '', group: 'none', device: ''});
 
 /** The list's state from the hash's query (`#/links?device=HmIP-RF/0001…&q=flur&group=room`). */
 export function parseLinksQuery(hash: string): LinksQuery {
@@ -203,7 +203,7 @@ export function linksQueryString(q: LinksQuery): string {
     const p = new URLSearchParams();
     if (q.device) p.set('device', q.device);
     if (q.q) p.set('q', q.q);
-    if (q.group !== 'sender') p.set('group', q.group);
+    if (q.group !== 'none') p.set('group', q.group);
     const s = p.toString();
     return s ? '?' + s : '';
 }
@@ -304,17 +304,19 @@ export function pendingMark(row: LinkRow, live: Record<string, PendingDeviceStat
     return {id: 'pending', label: done ? t('transmitted') : t('waiting for device'), kind: done ? 'ok' : 'warn', title: lines.join('\n')};
 }
 
-/** The marks of a link row, what needs attention first (in the expert view with channel numbers). */
-export function linkMarks(row: LinkRow, expert = false, live: Record<string, PendingDeviceState> = {}): Mark[] {
+/**
+ * The marks of a link row, what needs attention first. The letter of a virtual channel is not one
+ * of them: the list has a column of its own for it (task 106), the link's page names it with the
+ * receiver.
+ */
+export function linkMarks(row: LinkRow, live: Record<string, PendingDeviceState> = {}): Mark[] {
     const out: Mark[] = [];
     if (row.error) out.push({id: 'error', label: t('not readable'), kind: 'bad', title: row.error});
-    if (row.programs?.length)
-        out.push({id: 'program', label: '⚠ ' + t('Program'), kind: 'warn', title: t('Also switched by: {names}', {names: row.programs.map((p) => p.name).join(', ')})});
+    const n = row.programs?.length ?? 0;
+    if (n) out.push({id: 'program', label: t('also: {n} programs', {n}, n), kind: 'warn', title: t('Also switched by: {names}', {names: row.programs!.map((p) => p.name).join(', ')})});
     const waiting = pendingMark(row, live);
     if (waiting) out.push(waiting);
     if (row.custom) out.push({id: 'expert', label: t('Expert'), kind: 'lgc-pill-expert', title: t('The values match no profile: own setting (expert).')});
-    const letter = letterText(row.receiver, expert);
-    if (letter) out.push({id: 'letter', label: letter, kind: '', title: t('Virtual channel {letter} of the output', {letter: row.receiver.letter ?? ''})});
     if (row.internal) out.push({id: 'internal', label: t('internal'), kind: '', title: t("A link inside one device: its own keys to its output.")});
     if (row.sender.central) out.push({id: 'central', label: t('central'), kind: '', title: t("A virtual key of the central unit as the sender.")});
     return out;
@@ -335,7 +337,8 @@ export interface LinkGroup {
 }
 
 /**
- * The list as shown: narrowed by the query (device, search), grouped and sorted. A device's own
+ * The list as shown: narrowed by the query (device, search), grouped and sorted; not grouped, it is
+ * one group without a title, by sender and receiver. A device's own
  * links (its keys to its output) and links from the central unit's virtual keys are shown in the
  * expert view, and on that device's own list.
  */
@@ -363,6 +366,8 @@ export function linkGroups(rows: readonly LinkRow[], q: LinksQuery, language: st
             const rooms = new Set([...(r.receiver.rooms ?? []), ...(r.sender.rooms ?? [])]);
             if (rooms.size === 0) add('room:', noRoom, r);
             for (const room of rooms) add('room:' + room, room, r);
+        } else if (q.group === 'none') {
+            add('', '', r);
         } else if (q.group === 'receiver') {
             const out = r.receiver.output && !r.receiver.single ? {iface: r.interface, id: r.receiver.output} : undefined;
             add(`${r.interface}/${r.receiver.address}`, endName(r.receiver), r, out);
@@ -371,10 +376,38 @@ export function linkGroups(rows: readonly LinkRow[], q: LinksQuery, language: st
         }
     }
     const collator = new Intl.Collator(language, {numeric: true, sensitivity: 'base'});
-    const other = q.group === 'sender' ? 'receiver' : 'sender';
+    // in a group by the other end; flat by sender, then receiver
+    const other = q.group === 'sender' || q.group === 'none' ? 'receiver' : 'sender';
     const list = [...groups.values()];
-    for (const g of list) g.rows.sort((a, b) => collator.compare(endName(a[other]), endName(b[other])) || collator.compare(a.sender.address, b.sender.address));
+    const byName = (a: LinkRow, b: LinkRow) => (q.group === 'none' ? collator.compare(endName(a.sender), endName(b.sender)) : 0) || collator.compare(endName(a[other]), endName(b[other]));
+    for (const g of list) g.rows.sort((a, b) => byName(a, b) || collator.compare(a.sender.address, b.sender.address));
     return list.sort((a, b) => (a.id === 'room:' ? 1 : b.id === 'room:' ? -1 : collator.compare(a.title, b.title)));
+}
+
+/** One line of the links table: a link, or a group's heading with its links as the lines below it. */
+export interface LinkLine {
+    id: string;
+    link?: LinkRow;
+    group?: LinkGroup;
+    links?: LinkLine[];
+}
+
+/**
+ * The table's lines: one per group with its links below (`grouped`), else every link once, in the
+ * groups' order (a link of two rooms is in both groups, but once in a flat table).
+ */
+export function linkLines(groups: readonly LinkGroup[], grouped: boolean): LinkLine[] {
+    if (grouped) return groups.map((g) => ({id: 'group:' + g.id, group: g, links: g.rows.map((r) => ({id: g.id + '|' + linkItem(r), link: r}))}));
+    const seen = new Set<string>();
+    const out: LinkLine[] = [];
+    for (const g of groups)
+        for (const r of g.rows) {
+            const id = linkItem(r);
+            if (seen.has(id)) continue;
+            seen.add(id);
+            out.push({id, link: r});
+        }
+    return out;
 }
 
 const RULE_WORDS: Record<string, string> = {

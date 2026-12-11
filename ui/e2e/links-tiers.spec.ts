@@ -23,7 +23,7 @@ test.describe('an operate session', () => {
         await expect(alarmCount(page)).toHaveCount(0);
         await expect(page.getByTestId('links-list')).toBeVisible();
         await expect(page.getByTestId('links-new')).toHaveCount(0);
-        await page.locator(`[data-testid="link-row"][data-link="${LINK}"]`).getByTestId('link-open').click();
+        await page.locator('.hmm-tr', {has: page.locator(`[data-testid=\"link-open\"][data-link=\"${LINK}\"]`)}).getByTestId('link-open').click();
         await expect(page.getByTestId('link-title')).toHaveText('Wandtaster Flur links → Licht Flur');
         await expect(page.getByTestId('link-readonly')).toBeVisible();
         await expect(page.getByTestId('link-delete')).toHaveCount(0);
@@ -56,7 +56,7 @@ test.describe('a configure session', () => {
         await expect(page).toHaveURL(/#\/links$/);
         await expect(place(page, 'Programs')).toHaveCount(0);
         await expect(page.getByTestId('links-new')).toBeVisible();
-        await page.locator(`[data-testid="link-row"][data-link="${LINK}"]`).getByTestId('link-open').click();
+        await page.locator('.hmm-tr', {has: page.locator(`[data-testid=\"link-open\"][data-link=\"${LINK}\"]`)}).getByTestId('link-open').click();
         await expect(page.getByTestId('link-name-input')).toBeVisible();
         await expect(page.getByTestId('link-delete')).toBeVisible();
         await expect(page.getByTestId('link-readonly')).toHaveCount(0);

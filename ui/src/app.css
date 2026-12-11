@@ -3605,22 +3605,71 @@ button.lgc-ed-convert {
     min-width: 0;
 }
 
-/* the direct links (task 90): one row per link - the other end, the sentence, the marks, the
-   output - in fixed columns, so a row keeps its size whatever is marked */
-.lgc-links {
+/* the direct links as the kit's table (task 106): a group's heading row in bold (its links on
+   the kit's sunken ground of sub-rows); the notes as badges in one line, cut at the column's edge (the tooltip says them all);
+   on a phone a card of two lines */
+.lgc-link-notes {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
+    gap: 4px;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
 }
 
-.lgc-links-group-head {
+.lgc-link-notes > * {
+    flex: none;
+}
+
+.lgc-link-notes > .lgc-linkbutton {
+    flex: 0 1 auto;
+    min-width: 0;
+    text-align: left;
+}
+
+.lgc-link-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    width: 100%;
+}
+
+.lgc-link-card-line {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 4px 0;
-    border-bottom: 1px solid var(--hmm-border, #8884);
+    min-width: 0;
 }
 
+.lgc-link-card-line > .lgc-cut {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.lgc-link-card-line > .lgc-link-notes {
+    flex: none;
+    max-width: 60%;
+}
+
+.lgc-links-legend {
+    margin-top: 8px;
+}
+
+.lgc-links-legend dl {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 6px 12px;
+    align-items: center;
+    margin: 6px 0;
+    max-width: 56rem;
+}
+
+.lgc-links-legend dd {
+    margin: 0;
+}
+
+/* the bridges' rows (task 89): the senders, the actuator, the state in fixed columns */
 .lgc-link-row {
     display: grid;
     grid-template-columns: minmax(8rem, 2fr) minmax(8rem, 3fr) 10rem 4.5rem;
@@ -3648,10 +3697,6 @@ button.lgc-ed-convert {
     padding: 0;
 }
 
-.lgc-link-sentence {
-    text-align: left;
-}
-
 .lgc-link-summary {
     min-width: 0;
     overflow: hidden;
@@ -3668,14 +3713,117 @@ button.lgc-ed-convert {
     overflow-wrap: anywhere;
 }
 
-.lgc-link-ends {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 4px 12px;
+/* a link's page (task 106): the two ends side by side, then the form and - from 72rem of the
+   page's width - beside it what else acts on the output, the values and the changes */
+[data-testid="link-detail"] {
+    container-type: inline-size;
 }
 
-.lgc-link-ends dd {
-    margin: 0;
+.lgc-link-ends {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 8px 16px;
+    max-width: 48rem;
+    margin: 8px 0;
+}
+
+.lgc-link-end {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 12px;
+    border: 1px solid var(--hmm-border, #8884);
+    border-radius: var(--hmm-radius, 4px);
+}
+
+.lgc-link-end-name {
+    min-width: 0;
+}
+
+.lgc-link-end-name > .lgc-cut {
+    min-width: 0;
+}
+
+.lgc-link-end .lgc-linkbutton {
+    align-self: flex-start;
+}
+
+.lgc-link-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0 24px;
+}
+
+.lgc-link-main,
+.lgc-link-side {
+    min-width: 0;
+}
+
+@container (min-width: 72rem) {
+    /* the sender over the form, the receiver over what acts on its output */
+    .lgc-link-ends,
+    .lgc-link-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 48rem) minmax(20rem, 1fr);
+        gap: 8px 24px;
+        align-items: start;
+        max-width: none;
+    }
+
+    .lgc-link-ends {
+        align-items: stretch;
+    }
+
+    .lgc-link-side {
+        padding-top: 8px;
+    }
+
+    .lgc-link-side > .lgc-link-values:first-of-type {
+        margin-top: 8px;
+    }
+}
+
+.lgc-link-panel {
+    padding: 8px 12px;
+    border: 1px solid var(--hmm-border, #8884);
+    border-radius: var(--hmm-radius, 4px);
+}
+
+.lgc-link-panel h3 {
+    margin: 0 0 6px;
+}
+
+.lgc-link-feeds {
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+}
+
+.lgc-link-feeds li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.lgc-link-feeds li > :first-child {
+    justify-self: start;
+}
+
+.lgc-link-feeders {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.lgc-link-self {
+    font-weight: 600;
+}
+
+.lgc-link-delete {
+    margin-left: 16px;
 }
 
 .lgc-link-values {
@@ -3908,8 +4056,11 @@ button.lgc-ed-convert {
     min-width: 2em;
 }
 
-.lgc-picktable .hmm-tr.lgc-picked .hmm-td {
-    background: color-mix(in srgb, var(--hmm-accent, #3b82f6) 16%, transparent);
+/* the row carries the mark, not its cells: a cell is only as tall as what it holds (the name with
+   its letter pill is taller than an address), so marked cells did not line up (task 106) */
+.lgc-picktable .hmm-tr.lgc-picked,
+.lgc-picktable .hmm-tr.lgc-picked:hover {
+    background: color-mix(in srgb, var(--hmm-accent, #3b82f6) 16%, var(--hmm-row-odd, transparent));
 }
 
 /* the bridges across interfaces: senders → actuator, mode and keys, the state (a pill of fixed width) */

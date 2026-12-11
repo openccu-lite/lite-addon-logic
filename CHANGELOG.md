@@ -40,6 +40,11 @@
   *administer*.
 - **The new link's sender and receivers are chosen from a table** - name, address, device type and channel type, each
   column sorted and filtered on its own, a ticked row marked; on a phone a list under the search.
+- **The direct links as a table** with column headings - sender, receiver, what happens, channel, notes, output -
+  sorted by a click on a heading and filtered per column; grouping by sender, receiver or room is an option, with
+  folding groups. The notes are badges with their meaning as a tooltip and in a legend under the table ("also: 1
+  program" leads to it); on a phone each link is a card. A link's page shows sender and receiver side by side and,
+  on a wide window, what else acts on the receiver's output beside the form.
 - **Several senders with several receivers in one go**: senders of one kind ticked together, every sender linked with
   every receiver, each link checked, set up and - when it fails - undone on its own; the whole set can be removed
   again and that undone.

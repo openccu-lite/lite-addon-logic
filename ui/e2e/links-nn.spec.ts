@@ -19,7 +19,7 @@ const THIRD = '00000000000014:10'; // A of its third output
 const SENDERS = [LEFT, RIGHT];
 const RECEIVERS = [STAIRS, THIRD];
 
-const row = (page: Page, sender: string, receiver: string) => page.locator(`[data-testid="link-row"][data-link="HmIP-RF/${sender}/${receiver}"]`);
+const row = (page: Page, sender: string, receiver: string) => page.locator('.hmm-tr', {has: page.locator(`[data-testid=\"link-open\"][data-link=\"HmIP-RF/${sender}/${receiver}\"]`)});
 const pair = (page: Page, sender: string, receiver: string) => page.locator(`[data-testid="link-result"][data-pair="${sender}>${receiver}"]`);
 
 async function unlinkAll(request: APIRequestContext) {
