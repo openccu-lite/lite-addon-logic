@@ -68,11 +68,14 @@ body,
 .lgc-section-head {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
 }
 
+/* the heading takes its own width, so its ?-icon stands right after it; what belongs at the
+   right end follows an lgc-spacer */
 .lgc-section-head h2 {
-    flex: 1;
+    flex: 0 1 auto;
+    min-width: 0;
 }
 
 .lgc-form {
@@ -771,29 +774,6 @@ input.lgc-time {
     width: 7em;
 }
 
-/* the ?-icon that opens the guide's section: a fixed box, whatever is beside it */
-.lgc-helplink {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.3em;
-    height: 1.3em;
-    flex: none;
-    border: 1px solid var(--hmm-border, #8886);
-    border-radius: 50%;
-    font-size: 0.8em;
-    font-weight: 600;
-    text-decoration: none;
-    color: var(--hmm-fg-muted, inherit);
-    vertical-align: middle;
-}
-
-.lgc-helplink:hover,
-.lgc-helplink:focus-visible {
-    color: var(--hmm-accent, #0070c1);
-    border-color: var(--hmm-accent, #0070c1);
-}
-
 /* --- the program list, one program, the variables, the import --- */
 
 .lgc-search {
@@ -1095,10 +1075,6 @@ ul.lgc-reasons {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.lgc-fixed th .lgc-helplink {
-    vertical-align: middle;
 }
 
 .lgc-cut {
@@ -4163,4 +4139,36 @@ button.lgc-ed-convert {
     box-sizing: border-box;
     max-width: 100%;
     min-width: 0;
+}
+
+/* Under a finger the kit's controls are 36 px and its table rows 40 px; Logic's own rows, the
+   heads that open a run, the disclosures and the editor's square buttons follow, so every target
+   is at least 40 px. Nothing changes with a mouse. */
+@media (pointer: coarse) {
+    .lgc-link-row,
+    .lgc-run-head {
+        min-height: 40px;
+    }
+
+    .lgc-run-head {
+        height: auto;
+    }
+
+    summary {
+        padding-block: 10px;
+    }
+
+    details.lgc-more > summary {
+        margin-bottom: 0;
+    }
+
+    button.lgc-ed-icon {
+        width: 40px;
+        min-width: 40px;
+    }
+
+    .lgc-tablebox .lgc-cell-buttons button,
+    .lgc-tablewrap > .lgc-fixed td .hmm-button {
+        min-height: 36px;
+    }
 }

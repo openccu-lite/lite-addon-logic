@@ -156,7 +156,7 @@ test('every ?-icon of the page leads to a section the guide has', async ({page, 
     await page.goto('./');
     const seen = new Set<string>();
     const collect = async () => {
-        for (const href of await page.locator('a.lgc-helplink').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))) seen.add(href);
+        for (const href of await page.locator('a[data-testid^="help-"]').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))) seen.add(href);
     };
     await collect();
     await page.getByTestId('program-list-search').fill('markise regen');

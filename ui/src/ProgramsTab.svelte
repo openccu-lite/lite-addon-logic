@@ -154,7 +154,6 @@
                 <HelpLink topic="program-list" />
                 <span class="lgc-spacer"></span>
                 <button class="hmm-button lgc-primary" onclick={() => edit(null, false)} data-testid="program-new">{t('New program')}</button>
-                <HelpLink topic="editor" />
             </div>
             <div class="lgc-notice" data-testid="no-programs">
                 <p>{t('There are no programs yet. Programs of a CCU come in through the import.')}</p>
@@ -184,7 +183,6 @@
                             <HelpLink topic="program-list-device" />
                         {/if}
                         <button class="hmm-button lgc-primary" onclick={() => edit(null, false)} data-testid="program-new">{t('New program')}</button>
-                        <HelpLink topic="editor" />
                         {#if hidden > 0}
                             <label class="lgc-check lgc-small lgc-table-option"><input type="checkbox" bind:checked={internal} data-testid="show-internal" /> <span>{t('show the {n} internal programs', {n: hidden}, hidden)}</span></label>
                         {/if}

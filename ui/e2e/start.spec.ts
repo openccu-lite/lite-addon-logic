@@ -27,8 +27,8 @@ test('a program with "evaluate at system start" ran once after the start, and th
     await sw.check();
     await expect.poll(async () => (await (await request.get(BASE + 'api/v1/overview')).json()).programs.find((p: {program: {key: string}}) => p.program.key === 'start').program.at_start).toBe(true);
 
-    // the ?-icon beside it opens the guide's section
-    await expect(page.getByTestId('help-start')).toHaveAttribute('href', /docs\/en\/#start$/);
+    // the switch says in its tooltip what it does (the guide's section is behind the editor's ?-icon)
+    await expect(sw.locator('xpath=..')).toHaveAttribute('title', /Once after every start of the system/);
     const guide = await request.get(BASE + 'docs/en/');
     expect(await guide.text()).toContain('id="start"');
 });

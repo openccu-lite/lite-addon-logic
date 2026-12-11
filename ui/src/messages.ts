@@ -43,6 +43,8 @@ export const MESSAGES: Catalogue = {
     "script": {de: "Script", en: "script"},
     "system start": {de: "Systemstart", en: "system start"},
     "evaluate at system start": {de: "beim Systemstart prüfen", en: "evaluate at system start"},
+    "Once after every start of the system the program is checked with its conditions, as a CCU does.": {de: "Einmal nach jedem Start des Systems wird das Programm mit seinen Bedingungen geprüft, wie es eine CCU tut.", en: "Once after every start of the system the program is checked with its conditions, as a CCU does."},
+    "Runs the first \"Then\" block without checking the conditions, an inactive program too - \"Start\" on a CCU.": {de: "Führt den ersten „Dann“-Block ohne Prüfung der Bedingungen aus, auch bei einem inaktiven Programm - „Start“ auf einer CCU.", en: "Runs the first \"Then\" block without checking the conditions, an inactive program too - \"Start\" on a CCU."},
     "{name}: a whole number from {min} to {max}.": {de: "{name}: eine ganze Zahl von {min} bis {max}.", en: "{name}: a whole number from {min} to {max}."},
     "Pause between write commands": {de: "Pause zwischen Schreibbefehlen", en: "Pause between write commands"},
     "Runs": {de: "Ausführungen", en: "Runs"},

@@ -122,11 +122,10 @@
             <input type="checkbox" checked={p.active} disabled={view.script || view.problems.length > 0} onchange={(e) => onactive(p.key, e.currentTarget.checked)} data-testid="detail-active" />
             <span>{t('active')}</span>
         </label>
-        <label class="lgc-switch">
+        <label class="lgc-switch" title={t('Once after every start of the system the program is checked with its conditions, as a CCU does.')}>
             <input type="checkbox" checked={!!p.at_start} onchange={(e) => onatstart(p.key, e.currentTarget.checked)} data-testid="detail-at-start" />
             <span>{t('evaluate at system start')}</span>
         </label>
-        <HelpLink topic="start" />
     </div>
     {#if p.note}<p class="lgc-muted" data-testid="program-note">{p.note}</p>{/if}
 
@@ -179,10 +178,8 @@
 
     <div class="lgc-actions">
         <button class="hmm-button" onclick={() => onrun(p.key, 'check')} disabled={view.problems.length > 0} data-testid="run-check">{t('Evaluate now')}</button>
-        <button class="hmm-button" onclick={() => onrun(p.key, 'then')} disabled={view.problems.length > 0} data-testid="run-then">{t('Run the first "Then"')}</button>
-        <HelpLink topic="program-run" />
+        <button class="hmm-button" onclick={() => onrun(p.key, 'then')} disabled={view.problems.length > 0} title={t('Runs the first "Then" block without checking the conditions, an inactive program too - "Start" on a CCU.')} data-testid="run-then">{t('Run the first "Then"')}</button>
         <button class="hmm-button" onclick={() => (trying = true)} disabled={view.problems.length > 0} title={t('What the program would do - nothing is sent or written.')} data-testid="dry-run">{t('Dry run…')}</button>
-        <HelpLink topic="dry-run" />
         {#if assistantUI.ready}
             <button class="hmm-button" onclick={() => askAssistant(t('What does this program do, and when?'), {program: p.key})} title={t('The assistant explains this program.')} data-testid="program-explain">{t('Explain')}</button>
             <HelpLink topic="assistant-context" />
@@ -193,7 +190,6 @@
         <button class="hmm-button" onclick={oncopy} data-testid="program-copy">{t('Copy')}</button>
         <button class="hmm-button" onclick={() => (versions = true)} data-testid="program-versions">{t('Versions…')}</button>
         <button class="hmm-button lgc-danger" onclick={() => (asking = true)} data-testid="program-delete">{t('Delete')}</button>
-        <HelpLink topic="editor" />
     </div>
 
     {#each p.rules as rule, ri (ri)}

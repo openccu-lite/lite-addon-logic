@@ -39,7 +39,7 @@ test('a dry run and a simulated trigger show what would happen and change nothin
     await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-name')).toHaveText(name);
-    await expect(page.getByTestId('help-dry-run').first()).toHaveAttribute('href', /docs\/en\/#dry-run$/);
+    await expect(page.getByTestId('dry-run')).toHaveAttribute('title', 'What the program would do - nothing is sent or written.');
     await page.getByTestId('dry-run').click();
     const dialog = page.getByTestId('dry-run-dialog');
     const result = dialog.getByTestId('sim-result');

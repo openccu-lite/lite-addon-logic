@@ -19,7 +19,6 @@ test('a device helper: added, counting, set, switched off, removed', async ({pag
 
     await page.goto('./');
     await goTo(page, 'System variables');
-    await expect(page.getByTestId('help-helpers')).toHaveAttribute('href', /docs\/en\/#helpers$/);
     await page.getByTestId('helper-new').click();
     const dialog = page.getByTestId('helper-dialog');
     // the channels of the system that have a counter: the actuator's energy, the weather sensor's rain and sunshine

@@ -22,6 +22,9 @@
   the rail is all it takes and the panel opens over the page. Its foot holds the guide, the version, the assistant
   and the theme; the number of alarms is a red count on *System variables*. Every address stays as it was
   (`#/history`, `#/import`, …).
+- **One help icon, larger targets:** every "?" is the same 20 px icon right after the heading it explains, with a
+  larger area to press; the ones after buttons are gone (their buttons say it in a tooltip). On a touch screen
+  buttons, fields, list rows and the editor's buttons are large enough for a finger.
 - **A Direct links tab** (de: *Verknüpfungen*): the devices' direct links, each as a sentence with its profile and
   times, grouped by sender, receiver or room, with a search and marks for links with errors, pending configuration,
   expert profiles and the virtual channel they act on. A link opens with all its values; `#/links?device=…` opens

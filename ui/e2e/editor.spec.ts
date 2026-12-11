@@ -26,10 +26,10 @@ test('a program is made in the editor: device picker, values as their datapoint 
     expect((await request.post('api/v1/variables', {headers: H, data: {variable: {name: rain, type: 'bool', visible: true, labels: {true: 'es regnet', false: 'trocken'}}, value: false}})).status()).toBe(201);
 
     await page.goto('./');
-    await expect(page.getByTestId('help-editor')).toHaveAttribute('href', /docs\/en\/#editor$/);
     await page.getByTestId('program-new').click();
     const editor = page.getByTestId('program-editor');
     await expect(editor).toBeVisible();
+    await expect(editor.getByTestId('help-editor')).toHaveAttribute('href', /docs\/en\/#editor$/);
     await expect(editor.getByTestId('help-editor-lines')).toHaveAttribute('href', /#editor-lines$/);
     await expect(editor.getByTestId('help-editor-activities')).toHaveAttribute('href', /#editor-activities$/);
 

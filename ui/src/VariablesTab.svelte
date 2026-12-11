@@ -148,7 +148,6 @@
                 <HelpLink topic="variable-page" />
                 <button class="hmm-button lgc-primary" onclick={() => (creating = true)} data-testid="variable-new">{t('New variable')}</button>
                 <button class="hmm-button" onclick={() => (addingHelper = true)} data-testid="helper-new">{t('Add a device helper')}</button>
-                <HelpLink topic="helpers" />
                 {#if hidden > 0}
                     <label class="lgc-check lgc-small lgc-table-option"><input type="checkbox" bind:checked={internal} data-testid="show-internal-variables" /> <span>{t('show the {n} internal variables', {n: hidden}, hidden)}</span></label>
                 {/if}
