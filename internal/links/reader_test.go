@@ -306,7 +306,14 @@ func TestRunFollowsTheStream(t *testing.T) {
 	if err != nil || o.Channels[1].Rule != "LOGIC_XOR" {
 		t.Errorf("after the MASTER change: %v %+v", err, o)
 	}
-	// Reload: every interface read again
+	// Reload: every interface read again (once the stream's late events of the removal are read)
+	settle := func() {
+		for last := int64(-1); last != r.Revision(); {
+			last = r.Revision()
+			time.Sleep(300 * time.Millisecond)
+		}
+	}
+	settle()
 	before := r.Revision()
 	if err := r.Refresh(ctx, ""); err != nil {
 		t.Fatal(err)
