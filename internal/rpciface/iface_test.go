@@ -694,6 +694,15 @@ func TestSystemMethods(t *testing.T) {
 	if got := h.ok("getServiceMessages"); len(got.([]any)) != 0 {
 		t.Errorf("%v", got)
 	}
+	// a heating group's member list asks every interface for its links, as hmipserver does
+	// (with no argument, with an address and flags): Logic's channels have none
+	for _, args := range [][]any{nil, {"var-modus:1", 0}, {"", 3}} {
+		for _, m := range []string{"getLinks", "getLinkPeers", "getLinkInfo"} {
+			if got := h.ok(m, args...); len(got.([]any)) != 0 {
+				t.Errorf("%s %v: %v", m, args, got)
+			}
+		}
+	}
 	h.fault(FaultUnknownMethod, "listBidcosInterfaces")
 	got := h.ok("system.multicall", []any{
 		map[string]any{"methodName": "getValue", "params": []any{"var-modus:1", "VALUE"}},

@@ -555,8 +555,8 @@ func (s *Server) Handler() http.Handler {
 }
 
 // Methods are the calls the interface answers.
-var Methods = []string{"getDeviceDescription", "getParamset", "getParamsetDescription", "getServiceMessages", "getValue", "getVersion", "init",
-	"listDevices", "ping", "putParamset", "setValue", "system.listMethods", "system.multicall"}
+var Methods = []string{"getDeviceDescription", "getLinkInfo", "getLinkPeers", "getLinks", "getParamset", "getParamsetDescription", "getServiceMessages",
+	"getValue", "getVersion", "init", "listDevices", "ping", "putParamset", "setValue", "system.listMethods", "system.multicall"}
 
 func text(args []any, i int) (string, bool) {
 	if i >= len(args) {
@@ -594,6 +594,11 @@ func (s *Server) dispatch(method string, args []any, depth int) (any, *Fault) {
 	case "getVersion":
 		return s.o.Version, nil
 	case "getServiceMessages":
+		return []any{}, nil
+	// Logic's channels have no direct links. hmipserver asks every BidCos-style interface in
+	// InterfacesList.xml for its links when it builds a heating group's member list, and an
+	// unknown method there leaves the group's request unanswered: an empty list it is.
+	case "getLinks", "getLinkPeers", "getLinkInfo":
 		return []any{}, nil
 	case "init":
 		return s.init(args)

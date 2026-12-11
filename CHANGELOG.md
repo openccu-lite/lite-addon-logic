@@ -37,6 +37,11 @@
   assistant's, undone with *Undo*; a link and a program for the same task come as one card. Links are never applied
   without asking.
 
+### Fixed
+
+- Heating groups of BidCos thermostats could not be made while Logic was installed: the system asks every interface
+  for its direct links, and Logic's interface did not know the question. It now answers that it has none.
+
 ## [1.0.0-beta.10] - 2026-12-11
 
 The eleventh pre-release, for openccu-lite 2.0.0-rc.1 and later. **An AI assistant that explains programs, finds out
