@@ -1,4 +1,5 @@
 import {expect, test, type APIRequestContext} from '@playwright/test';
+import {goTo} from './nav';
 
 // The schedule page end to end, on the daemon whose clock stands still until the tests move it
 // (Europe/Berlin, the programs of e2e/time-seed): the time modules with their next and last
@@ -28,7 +29,7 @@ async function setClock(request: APIRequestContext, iso: string) {
 test('the time modules: next and last firing, a range under way, the offset across a clock change, filter and search', async ({page, request}) => {
     await setClock(request, '2026-11-21T21:50:00+01:00');
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Schedule'}).click();
+    await goTo(page, 'Schedule');
     await expect(page.getByTestId('help-schedule')).toHaveAttribute('href', /docs\/en\/#schedule$/);
     await expect(page.getByTestId('help-schedule-delays')).toHaveAttribute('href', /#schedule-delays$/);
     const night = page.getByTestId('schedule-t-nacht-1');
@@ -94,7 +95,7 @@ test('delayed activities: listed until they are due, carried out now, cancelled'
     expect((await request.post(`api/v1/programs/verz-${p}/run`, {headers: H, data: {mode: 'then'}})).ok()).toBeTruthy();
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Schedule'}).click();
+    await goTo(page, 'Schedule');
     await page.getByTestId('schedule-filter').selectOption('delay');
     const rows = page.getByTestId('schedule-list').locator('tbody tr');
     await expect(rows).toHaveCount(2);

@@ -13,8 +13,11 @@ ioBroker are the better tools.
 
 Whoever comes from a CCU starts with [Coming from a CCU](#from-ccu).
 
-The page has eight tabs: **Programs**, **[Direct links](#links)**, **System variables**, **Schedule**, **Triggers**, **History**, **Import** and
-**Settings**. The page's address names the tab that is open, and the program that is open on the Programs tab or
+The navigation on the left has five places: **Programs**, **System variables**, **[Direct links](#links)**,
+**Activity** - with the tabs **History**, **Schedule** and **Triggers** - and **Settings**, with the tab **Import**. Its
+foot holds the guide, the version, the assistant once it is set up, and the theme. A click on the button at its top
+folds it to a rail of icons (the browser keeps the choice); in a narrow window the rail is all it takes, and the button
+opens it over the page. The page's address names the tab that is open, and the program that is open on the Programs tab or
 chosen on the History tab (`…/addons/logic/#/programs/<program>`): a reload stays where it was, a bookmark or a link
 opens that place again, and the browser's back and forward walk through what was shown.
 
@@ -25,7 +28,7 @@ tells you about every program that needs a look. [The CCU's quirks in plain word
 have always done that surprises people - and says for each whether it is the same here.
 
 ### <a id="from-ccu-steps"></a>The switch, step by step
-1. **Open the Import tab and choose the source.** After a switch from (Open)CCU the system has kept the CCU's
+1. **Open Settings › Import and choose the source.** After a switch from (Open)CCU the system has kept the CCU's
    database as it was on that day: *Read the kept database*. Otherwise take a system backup (`.sbk`) or the file
    `homematic.regadom` ([Sources](#import-sources)).
 2. **Read the report.** The import first is a [dry run](#import-dry-run): nothing is written. The report names every
@@ -71,7 +74,7 @@ second time ([Importing again](#import-again)).
 | The system variables - their values in one place, their definitions in another | the **System variables** tab: both in one list ([Variables on the page](#variable-page)) |
 | The time control dialog | the time control form in the editor ([Time control in the editor](#editor-time)); every time module of every program is on the **Schedule** tab |
 | The column "last execution" | the **History** tab, with the reason for every run and for every run that did not happen |
-| The alarm messages | on top of the **System variables** tab while an alarm is triggered; their number is in the page's header ([Alarms](#alarms)) |
+| The alarm messages | on top of the **System variables** tab while an alarm is triggered; their number is on **System variables** in the navigation, in red ([Alarms](#alarms)) |
 | The service messages | not in this addon: the system shows them itself |
 | A device's energy counter, rainfall and sunshine duration (the CCU creates them when a device is paired) | [device helpers](#helpers) on the **System variables** tab; the CCU's counters come with the import and count on |
 | The location for sunrise and sunset | the **Settings** tab ([The location](#time-location)) |
@@ -1535,7 +1538,7 @@ beside the page, so the page stays usable while it talks. It **changes nothing b
 [proposes](#assistant-changes), you look at and take over yourself.
 
 It is **off** until a provider is entered under **Settings → AI assistant**. Until then the page shows it nowhere else;
-afterwards the bar has a button **Assistant** that opens and closes the panel.
+afterwards the foot of the navigation has a button **Assistant** that opens and closes the panel.
 
 An AI model can be wrong. Check what it says, and [try a program out](#dry-run) before it runs for real.
 
@@ -1703,7 +1706,7 @@ shown (*show the internal variables*, beside the buttons).
   that is in use cannot be removed.
 - **Delete** works only when no program uses the variable; the column **Programs** has their number and, at the pointer, their names.
 - **Alarm messages** are on top while an alarm is triggered and not acknowledged, with *Acknowledge* per row and
-  *Acknowledge all*; their number is in the page's header too.
+  *Acknowledge all*; their number is on **System variables** in the navigation too, in red.
 - **System values** are in the same list and cannot be changed.
 
 ### <a id="variable-types"></a>Types

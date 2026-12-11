@@ -3,7 +3,8 @@
     // addon holds everything the tabs show; it is fetched again after every change and every
     // five seconds while the page is visible.
     import {onMount, untrack} from 'svelte';
-    import {Header, Notices, ThemeSwitch} from 'occulite-ui';
+    import {Icon, Notices, Sidebar, Tabs, ThemeSwitch, type NavAction, type NavItem} from 'occulite-ui';
+    import {iconHelp} from 'occulite-ui/icons';
     import {i18n, t} from 'occulite-ui/i18n';
     import {NoticesStore} from 'occulite-ui/notices';
     import {cycleTheme, theme} from 'occulite-ui/theme';
@@ -21,6 +22,8 @@
     import TriggersTab from './TriggersTab.svelte';
     import VariablesTab from './VariablesTab.svelte';
     import {ApiError, del, get, post, put, upload} from './api.js';
+    import {docUrl} from './help.js';
+    import {iconActivity, iconAssistant, iconLinks, iconPrograms, iconSettings, iconVariables} from './nav-icons.js';
     import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {linksQueryString, parseLinksQuery, sameLinksQuery} from './links.js';
     import {loadPrefs} from './prefs.svelte.js';
@@ -328,21 +331,74 @@
         importError = '';
     }
 
-    const tabs = $derived(
+    // The places of the sidebar (tasks 104 and 109): five instead of eight tabs. Activity holds
+    // what ran, what will run and what starts it (History, Schedule, Triggers), Settings holds the
+    // import; their pages keep their own addresses (#/history, #/import …) and show the place's
+    // second row of tabs. The alarms are a count on System variables, in the danger colour.
+    const ACTIVITY = ['history', 'schedule', 'triggers'];
+    const SETTINGS = ['settings', 'import'];
+    const placeOf = (id: string) => (ACTIVITY.includes(id) ? 'activity' : SETTINGS.includes(id) ? 'settings' : id);
+    // the page of a place that was open last, so the place opens where the user left it
+    let lastActivity = $state(ACTIVITY.includes(first.tab) ? first.tab : 'history');
+    let lastSettings = $state(SETTINGS.includes(first.tab) ? first.tab : 'settings');
+    $effect(() => {
+        if (ACTIVITY.includes(tab)) lastActivity = tab;
+        else if (SETTINGS.includes(tab)) lastSettings = tab;
+    });
+    const alarms = $derived(overview?.alarms.length ?? 0);
+    const places = $derived<NavItem[]>(
         access && !administer
-            ? [{id: 'links', label: t('Direct links')}]
+            ? [{id: 'links', label: t('Direct links'), icon: iconLinks, href: '#/links'}]
             : [
-                  {id: 'programs', label: t('Programs')},
-                  {id: 'links', label: t('Direct links')},
-                  {id: 'variables', label: t('System variables')},
-                  {id: 'schedule', label: t('Schedule')},
-                  {id: 'triggers', label: t('Triggers')},
-                  {id: 'history', label: t('History')},
-                  {id: 'import', label: t('Import')},
-                  {id: 'settings', label: t('Settings')},
+                  {id: 'programs', label: t('Programs'), icon: iconPrograms, href: '#/programs'},
+                  {id: 'variables', label: t('System variables'), icon: iconVariables, href: '#/variables', ...(alarms > 0 ? {badge: alarms, badgeTone: 'danger' as const} : {})},
+                  // the place for the devices (device management moves into Logic, D-129) goes
+                  // here, between what Logic decides and what the devices do among themselves
+                  {id: 'links', label: t('Direct links'), icon: iconLinks, href: '#/links'},
+                  {id: 'activity', label: t('Activity'), icon: iconActivity, href: '#/' + lastActivity},
+                  {id: 'settings', label: t('Settings'), icon: iconSettings, href: '#/' + lastSettings},
               ],
     );
-    const alarms = $derived(overview?.alarms.length ?? 0);
+    const subTabs = $derived(
+        ACTIVITY.includes(tab)
+            ? [
+                  {id: 'history', label: t('History')},
+                  {id: 'schedule', label: t('Schedule')},
+                  {id: 'triggers', label: t('Triggers')},
+              ]
+            : SETTINGS.includes(tab)
+              ? [
+                    {id: 'settings', label: t('Settings')},
+                    {id: 'import', label: t('Import')},
+                ]
+              : [],
+    );
+    function goPlace(id: string) {
+        go(id === 'activity' ? lastActivity : id === 'settings' ? lastSettings : id);
+    }
+    // the group at the sidebar's foot: the version and the guide; the assistant and the theme
+    // follow in the foot's own row
+    const footItems = $derived<NavAction[]>([
+        {id: 'help', label: t('Open the guide'), icon: iconHelp, href: docUrl(i18n.language, 'overview'), target: '_blank'},
+        ...(version ? [{id: 'version', label: t('Version {v}', {v: version})}] : []),
+    ]);
+    // folded to a rail of icons: the browser keeps the choice
+    const FOLD_KEY = 'lite-addon-logic.sidebar-folded';
+    let folded = $state(readFolded());
+    function readFolded(): boolean {
+        try {
+            return localStorage.getItem(FOLD_KEY) === '1';
+        } catch {
+            return false;
+        }
+    }
+    function keepFolded(f: boolean) {
+        try {
+            localStorage.setItem(FOLD_KEY, f ? '1' : '0');
+        } catch {
+            /* a browser without storage folds for this visit only */
+        }
+    }
 
     // the AI assistant: its button in the bar only once a provider is set up (until then it is
     // in the settings alone), its panel beside the page
@@ -358,23 +414,23 @@
 </script>
 
 <div class="lgc-app" lang={i18n.language}>
-    <!-- the bar is the kit's Header - homematic-manager's (task 60): one flat line of the kit's header height, the
-         tabs as tall as the bar, everything else in the middle of it; the page's own items stand at the right -->
-    <Header title="Logic" items={tabs} bind:active={() => tab, go} navLabel="Logic" testId="header">
-        {#snippet actions()}
+    <!-- the navigation is the kit's Sidebar (task 109): a drawer on the left, folded to a rail of
+         icons on request and always below 48rem; the page stands beside it -->
+    <Sidebar title="Logic" items={places} active={placeOf(tab)} onnavigate={goPlace} navLabel="Logic" actionItems={footItems} bind:folded onfoldchange={keepFolded} testId="sidebar">
+        {#snippet foot({folded: rail})}
+            <div class="lgc-foot" class:lgc-foot-rail={rail}>
             {#if assistantUI.ready}
-                <button class="hmm-button lgc-assistant-toggle" class:lgc-assistant-on={assistantOpen} onclick={() => (assistantOpen = !assistantOpen)} aria-pressed={assistantOpen} title={t('AI assistant')} data-testid="assistant-toggle">{t('Assistant')}</button>
+                <button class="lgc-assistant-toggle" class:lgc-assistant-on={assistantOpen} class:lgc-assistant-rail={rail} onclick={() => (assistantOpen = !assistantOpen)} aria-pressed={assistantOpen} aria-label={t('AI assistant')} title={t('AI assistant')} data-testid="assistant-toggle">
+                    <Icon icon={iconAssistant} size={18} />{#if !rail}<span>{t('Assistant')}</span>{/if}
+                </button>
             {/if}
-            {#if administer}<button class="lgc-alarm-badge" class:lgc-alarm-none={alarms === 0} onclick={() => go('variables')} disabled={alarms === 0} title={t('Alarm messages')} data-testid="alarm-badge">
-                {t('{n} alarms', {n: alarms}, alarms)}
-            </button>{/if}
-            {#if version}<span class="hmm-header-text" title={t('Version {v}', {v: version})} data-testid="version">{t('Version {v}', {v: version})}</span>{/if}
-            <HelpLink topic="overview" />
             {#if !theme.followsShell}
                 <ThemeSwitch theme={theme.choice} onclick={cycleTheme} />
             {/if}
+            </div>
         {/snippet}
-    </Header>
+    </Sidebar>
+    <div class="lgc-main">
     {#if loadError}
         <div class="lgc-banner" role="alert">{t('The page could not reach the addon: {error}', {error: loadError})}</div>
     {/if}
@@ -386,6 +442,10 @@
     {/each}
     <div class="lgc-beside">
     <main class="lgc-page" data-testid="page-{tab}">
+        {#if subTabs.length > 0 && administer}
+            <!-- the second row of a place: Activity's History, Schedule and Triggers; Settings and the Import -->
+            <Tabs tabs={subTabs} active={tab} onselect={(id) => go(id)} label={placeOf(tab) === 'activity' ? t('Activity') : t('Settings')} testId="subtabs" />
+        {/if}
         {#if tab === 'links' && access}
             <LinksTab bind:query={linksQuery} bind:item={linkOpen} onprogram={administer ? openIn : undefined} />
         {:else if !administer}
@@ -414,6 +474,7 @@
     {#if assistantUI.ready}
         <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined, ...(tab === 'programs' ? editorContext() : {})})} onopen={openProposal} onchanged={refresh} />
     {/if}
+    </div>
     </div>
     <ConfirmDialog open={wanted !== null} title={t('Discard the changes?')} message={t('The program was changed and is not saved yet.')} confirmLabel={t('Discard')} danger testId="confirm-leave"
         onconfirm={() => { const to = wanted; wanted = null; editorDirty = false; if (to) show(to); }} onclose={() => (wanted = null)} />

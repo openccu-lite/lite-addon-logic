@@ -3,6 +3,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 import {expect, test, type Browser, type Page} from '@playwright/test';
+import {goTo} from './nav';
 
 // The README's screenshots, light and dark, the page in German (docs/screenshots/de/) and in
 // English (docs/screenshots/en/) - only when asked for: scripts/screenshots.sh runs this with
@@ -97,7 +98,7 @@ async function shots(browser: Browser, lang: 'de' | 'en', dark: boolean) {
         await page.screenshot({path: path(name), animations: 'disabled', caret: 'hide', clip: {x: 0, y: 0, width: 1280, height: Math.min(860, Math.ceil(box.y + box.height + 24))}});
     };
     const tab = async (name: string) => {
-        await page.getByRole('tab', {name, exact: true}).click();
+        await goTo(page, name);
         await page.waitForTimeout(500);
     };
 

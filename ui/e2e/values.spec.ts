@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // Several values of a channel in one command, end to end: the activity made in the editor with
 // the device picker and the form of the channel's writable datapoints (a list's entry by its
@@ -81,7 +82,7 @@ test('several values of a channel: chosen in the form, sent as one command, chec
     await detail.getByTestId('run-then').click();
     await expect.poll(async () => (await sets()).length).toBe(before + 1);
     expect((await sets())[before]!.values).toEqual({BOOST_MODE: true, SET_POINT_TEMPERATURE: 21.5, WINDOW_STATE: 1});
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await page.getByTestId('run-search').fill(name);
     const runs = page.getByTestId('page-history').getByTestId('run-list').getByTestId('run');
     await runs.nth(0).getByTestId('run-head').click();
@@ -103,7 +104,7 @@ test('several values of a channel: chosen in the form, sent as one command, chec
     }
 
     // the form again: what is stored is ticked; one unticked is gone
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await detail.getByTestId('program-edit').click();
     await act.getByTestId('action-values').click();

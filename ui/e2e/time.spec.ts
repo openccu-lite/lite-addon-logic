@@ -1,4 +1,5 @@
 import {expect, test, type APIRequestContext, type Page} from '@playwright/test';
+import {goTo} from './nav';
 
 // The time modules end to end: the daemon in Europe/Berlin on a clock that stands still until
 // these tests move it (scripts/dev-serve.sh with LOGIC_DEV_CLOCK, the second server of
@@ -124,7 +125,7 @@ test('an astro time needs the location: set on the settings tab, then sunset tri
     expect((await page.getByTestId('settings').boundingBox())?.height).toBe(before?.height);
     await expect(page.getByTestId('latitude')).toHaveValue('52.52');
 
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await expect(row.getByTestId('flag-no-location')).toHaveCount(0);
     await row.getByTestId('program-open').click();
     await expect(page.getByTestId('no-location')).toHaveCount(0);
@@ -136,11 +137,11 @@ test('an astro time needs the location: set on the settings tab, then sunset tri
     await expect(page.getByTestId('time-next')).toContainText(/16\/06\/2026, 04:4[23]:\d\d \(end\)/);
 
     // and the location can be removed again: the program says so at once
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await page.getByTestId('clear-location').click();
     await expect(page.getByTestId('settings-message')).toHaveText('The location was removed.');
     await expect(page.getByTestId('clear-location')).toBeDisabled();
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await expect(row.getByTestId('flag-no-location')).toBeVisible();
     await request.put(BASE + 'api/v1/settings', {data: {location: {latitude: 52.52, longitude: 13.405}}, headers: {'X-CCU-Addon-Request': '1'}});
 });
@@ -186,7 +187,7 @@ test('the ?-icons of the time modules open their sections of the guide', async (
         await expect(guide.locator(anchor!)).toBeVisible();
         await guide.close();
     }
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const [guide] = await Promise.all([context.waitForEvent('page'), page.getByTestId('help-time-location').click()]);
     await guide.waitForLoadState();
     await expect(guide.locator('#time-location')).toHaveText('The location');
@@ -198,7 +199,7 @@ test.describe('in German', () => {
         await setClock(request, '2026-11-21T21:50:00+01:00');
         await open(page, 'nacht');
         await expect(page.getByTestId('time-next')).toContainText('nächste: 21.11.26, 22:00 (Beginn) · 22.11.26, 06:00 (Ende)');
-        await page.getByRole('tab', {name: 'Einstellungen'}).click();
+        await goTo(page, 'Einstellungen');
         await expect(page.getByTestId('settings')).toContainText('Breitengrad');
     });
 });
@@ -208,7 +209,7 @@ test('nothing scrolls sideways with the time lines and the settings', async ({pa
     await open(page, 'nacht');
     await expect(page.getByTestId('time-next')).toContainText('(end)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(page.getByTestId('settings')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

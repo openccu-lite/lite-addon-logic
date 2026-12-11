@@ -1,4 +1,5 @@
 import {expect, test, type Page} from '@playwright/test';
+import {place} from './nav';
 
 // The direct links as they are read: the list with its grouping, search and marks, a link opened, the
 // output view ("what drives this output?"), the device page's way in (#/links?device=…) and the
@@ -13,7 +14,7 @@ const row = (page: Page, sender: string, receiver: string) => page.locator(`[dat
 
 test('the tab lists the links, one sentence each, grouped by sender', async ({page}) => {
     await page.goto('./#/links');
-    await expect(page.getByRole('tab', {name: 'Direct links', exact: true})).toHaveAttribute('aria-selected', 'true');
+    await expect(place(page, 'Direct links')).toHaveAttribute('aria-current', 'page');
     const list = page.getByTestId('links-list');
     await expect(list).toBeVisible();
     // the device's own key links are not in the list until asked for

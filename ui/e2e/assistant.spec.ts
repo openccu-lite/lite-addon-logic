@@ -1,4 +1,5 @@
 import {expect, test, type APIRequestContext, type Page} from '@playwright/test';
+import {footEntry, goTo} from './nav';
 
 // The AI assistant end to end, against the scripted model of the fake system (/llm/, its key
 // "sk-fake-e2e"; no real provider is ever asked): set up in Settings, its connection tested with
@@ -46,10 +47,10 @@ test('the assistant is set up in Settings and only then shows itself', async ({p
     await reset(request);
     await script(request, [{when: 'ping', reply: {calls: [{name: 'ping', input: {}}]}}, {when: 'result:ping', reply: {text: 'pong'}}]);
     await page.goto('./');
-    await expect(page.getByTestId('version')).toBeVisible();
+    await expect(footEntry(page, 'help')).toBeVisible();
     await expect(page.getByTestId('assistant-toggle')).toHaveCount(0);
 
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const section = page.getByTestId('settings-assistant');
     await expect(section.getByTestId('help-assistant')).toHaveAttribute('href', /docs\/en\/#assistant$/);
     await expect(section.getByTestId('assistant-privacy')).toContainText('Nothing goes out while you do not use it.');
@@ -123,7 +124,7 @@ test('the assistant is set up in Settings and only then shows itself', async ({p
     await section.getByTestId('assistant-general-save').click();
     await expect(section.getByTestId('assistant-general-message')).toHaveText('The settings were saved.');
     await page.reload();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(section.getByTestId('assistant-runtime')).not.toBeChecked();
     await expect(section.getByTestId('assistant-limit')).toHaveValue('500000');
     await expect(section.getByTestId('assistant-instructions')).toHaveValue('Answer in rhymes.');
@@ -524,7 +525,7 @@ test('notes of the assistant: a line with Undo in the conversation, the list in 
 
     // Settings lists it: edited (the person's then, the row keeps its height), deleted, all deleted
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const notes = page.getByTestId('assistant-notes');
     await expect(notes.getByTestId('help-assistant-notes')).toHaveAttribute('href', /#assistant-notes$/);
     const row = notes.getByTestId('assistant-noterow');
@@ -547,7 +548,7 @@ test('notes of the assistant: a line with Undo in the conversation, the list in 
     await expect(notes.getByTestId('assistant-notes-empty')).toBeVisible();
     for (const text of ['Eins.', 'Zwei.']) expect((await request.post('api/v1/assistant/notes', {headers: H, data: {text}})).status()).toBe(201);
     await page.reload();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(row).toHaveCount(2);
     await notes.getByTestId('assistant-notes-clear').click();
     await page.getByTestId('confirm-notes-clear-yes').click();

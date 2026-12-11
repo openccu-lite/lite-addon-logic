@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // Device helpers end to end, against the daemon on the fake system: a helper added in its dialog
 // for the fake system's measuring actuator, counting when the device reports, its total set to a
@@ -17,7 +18,7 @@ test('a device helper: added, counting, set, switched off, removed', async ({pag
     const noScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(page.getByTestId('help-helpers')).toHaveAttribute('href', /docs\/en\/#helpers$/);
     await page.getByTestId('helper-new').click();
     const dialog = page.getByTestId('helper-dialog');
@@ -122,7 +123,7 @@ test.describe('in German', () => {
     test('the dialog, and a rain helper without day values', async ({page, request}, info) => {
         const p = info.project.name;
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Systemvariablen'}).click();
+        await goTo(page, 'Systemvariablen');
         await page.getByTestId('helper-new').click();
         const dialog = page.getByTestId('helper-dialog');
         await dialog.getByTestId('helper-device').selectOption({label: 'Wetterstation – Regen (HmIP-SWO-PR)'});

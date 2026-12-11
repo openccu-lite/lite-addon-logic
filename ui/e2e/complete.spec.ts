@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // What the other specs leave out, so that every control of the page is used by a test: the
 // editor's program properties, a second group with its junctions, "Else if…" and "Else…" and
@@ -188,7 +189,7 @@ test('a variable\'s properties and a list entry removed; a search that finds not
     const p = info.project.name;
     const key = `wahl-${p}`;
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await page.getByTestId('variable-new').click();
     const dialog = page.getByTestId('variable-dialog');
     // without a name: said in the dialog
@@ -226,7 +227,7 @@ test('a variable\'s properties and a list entry removed; a search that finds not
     await page.getByTestId('variable-list-search').fill('gibt es nicht xyz');
     await expect(page.getByTestId('page-variables')).toContainText('No variable matches the search.');
     expect((await request.post('api/v1/programs', {headers: H, data: {program: {name: `Da ${p}`, active: false, visible: true, operable: true, rules: [{when: {op: 'all', groups: []}, then: []}]}}})).status()).toBe(201);
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await page.getByTestId('program-list-search').fill('gibt es nicht xyz');
     await expect(page.getByTestId('page-programs')).toContainText('No program matches the search.');
     expect((await request.delete(`api/v1/programs/da-${p}`, {headers: H})).status()).toBe(200);
@@ -246,7 +247,7 @@ test('the History\'s older entries come by pages', async ({page, request}, info)
     expect((await request.put('api/v1/settings', {headers: H, data: settings})).ok()).toBeTruthy();
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await page.getByTestId('run-program-filter').selectOption(key);
     await expect(page.getByTestId('run-own-note')).toBeVisible();
     const runs = page.getByTestId('page-history').getByTestId('run');

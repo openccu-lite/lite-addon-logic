@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // The history's remote end to end, against the git host of the fake system (/dev/git/, git's
 // HTTP protocol with the token "geheim"): set up with a wrong token and the right one, pushed
@@ -21,7 +22,7 @@ test('a remote is set up, pushed to, fetched from and taken over', async ({page,
     expect((await request.post('api/v1/variables', {headers: H, data: {variable: {name: `Lokal ${p}`, type: 'bool', visible: true}}})).status()).toBe(201);
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const section = page.getByTestId('settings-remote');
     await expect(section.getByTestId('help-remote')).toHaveAttribute('href', /docs\/en\/#remote$/);
     await expect(section.getByTestId('remote-state')).toHaveText('No remote is set: the history stays on this system.');
@@ -56,7 +57,7 @@ test('a remote is set up, pushed to, fetched from and taken over', async ({page,
     await expect(section.getByTestId('remote-token')).toHaveAttribute('placeholder', 'unchanged');
     await page.reload();
     await expect(page.getByTestId('remote-notice')).toHaveText('The history could not be pushed to its remote. The Settings tab says why.');
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(section.getByTestId('remote-url')).toHaveValue(`${FAKE}dev/git/${repo}`);
     await expect(section.getByTestId('remote-branch')).toHaveValue('zweig');
     await expect(section.getByTestId('remote-username')).toHaveValue('ich');
@@ -71,7 +72,7 @@ test('a remote is set up, pushed to, fetched from and taken over', async ({page,
     await expect(section.getByTestId('remote-state')).toContainText('In step with the remote; last pushed', {timeout: 15_000});
     await page.reload();
     await expect(page.getByTestId('remote-notice')).toHaveCount(0);
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await section.getByTestId('remote-push').click();
     await expect(section.getByTestId('remote-state')).toContainText('In step with the remote');
     await section.getByTestId('remote-fetch').click();
@@ -98,7 +99,7 @@ test('a remote is set up, pushed to, fetched from and taken over', async ({page,
     await page.getByTestId('confirm-remote-yes').click();
     await expect(section.getByTestId('remote-message')).toHaveText('1 file was taken over.');
     await expect(section.getByTestId('remote-preview')).toHaveCount(0);
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(page.getByTestId(`variable-${key}`)).toContainText(`Fern ${p}`);
 
     // a file the addon cannot read: marked, and not taken over
@@ -106,7 +107,7 @@ test('a remote is set up, pushed to, fetched from and taken over', async ({page,
     // ... and a program that names a variable there is none of
     const orphan = `name: Verwaist ${p}\nrules:\n  - when:\n      any:\n        - all:\n            - variable: gibt-es-nicht\n              is: true\n              trigger: change\n    then: []\n`;
     expect((await request.post(`${FAKE}dev/git/${repo}/commit`, {data: {path: `programs/verwaist-${p}.yaml`, text: orphan, message: 'orphan'}})).ok()).toBeTruthy();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await section.getByTestId('remote-fetch').click();
     await expect(section.getByTestId('remote-change')).toHaveCount(2);
     await expect(section.getByTestId('remote-change').first()).toContainText('not possible');
@@ -129,7 +130,7 @@ test('a remote is set up, pushed to, fetched from and taken over', async ({page,
     expect((await request.post(`${FAKE}dev/git/${repo}/commit`, {data: {path: 'notes.txt', text: 'elsewhere\n', message: 'their way'}})).ok()).toBeTruthy();
     expect((await request.delete(`api/v1/variables/${key}`, {headers: H})).ok()).toBeTruthy();
     await page.reload();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(section.getByTestId('remote-state')).toContainText('The remote did not take the push', {timeout: 15_000});
     await section.getByTestId('remote-fetch').click();
     await expect(section.getByTestId('remote-relation')).toContainText('each gone their own way');
@@ -150,7 +151,7 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the remote\'s section is German', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Einstellungen'}).click();
+        await goTo(page, 'Einstellungen');
         const section = page.getByTestId('settings-remote');
         await expect(section).toContainText('Remote für den Verlauf');
         await expect(section.getByTestId('help-remote')).toHaveAttribute('href', /docs\/de\/#remote$/);

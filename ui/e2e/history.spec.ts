@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // The History page end to end: every run with what triggered it, each condition line as the
 // run saw it, what every activity did and what became of it - and, for one program, the notes
@@ -36,7 +37,7 @@ test('why a program ran and why it did not: the entries, their lines and steps, 
     await regen(false); // the flip back: evaluated, nothing runs
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await expect(page.getByTestId('help-trace')).toHaveAttribute('href', /docs\/en\/#trace$/);
     await page.getByTestId('run-search').fill(name);
     const list = page.getByTestId('page-history').getByTestId('run-list');
@@ -113,7 +114,7 @@ test('why a program ran and why it did not: the entries, their lines and steps, 
     await own.getByTestId('run-head').nth(0).click();
     await expect(own.getByTestId('run-detail').nth(0)).toHaveText('Run without a look at the conditions.');
     // the search is kept when the tab is come back to
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await expect(page.getByTestId('run-search')).toHaveValue(name);
 
     expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).status()).toBe(200);
@@ -125,7 +126,7 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the History page says it in German', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Verlauf'}).click();
+        await goTo(page, 'Verlauf');
         await expect(page.getByRole('heading', {name: 'Verlauf'})).toBeVisible();
         await expect(page.getByTestId('help-trace')).toHaveAttribute('href', /docs\/de\/#trace$/);
         await expect(page.getByTestId('run-filter')).toContainText('nur Probleme');

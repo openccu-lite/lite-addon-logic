@@ -1,4 +1,5 @@
 import {expect, test, type Page} from '@playwright/test';
+import {goTo} from './nav';
 
 // Every page at 360 px - the narrowest phone - in light and dark and in both languages: the
 // page never scrolls sideways and nothing sticks out of the window, on the daemon whose names
@@ -103,7 +104,7 @@ for (const [locale, words] of [
             await page.getByTestId('confirm-discard-yes').click();
             await page.getByTestId('program-back').click();
 
-            await page.getByRole('tab', {name: words.variables}).click();
+            await goTo(page, words.variables);
             await expect(page.getByTestId('page-variables')).toBeVisible();
             await fits(page, 'the variables');
             await page.getByTestId('helper-new').click();
@@ -119,12 +120,12 @@ for (const [locale, words] of [
             await page.getByTestId('versions-close').click();
 
             for (const [tab, id] of [[words.schedule, 'page-schedule'], [words.triggers, 'page-triggers'], [words.history, 'page-history'], [words.importTab, 'page-import'], [words.settings, 'page-settings']] as const) {
-                await page.getByRole('tab', {name: tab, exact: true}).click();
+                await goTo(page, tab);
                 await expect(page.getByTestId(id)).toBeVisible();
                 await fits(page, tab);
             }
             // the History with an entry open
-            await page.getByRole('tab', {name: words.history, exact: true}).click();
+            await goTo(page, words.history);
             if (await page.getByTestId('run-head').count()) {
                 await page.getByTestId('run-head').first().click();
                 await fits(page, 'an entry of the History');

@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // A command, end to end: made in the editor in its form - the program and its arguments, a
 // text with a placeholder, the value of a variable and of a datapoint each as one argument,
@@ -131,7 +132,7 @@ test('a command: made in its form, run with its values as single arguments, its 
     await expect.poll(() => value('nach')).toBe(1);
 
     // the history: the line as it was run, how long it took, its output
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await page.getByTestId('run-search').fill(name);
     const runs = page.getByTestId('page-history').getByTestId('run-list').getByTestId('run');
     await expect(runs).toHaveCount(1);
@@ -168,7 +169,7 @@ test('a command: made in its form, run with its values as single arguments, its 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
     // the editor opens the shell's line in its form, marked - in a box of the same size
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     stored.rules[0].then = [{kind: 'command', command: {shell: true, line: 'date | tr a b', args: [{variable: `wert-${p}`}]}}];
     expect((await request.put(`api/v1/programs/${key}`, {headers: H, data: {program: stored}})).ok()).toBeTruthy();
     await page.reload();

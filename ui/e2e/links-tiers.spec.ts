@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {alarmCount, place} from './nav';
 
 // Who may do what with the direct links: the page opens to configure and operate sessions too,
 // with the direct links alone; configure changes them, operate sees them (and may set a level);
@@ -17,9 +18,9 @@ test.describe('an operate session', () => {
     test('sees the direct links alone, read-only', async ({page}) => {
         await page.goto('./#/programs');
         await expect(page).toHaveURL(/#\/links$/);
-        await expect(page.getByRole('tab', {name: 'Direct links', exact: true})).toHaveCount(1);
-        await expect(page.getByRole('tab', {name: 'Programs', exact: true})).toHaveCount(0);
-        await expect(page.getByTestId('alarm-badge')).toHaveCount(0);
+        await expect(place(page, 'Direct links')).toHaveCount(1);
+        await expect(place(page, 'Programs')).toHaveCount(0);
+        await expect(alarmCount(page)).toHaveCount(0);
         await expect(page.getByTestId('links-list')).toBeVisible();
         await expect(page.getByTestId('links-new')).toHaveCount(0);
         await page.locator(`[data-testid="link-row"][data-link="${LINK}"]`).getByTestId('link-open').click();
@@ -53,7 +54,7 @@ test.describe('a configure session', () => {
     test('sees the direct links alone, and may change them', async ({page}) => {
         await page.goto('./');
         await expect(page).toHaveURL(/#\/links$/);
-        await expect(page.getByRole('tab', {name: 'Programs', exact: true})).toHaveCount(0);
+        await expect(place(page, 'Programs')).toHaveCount(0);
         await expect(page.getByTestId('links-new')).toBeVisible();
         await page.locator(`[data-testid="link-row"][data-link="${LINK}"]`).getByTestId('link-open').click();
         await expect(page.getByTestId('link-name-input')).toBeVisible();

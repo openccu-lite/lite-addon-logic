@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // The start of the system, the loop guard and the pause between write commands, on the third
 // daemon (playwright.config.ts): its tree (e2e/table-seed) has a program with "evaluate at
@@ -34,7 +35,7 @@ test('a program with "evaluate at system start" ran once after the start, and th
 
 test('the settings: the pause between write commands and the loop guard', async ({page, request}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const box = page.getByTestId('settings-runtime');
     await expect(box).toBeVisible();
     // what is not set shows its default
@@ -69,7 +70,7 @@ test('the settings: the pause between write commands and the loop guard', async 
     expect(stored).toMatchObject({pacing_ms: 500, loop_guard: {runs: 5}, save_minutes: 15, changes_minutes: 5});
     // they are there after a reload, and the location's form leaves them alone
     await page.reload();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(page.getByTestId('pacing')).toHaveValue('500');
     await expect(page.getByTestId('save-every')).toHaveValue('15');
     await expect(page.getByTestId('changes-every')).toHaveValue('5');
@@ -93,7 +94,7 @@ test('the settings: the pause between write commands and the loop guard', async 
     // an interval the page does not offer, set in the file's way: it is among the choices
     expect((await request.put(BASE + 'api/v1/settings', {headers: {'X-CCU-Addon-Request': '1'}, data: {save_minutes: 45, changes_minutes: 10}})).status()).toBe(200);
     await page.reload();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(page.getByTestId('save-every').locator('option:checked')).toHaveText('45 minutes');
     await expect(page.getByTestId('save-every').locator('option')).toHaveCount(10);
     await expect(page.getByTestId('changes-every').locator('option:checked')).toHaveText('10 minutes');
@@ -119,7 +120,7 @@ test.describe('in German', () => {
         await expect(page.getByTestId('detail-last-run')).toContainText('· Dann · Systemstart');
         await expect(page.getByText('beim Systemstart prüfen')).toBeVisible();
         await page.getByTestId('program-back').click();
-        await page.getByRole('tab', {name: 'Einstellungen'}).click();
+        await goTo(page, 'Einstellungen');
         await expect(page.getByRole('heading', {name: 'Schleifenschutz'})).toBeVisible();
         await expect(page.getByRole('heading', {name: 'Schreibbefehle'})).toBeVisible();
         await expect(page.getByRole('heading', {name: 'Schreiben auf den Speicher'})).toBeVisible();

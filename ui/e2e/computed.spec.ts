@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // Computed values end to end, against the daemon on the fake system: a dew point made in the
 // variable dialog from two datapoints chosen in the device picker, calculated when the device
@@ -18,7 +19,7 @@ test('a dew point from a device, a difference from it, a program on the differen
     expect((await request.post('api/v1/variables', {headers: H, data: {variable: {name: `Grenze ${p}`, type: 'number', visible: true, unit: '°C'}, value: 4.3}})).status()).toBe(201);
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await page.getByTestId('variable-new').click();
     const dialog = page.getByTestId('variable-dialog');
     await dialog.getByTestId('var-name').fill(`Taupunkt ${p}`);
@@ -134,7 +135,7 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the dialog speaks German', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Systemvariablen'}).click();
+        await goTo(page, 'Systemvariablen');
         await page.getByTestId('variable-new').click();
         const dialog = page.getByTestId('variable-dialog');
         await dialog.getByTestId('var-type').selectOption('computed');

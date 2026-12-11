@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // What goes beyond the CCU, end to end: a line that must have held for a while, "on for", a
 // random delay, an astro point with a twilight. They are written in the program's file (here:
@@ -186,7 +187,7 @@ test('the editor sets them: holds for and the counting line on the schedule, on 
     expect(stored.rules[0].then[1]).toMatchObject({kind: 'variable', to: 60, after: '1h', after_up_to: '2h'});
 
     // the value is above 70 since the program was saved: the schedule lists the line as counting
-    await page.getByRole('tab', {name: 'Schedule'}).click();
+    await goTo(page, 'Schedule');
     await page.getByTestId('schedule-filter').selectOption('hold');
     const row = page.getByTestId(`schedule-h-${key}-1`);
     await expect(row.getByTestId('schedule-kind')).toHaveText('counting');

@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {alarmCount, goTo} from './nav';
 
 // System variables on the page: create, set, change, the alarm messages, remove - against the
 // daemon on the fake system. Every project makes variables of its own name: the four projects
@@ -9,7 +10,7 @@ test('a number: created with limits, set, refused outside them, changed, removed
     const name = `Temperatur ${info.project.name}`;
     const key = `variable-temperatur-${info.project.name}`;
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await page.getByTestId('variable-new').click();
     const dialog = page.getByTestId('variable-dialog');
     // a variable needs a name: the dialog says so and stays
@@ -65,7 +66,7 @@ test('a value list: entries, a renamed entry keeps the value', async ({page}, in
     const name = `Modus ${info.project.name}`;
     const row = page.getByTestId(`variable-modus-${info.project.name}`);
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await page.getByTestId('variable-new').click();
     const dialog = page.getByTestId('variable-dialog');
     await dialog.getByTestId('var-name').fill(name);
@@ -97,8 +98,8 @@ test('an alarm: triggered, listed as an alarm message, acknowledged', async ({pa
     const key = `alarm-${info.project.name}`;
     const row = page.getByTestId(`variable-${key}`);
     await page.goto('./');
-    await expect(page.getByTestId('alarm-badge')).toBeHidden();
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await expect(alarmCount(page)).toHaveCount(0);
+    await goTo(page, 'System variables');
     await page.getByTestId('variable-new').click();
     const dialog = page.getByTestId('variable-dialog');
     await dialog.getByTestId('var-name').fill(name);
@@ -112,7 +113,7 @@ test('an alarm: triggered, listed as an alarm message, acknowledged', async ({pa
     await row.getByTestId('value').selectOption({label: 'ausgelöst'});
     const messages = page.getByTestId('alarm-messages');
     await expect(messages.getByTestId(`alarm-${key}`)).toContainText(name);
-    await expect(page.getByTestId('alarm-badge')).toHaveText('1 alarm');
+    await expect(alarmCount(page)).toHaveText('1');
     // the count of the alarm messages is a system value
     await expect(page.getByTestId('variable-alarm-messages').getByTestId('value')).toHaveText('1');
     await expect(page.getByTestId('variable-alarm-messages')).toContainText('system value');
@@ -133,7 +134,7 @@ test('an alarm: triggered, listed as an alarm message, acknowledged', async ({pa
 
 test('the search, and a variable that programs use cannot be removed', async ({page}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     // the import spec ran before (alphabetical order): its variables are there
     await page.getByTestId('variable-list-search').fill('regen');
     const regen = page.getByTestId('variable-regen');
@@ -161,13 +162,13 @@ test('every ?-icon of the page leads to a section the guide has', async ({page, 
     await page.getByTestId('program-list-search').fill('markise regen');
     await page.getByTestId('program-open').click();
     await collect();
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await collect();
     await page.getByTestId('variable-new').click();
     await page.getByTestId('var-type').selectOption('number');
     await collect();
     await page.keyboard.press('Escape');
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await collect();
     expect(seen.size).toBeGreaterThan(8);
     const guide = await (await request.get('docs/en/')).text();
@@ -181,7 +182,7 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the variables page is German', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Systemvariablen'}).click();
+        await goTo(page, 'Systemvariablen');
         await expect(page.getByTestId('variable-new')).toHaveText('Neue Variable');
         await expect(page.getByTestId('variable-alarm-messages')).toContainText('Alarmmeldungen');
         await expect(page.getByTestId('variable-alarm-messages')).toContainText('Systemwert');
@@ -230,7 +231,7 @@ test('the system values: a dash until they are known, then what the system says'
     await page.getByTestId('longitude').fill('13.405');
     await page.getByTestId('save-location').click();
     await expect(page.getByTestId('settings-message')).toHaveText('The location was saved.');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(value('sun-azimuth')).toHaveText(/^\d+([.,]\d)?$/);
     await expect(value('sun-elevation')).toHaveText(/^-?\d+([.,]\d)?$/);
     await expect(page.getByTestId('sun-hint')).toHaveCount(0);

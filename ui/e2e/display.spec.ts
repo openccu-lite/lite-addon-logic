@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // The display composer, end to end, on a display described as a real HmIP-WRCD is
 // (internal/fakesys/descriptions/wrcd.json): five lines with text, icon, alignment and inversion,
@@ -115,7 +116,7 @@ test('a display is composed with its preview, stored as lines and sent as one co
     const shownName = name.slice(0, 16).trimEnd();
     expect((await writes())[before]!.values).toEqual({COMBINED_PARAMETER:
         `{DDBC=WHITE,DDTC=BLACK,DDI=24,DDA=CENTER,DDS=Fenster offen,DDID=1},{DDBC=WHITE,DDTC=BLACK,DDI=0,DDA=LEFT,DDS=${shownName},DDID=3},{DDBC=BLACK,DDTC=WHITE,DDI=0,DDA=CENTER,DDS=T³r ] Tor,DDID=4,DDC=true},{R=2,IN=10,ANS=6}`});
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await page.getByTestId('run-search').fill(name);
     const runs = page.getByTestId('page-history').getByTestId('run-list').getByTestId('run');
     await runs.nth(0).getByTestId('run-head').click();
@@ -130,7 +131,7 @@ test('a display is composed with its preview, stored as lines and sent as one co
     expect((await res.json()).message).toContain('this channel is no display');
 
     // the composer again: it shows what is stored; a line emptied is gone
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await detail.getByTestId('program-edit').click();
     await act.getByTestId('action-display').click();
@@ -271,7 +272,7 @@ test('an HM-Dis-WM55 and an HM-Dis-EP-WM55 are composed for their kind and sent 
     expect((await writes('NEQ0000003:3'))[before[1]!]).toMatchObject({param: 'SUBMIT',
         value: '0x02,0x0A,0x12,0x50,0x6f,0x73,0x74,0x20,0x64,0x61,0x13,0x87,0x0A,0x0A,0x0A,0x0A,0x14,0xC5,0x1C,0xD2,0x1D,0xE2,0x16,0xF2,0x03'});
     // the history shows the lines as they went out
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await page.getByTestId('run-search').fill(name);
     const runs = page.getByTestId('page-history').getByTestId('run-list').getByTestId('run');
     await runs.nth(0).getByTestId('run-head').click();

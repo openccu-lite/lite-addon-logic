@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo, place, subTab} from './nav';
 
 // The page in the address (task 62): `#/<tab>`, `#/programs/<key>` for a program that is open,
 // `#/history/<key>` for one program's history. A reload stays where it was, a link opens it, back
@@ -18,16 +19,19 @@ test('every tab is in the address: a reload stays, back and forward walk the tab
     expect(hash(page.url())).toBe('');
 
     for (const [name, id] of [['System variables', 'variables'], ['Schedule', 'schedule'], ['Triggers', 'triggers'], ['History', 'history'], ['Import', 'import'], ['Settings', 'settings'], ['Programs', 'programs']] as const) {
-        await page.getByRole('tab', {name, exact: true}).click();
+        await goTo(page, name);
         await expect(page.getByTestId(`page-${id}`)).toBeVisible();
         await expect(page).toHaveURL(new RegExp(`#/${id}$`));
         await page.reload();
         await expect(page.getByTestId(`page-${id}`)).toBeVisible();
-        await expect(page.getByRole('tab', {name, exact: true})).toHaveAttribute('aria-selected', 'true');
+        // a place of the sidebar is the current one; a page inside Activity or Settings is its selected tab
+        if (['System variables', 'Programs'].includes(name)) await expect(place(page, name)).toHaveAttribute('aria-current', 'page');
+        else await expect(subTab(page, name)).toHaveAttribute('aria-selected', 'true');
         await expect(page).toHaveURL(new RegExp(`#/${id}$`));
     }
-    // back: the tabs in reverse, down to the address the page was opened with
-    for (const id of ['settings', 'import', 'history', 'triggers', 'schedule', 'variables']) {
+    // back: the pages in reverse, down to the address the page was opened with - a place opens
+    // on its first page before its tab is chosen (Activity on History, Settings on Settings)
+    for (const id of ['settings', 'import', 'settings', 'history', 'triggers', 'schedule', 'history', 'variables']) {
         await page.goBack();
         await expect(page.getByTestId(`page-${id}`)).toBeVisible();
         await expect(page).toHaveURL(new RegExp(`#/${id}$`));
@@ -38,8 +42,9 @@ test('every tab is in the address: a reload stays, back and forward walk the tab
     await page.goForward();
     await expect(page.getByTestId('page-variables')).toBeVisible();
     await page.goForward();
-    await expect(page.getByTestId('page-schedule')).toBeVisible();
-    await expect(page.getByRole('tab', {name: 'Schedule', exact: true})).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('page-history')).toBeVisible();
+    await expect(subTab(page, 'History')).toHaveAttribute('aria-selected', 'true');
+    await expect(place(page, 'Activity')).toHaveAttribute('aria-current', 'page');
 });
 
 test('a program that is open is in the address: a link opens it, back is the list', async ({page}) => {
@@ -67,7 +72,7 @@ test('a program that is open is in the address: a link opens it, back is the lis
     await expect(other.getByTestId('program-detail')).toBeVisible();
     await expect(other).toHaveURL(/#\/programs\/lang$/);
     // from another tab's list the program opens on the Programs tab, and back returns there
-    await other.getByRole('tab', {name: 'Triggers', exact: true}).click();
+    await goTo(other, 'Triggers');
     await expect(other.getByTestId('page-triggers')).toBeVisible();
     await other.getByTestId('trigger-program').first().click();
     await expect(other.getByTestId('program-detail')).toBeVisible();
@@ -121,7 +126,7 @@ test('what the address does not know is the start page, put right in place', asy
 test('the editor with changes is asked for before the address moves the page', async ({page}) => {
     await page.goto('./#/variables');
     await expect(page.getByTestId('page-variables')).toBeVisible();
-    await page.getByRole('tab', {name: 'Programs', exact: true}).click();
+    await goTo(page, 'Programs');
     await page.getByTestId('program-kurz').getByTestId('program-open').click();
     // the editor without a change goes with the address, unasked
     await page.getByTestId('program-edit').click();
@@ -161,17 +166,22 @@ test('in a frame, as in the system\'s shell: the frame\'s address follows, back 
     const frame = page.frameLocator('#addon');
     const inner = () => page.evaluate(() => (document.getElementById('addon') as HTMLIFrameElement).contentWindow!.location.hash);
     await expect(frame.getByTestId('page-programs')).toBeVisible();
-    await frame.getByRole('tab', {name: 'Zeitplan', exact: true}).click();
+    await goTo(frame, 'Zeitplan');
     await expect(frame.getByTestId('page-schedule')).toBeVisible();
     expect(await inner()).toBe('#/schedule');
-    await frame.getByRole('tab', {name: 'Einstellungen', exact: true}).click();
+    await goTo(frame, 'Einstellungen');
     await expect(frame.getByTestId('page-settings')).toBeVisible();
     expect(await inner()).toBe('#/settings');
     // the browser's back and forward step through the frame's pages; the outer page stays
     await page.evaluate(() => history.back());
     await expect(frame.getByTestId('page-schedule')).toBeVisible();
+    // (Abläufe opened on its first page, the Verlauf, before the Zeitplan was chosen)
+    await page.evaluate(() => history.back());
+    await expect(frame.getByTestId('page-history')).toBeVisible();
     await page.evaluate(() => history.back());
     await expect(frame.getByTestId('page-programs')).toBeVisible();
+    await page.evaluate(() => history.forward());
+    await expect(frame.getByTestId('page-history')).toBeVisible();
     await page.evaluate(() => history.forward());
     await expect(frame.getByTestId('page-schedule')).toBeVisible();
     expect(await inner()).toBe('#/schedule');

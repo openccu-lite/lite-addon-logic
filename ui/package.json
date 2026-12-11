@@ -27,7 +27,7 @@
     "@lezer/highlight": "1.2.5",
     "homematic-device-config": "file:vendor/homematic-device-config-0.1.0-202f418.tgz",
     "leaflet": "1.9.4",
-    "occulite-ui": "^0.4.0",
+    "occulite-ui": "^0.6.0",
     "svelte": "^5.57.0"
   },
   "devDependencies": {
@@ -43,5 +43,8 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.6",
     "vitest": "^5.0.0"
+  },
+  "overrides": {
+    "occulite-ui": "$occulite-ui"
   }
 }

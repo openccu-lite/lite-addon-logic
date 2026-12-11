@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // The triggers page end to end: what triggers what, from the source's side, with the last
 // event of a device and of a variable - and the same list for one program on its view. Every
@@ -27,7 +28,7 @@ test('what triggers what: sources with their last event, the listening programs 
     expect((await request.post(`api/v1/variables/feucht-${p}/value`, {headers: H, data: {value: true}})).ok()).toBeTruthy();
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Triggers'}).click();
+    await goTo(page, 'Triggers');
     await expect(page.getByTestId('help-triggers-page')).toHaveAttribute('href', /docs\/en\/#triggers-page$/);
     await page.getByTestId('trigger-search').fill(name);
     const groups = page.getByTestId('trigger-list').locator('.lgc-trg');
@@ -80,7 +81,7 @@ test('what triggers what: sources with their last event, the listening programs 
     await expect(own.locator('.lgc-trg')).toHaveCount(3);
     await expect(own.getByTestId(`trigger-d:${TEMP}`).getByTestId('trigger-listener')).toHaveCount(1);
     // the search is kept when the tab is come back to
-    await page.getByRole('tab', {name: 'Triggers'}).click();
+    await goTo(page, 'Triggers');
     await expect(page.getByTestId('trigger-search')).toHaveValue(name);
 
     expect((await request.delete(`api/v1/programs/luefter-${p}`, {headers: H})).status()).toBe(200);

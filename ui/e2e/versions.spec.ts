@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // Versions end to end: every save of a program and of a variable is listed, a version is
 // compared line by line with the one before it and with now, and brought back - as a new
@@ -84,7 +85,7 @@ test('a variable\'s versions, from its edit dialog', async ({page, request}, inf
     expect((await request.put(`api/v1/variables/${key}`, {headers: H, data: {variable: variable('m³'), renames: {}}})).status()).toBe(200);
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await page.getByTestId('variable-list-search').fill(`Stand ${p}`);
     await page.getByTestId(`variable-${key}`).getByTestId('variable-edit').click();
     await page.getByTestId('var-versions').click();

@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // "Gerät ersetzen" end to end: a program names a device this system does not have; the
 // Settings tab lists it, offers the system's devices in its place, says what stands against a
@@ -29,7 +30,7 @@ test('a device programs name is replaced by another one, after a look at what wo
     expect((await request.post('api/v1/programs', {headers: H, data: {program}})).status()).toBe(201);
 
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const section = page.getByTestId('settings-replace');
     await expect(section.getByTestId('help-replace-device')).toHaveAttribute('href', /docs\/en\/#replace-device$/);
     await expect(section.getByTestId('replace-apply')).toBeDisabled();
@@ -64,7 +65,7 @@ test('a device programs name is replaced by another one, after a look at what wo
     const stored = (await (await request.get('api/v1/overview')).json()).programs.find((x: {program: {key: string}}) => x.program.key === key).program;
     expect(stored.rules[0].when.groups[0].lines[0].device.address).toBe('000A1B2C3D4E03:1');
     expect(stored.rules[0].then[0].device.address).toBe('000A1B2C3D4E03:2');
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-detail')).toContainText('Steckdose Flur');
@@ -73,7 +74,7 @@ test('a device programs name is replaced by another one, after a look at what wo
     await page.keyboard.press('Escape');
 
     // a device that is here is replaced only by one of its type - and the fake system has no second socket
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(from.locator('option[value="HmIP-RF/000A1B2C3D4E03"]')).toContainText('Steckdose Flur (HmIP-RF/000A1B2C3D4E03) · HmIP-PS · named by');
     await from.selectOption('HmIP-RF/000A1B2C3D4E03');
     await expect(to).toBeDisabled();
@@ -85,7 +86,7 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the section is German', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Einstellungen'}).click();
+        await goTo(page, 'Einstellungen');
         const section = page.getByTestId('settings-replace');
         await expect(section).toContainText('Gerät ersetzen');
         await expect(section).toContainText('Das Gerät in den Programmen');

@@ -3,6 +3,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // The import end to end: the fixture database of a stock OpenCCU (twenty programs built the way
 // the WebUI builds them) is read into a dry run, the report is looked at, the import is applied,
@@ -16,7 +17,7 @@ test.describe.configure({mode: 'serial'});
 
 test('a dry run shows the report and writes nothing; "Import" takes it over', async ({page}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await expect(page.getByTestId('import-start')).toBeVisible();
     await expect(page.getByTestId('import-read-file')).toBeDisabled();
     // the way to the guide's chapter for those who come from a CCU
@@ -55,7 +56,7 @@ test('a dry run shows the report and writes nothing; "Import" takes it over', as
 
     // the dry run survives a reload, and "Import" applies it
     await page.reload();
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await expect(page.getByTestId('import-summary')).toBeVisible();
     await page.getByTestId('import-apply').click();
     await expect(page.getByTestId('import-done')).toContainText('Imported: 18 programs (7 of them inactive) and 38 system variables.');
@@ -99,11 +100,11 @@ test('a program is shown as the CCU shows it, and can be switched and run', asyn
     // run the first "Then" by hand: the variable it sets has the value afterwards
     await detail.getByTestId('run-then').click();
     await expect(detail.getByTestId('detail-last-run')).toContainText('Then');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(page.getByTestId('variable-rollladen-status').getByTestId('value')).toHaveValue('Beschattung');
 
     // switch the program off and on again
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     const row = page.getByTestId('program-markise-bei-regen-einfahren');
     await row.getByTestId('program-active').uncheck();
     await expect(row.getByTestId('program-state')).toHaveText('inactive');
@@ -152,10 +153,10 @@ test('a time module program says when it would fire', async ({page}) => {
 
 test('the database kept on the system: everything inactive, discarded', async ({page, request}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await request.put(`${SYSTEM}/dev/regadom`, {data: readFileSync(fixture)});
     await page.reload();
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await page.getByTestId('import-all-inactive').check();
     await page.getByTestId('import-read-system').click();
     await expect(page.getByTestId('import-summary')).toContainText('Every program is imported inactive.');
@@ -165,7 +166,7 @@ test('the database kept on the system: everything inactive, discarded', async ({
     await expect(page.getByTestId('import-start')).toBeVisible();
     await request.delete(`${SYSTEM}/dev/regadom`);
     await page.reload();
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await expect(page.getByTestId('import-no-system')).toBeVisible();
 });
 
@@ -180,7 +181,7 @@ const withDevices = () => Buffer.from(readFileSync(join(here, '../../internal/re
 
 test('the devices that programs use: present or missing on this system, with the warning', async ({page}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await page.getByTestId('import-file').setInputFiles({name: 'devices.regadom', mimeType: 'application/octet-stream', buffer: withDevices()});
     await page.getByTestId('import-read-file').click();
     await expect(page.getByTestId('import-summary')).toContainText('Would be imported: 3 programs (3 of them inactive) and 3 system variables; not imported: 1 program.');
@@ -218,7 +219,7 @@ test('the devices that programs use: present or missing on this system, with the
 
 test('a database without devices: no device table and no warning', async ({page}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await page.getByTestId('import-file').setInputFiles({name: 'devices.regadom', mimeType: 'application/octet-stream', buffer: withDevices()});
     await page.getByTestId('import-read-file').click();
     await expect(page.getByTestId('import-devices')).toBeVisible();
@@ -234,7 +235,7 @@ test('a database without devices: no device table and no warning', async ({page}
 
 test('a file that is neither a backup nor a database is refused with the reason', async ({page}) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await page.getByTestId('import-file').setInputFiles({name: 'foto.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('this is not a backup, whatever its name says '.repeat(20))});
     await page.getByTestId('import-read-file').click();
     await expect(page.getByTestId('import-error')).not.toBeEmpty();
@@ -249,10 +250,10 @@ test('nothing scrolls sideways: the list, a program, the variables, the report',
     await page.getByTestId('program-vergleiche-alle').getByTestId('program-open').click();
     await expect(page.getByTestId('program-detail')).toBeVisible();
     expect(await overflow()).toBeLessThanOrEqual(0);
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(page.getByTestId('variable-list')).toBeVisible();
     expect(await overflow()).toBeLessThanOrEqual(0);
-    await page.getByRole('tab', {name: 'Import'}).click();
+    await goTo(page, 'Import');
     await page.getByTestId('import-file').setInputFiles(fixture);
     await page.getByTestId('import-read-file').click();
     await expect(page.getByTestId('import-programs')).toBeVisible();
@@ -280,7 +281,7 @@ test.describe('in German', () => {
     });
     test('the report is German, and so is its file', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Import'}).click();
+        await goTo(page, 'Import');
         await page.getByTestId('import-file').setInputFiles(fixture);
         await page.getByTestId('import-read-file').click();
         await expect(page.getByTestId('import-summary')).toContainText('Übernommen würden: 18 Programme (davon 7 inaktiv) und 38 Systemvariablen; nicht übernommen: 2 Programme.');

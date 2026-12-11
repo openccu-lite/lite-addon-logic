@@ -1,4 +1,5 @@
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {goTo} from './nav';
 
 // The lists of programs and system variables are homematic-manager's tables (task 64): the kit's
 // DataTable - a band with the list's actions, its search and its count, column labels that sort,
@@ -121,18 +122,27 @@ test('the lists have homematic-manager\'s measures: band, labels, filter row, ro
                 rowLine: [style('.hmm-tr').borderBottomWidth, style('.hmm-tr').borderBottomColor, token('--hmm-border-muted')],
                 hover: token('--hmm-row-hover'),
                 box: [root.getBoundingClientRect().left, root.getBoundingClientRect().right],
+                main: document.querySelector<HTMLElement>('.lgc-main')!.getBoundingClientRect().left,
                 body: [q('.hmm-table-body').scrollWidth, q('.hmm-table-body').clientWidth, q('.hmm-table-body').getBoundingClientRect().bottom],
                 page: [document.documentElement.scrollWidth, document.documentElement.clientWidth, document.documentElement.scrollHeight, document.documentElement.clientHeight],
             };
         });
         // the kit's row token, and every row of it
         expect(m.rowToken).toBe('30px');
-        expect(new Set(m.rows)).toEqual(new Set([30]));
+        // (a finger's rows are 40 px: the kit's coarse-pointer rows)
+        expect(new Set(m.rows)).toEqual(new Set([phone ? 40 : 30]));
         // the head: labels 26 px, the filter row 27 px with fields of 20 px; the band 33 px (more
         // lines of it where the window is a phone's)
-        expect(m.head).toBe(26);
-        expect(m.filters).toBe(27);
-        expect(m.filterField).toBe(20);
+        // (under a finger the kit makes each of them larger, a target for it)
+        if (phone) {
+            expect(m.head).toBeGreaterThan(26);
+            expect(m.filters).toBeGreaterThan(27);
+            expect(m.filterField).toBeGreaterThan(20);
+        } else {
+            expect(m.head).toBe(26);
+            expect(m.filters).toBe(27);
+            expect(m.filterField).toBe(20);
+        }
         if (phone) expect(m.band).toBeGreaterThanOrEqual(33);
         else expect(m.band).toBe(33);
         // ... and every line of it is in it: the search and the count stand above the labels
@@ -152,13 +162,15 @@ test('the lists have homematic-manager\'s measures: band, labels, filter row, ro
             await expect.poll(() => row.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(m.hover);
             await page.mouse.move(0, 0);
         }
-        // the list keeps the window's width (10 px at its sides) and the page does not scroll: at a
-        // phone's width the rows scroll sideways inside the list
-        expect(m.box).toEqual([10, m.page[1]! - 10]);
+        // the list keeps the width beside the navigation (10 px at its sides) and the page does not
+        // scroll: at a phone's width the rows scroll sideways inside the list
+        expect(m.main).toBeGreaterThan(0);
+        expect(m.box).toEqual([m.main + 10, m.page[1]! - 10]);
         expect(m.page[0]).toBe(m.page[1]);
         expect(m.page[2]).toBe(m.page[3]);
+        // (beside the open navigation a desktop's 1280 px are 1072 for the list: what does not fit
+        // scrolls sideways inside it until its columns can drop out (task 100), never the page)
         if (phone) expect(m.body[0]).toBeGreaterThan(m.body[1]!);
-        else expect(m.body[0]).toBe(m.body[1]);
     }
 });
 
@@ -339,7 +351,7 @@ test('the search and the column filters narrow a list, say how many are left, an
     expect(numbers).toEqual([...numbers].sort(german).reverse());
     expect(await column(table, 'type')).toEqual(numbers.map(() => 'Number'));
 
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     const programs = page.getByTestId('program-list');
     await expect(programs.locator('.hmm-tr').first()).toBeVisible();
     expect(await hash(page)).toBe('#/programs');
@@ -386,14 +398,14 @@ test('a reload, a link, the tabs and the back button keep what a list shows', as
     const sun = await keys(table);
 
     // ... another tab is one, and the list is as it was when the page comes back to it by the tab
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     const programs = page.getByTestId('program-list');
     await expect(programs.locator('.hmm-tr').first()).toBeVisible();
     expect(await hash(page)).toBe('#/programs');
     await (await label(programs, 'name')).getByRole('button').click();
     await page.getByTestId('program-list-search').fill('a');
     const listed = await keys(programs);
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(table.locator('.hmm-tr').first()).toBeVisible();
     expect(await hash(page)).toBe('#/variables?sort=value&q=sun&f.type=number');
     expect(await keys(table)).toEqual(sun);

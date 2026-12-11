@@ -16,6 +16,12 @@
   that name the device or one of its channels (with `:<channel>` to one channel), with the device's name on top and
   **✕** for all programs again. Other software asks the interface: `listProgramsUsing(address)` answers the programs
   with what each names of the device - Devices, the device addon, lists them before it deletes a device.
+- **The navigation is a panel on the left** instead of a bar of eight tabs on top: five places - *Programs*, *System
+  variables*, *Direct links*, *Activity* (with the tabs *History*, *Schedule* and *Triggers*) and *Settings* (with the
+  tab *Import*) - each with an icon. It folds to a rail of icons, and the browser keeps the choice; in a narrow window
+  the rail is all it takes and the panel opens over the page. Its foot holds the guide, the version, the assistant
+  and the theme; the number of alarms is a red count on *System variables*. Every address stays as it was
+  (`#/history`, `#/import`, …).
 - **A Direct links tab** (de: *Verknüpfungen*): the devices' direct links, each as a sentence with its profile and
   times, grouped by sender, receiver or room, with a search and marks for links with errors, pending configuration,
   expert profiles and the virtual channel they act on. A link opens with all its values; `#/links?device=…` opens

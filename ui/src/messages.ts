@@ -175,6 +175,7 @@ export const MESSAGES: Catalogue = {
     "by hand": {de: "von Hand", en: "by hand"},
     "from outside": {de: "von außen", en: "from outside"},
     "Settings": {de: "Einstellungen", en: "Settings"},
+    "Activity": {de: "Abläufe", en: "Activity"},
     "Location": {de: "Standort", en: "Location"},
     "Where the system stands: sunrise and sunset of the astro time modules and the sun's position (the system values sun azimuth and sun elevation) are computed for it.": {de: "Wo das System steht: Sonnenaufgang und Sonnenuntergang der Astro-Zeitmodule und der Sonnenstand (die Systemwerte Sonnenazimut und Sonnenhöhe) werden dafür berechnet.", en: "Where the system stands: sunrise and sunset of the astro time modules and the sun's position (the system values sun azimuth and sun elevation) are computed for it."},
     "Latitude": {de: "Breitengrad", en: "Latitude"},

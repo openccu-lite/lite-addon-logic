@@ -1,26 +1,29 @@
 import {expect, test} from '@playwright/test';
 
 import {TOPICS} from '../src/help.js';
+import {footEntry, goTo, place, subTab} from './nav';
 
 // The page against the daemon on the fake system. Opened on its own the page takes the
 // browser's language (inside the system's shell it follows the shell).
 
-test('the page loads', async ({page}) => {
+test('the page loads', async ({page}, info) => {
     await page.goto('./');
-    await expect(page.getByRole('tab', {name: 'System variables'})).toBeVisible();
-    await expect(page.getByTestId('version')).toContainText('Version');
+    await expect(place(page, 'System variables')).toBeVisible();
+    await expect(footEntry(page, 'help')).toBeVisible();
+    // the version is in the sidebar's foot; the rail of a narrow window shows icons alone
+    if (!info.project.name.startsWith('phone')) await expect(footEntry(page, 'version')).toContainText('Version');
 });
 
 test('nothing scrolls sideways', async ({page}) => {
     await page.goto('./');
-    await expect(page.getByTestId('header-nav')).toBeVisible();
+    await expect(page.getByTestId('sidebar-nav')).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test('the ?-icon opens the guide\'s section', async ({page, context}) => {
     await page.goto('./');
-    const [guide] = await Promise.all([context.waitForEvent('page'), page.getByTestId('help-overview').click()]);
+    const [guide] = await Promise.all([context.waitForEvent('page'), footEntry(page, 'help').click()]);
     await guide.waitForLoadState();
     expect(guide.url()).toContain('/addons/logic/docs/en/#overview');
     await expect(guide.locator('#overview')).toHaveText('Overview');
@@ -51,8 +54,8 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the page and the guide are German', async ({page, context}) => {
         await page.goto('./');
-        await expect(page.getByRole('tab', {name: 'Systemvariablen'})).toBeVisible();
-        const [guide] = await Promise.all([context.waitForEvent('page'), page.getByTestId('help-overview').click()]);
+        await expect(place(page, 'Systemvariablen')).toBeVisible();
+        const [guide] = await Promise.all([context.waitForEvent('page'), footEntry(page, 'help').click()]);
         await guide.waitForLoadState();
         expect(guide.url()).toContain('/addons/logic/docs/de/#overview');
         await expect(guide.locator('#overview')).toHaveText('Überblick');
@@ -64,8 +67,8 @@ test.describe('in German', () => {
 test('the address names the tab: #/import opens the import, a tab change keeps the hash in step', async ({page}) => {
     await page.goto('./#/import');
     await expect(page.getByTestId('page-import')).toBeVisible();
-    await expect(page.getByRole('tab', {name: 'Import'})).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await expect(subTab(page, 'Import')).toHaveAttribute('aria-selected', 'true');
+    await goTo(page, 'System variables');
     await expect(page.getByTestId('page-variables')).toBeVisible();
     await expect(page).toHaveURL(/#\/variables$/);
     await page.reload();

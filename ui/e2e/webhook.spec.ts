@@ -1,4 +1,5 @@
 import {expect, test} from '@playwright/test';
+import {goTo} from './nav';
 
 // A webhook and a Wake-on-LAN, end to end: a secret entered in the settings, a program made in
 // the editor with the webhook's form and the wake's two fields, run - the fake system receives
@@ -28,7 +29,7 @@ test('a webhook with a secret and a Wake-on-LAN: made in the editor, sent, and s
 
     // the secret: entered once, never shown again
     await page.goto('./');
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const secrets = page.getByTestId('settings-secrets');
     await expect(secrets.getByTestId('help-secrets')).toHaveAttribute('href', /docs\/en\/#secrets$/);
     const messageBox = (await secrets.getByTestId('secrets-message').boundingBox())!;
@@ -51,7 +52,7 @@ test('a webhook with a secret and a Wake-on-LAN: made in the editor, sent, and s
     expect(JSON.stringify(await (await request.get('api/v1/secrets')).json())).not.toContain('geheim');
 
     // the program: a webhook in its form, a Wake-on-LAN in its row
-    await page.getByRole('tab', {name: 'Programs'}).click();
+    await goTo(page, 'Programs');
     await page.getByTestId('program-new').click();
     const editor = page.getByTestId('program-editor');
     await editor.getByTestId('ed-name').fill(name);
@@ -128,7 +129,7 @@ test('a webhook with a secret and a Wake-on-LAN: made in the editor, sent, and s
     await expect.poll(async () => (await wakes()).length).toBe(3);
 
     // the history: the status and the time of the call, the packets sent
-    await page.getByRole('tab', {name: 'History'}).click();
+    await goTo(page, 'History');
     await page.getByTestId('run-search').fill(name);
     const runs = page.getByTestId('page-history').getByTestId('run-list').getByTestId('run');
     await expect(runs).toHaveCount(1);
@@ -150,7 +151,7 @@ test('a webhook with a secret and a Wake-on-LAN: made in the editor, sent, and s
     // the secret is in use: said, and it cannot be removed; a secret a program names that is not entered is said
     stored.rules[0].then[0].webhook.headers.push({name: 'X-Other', value: `{secret:fehlt-${p}}`});
     expect((await request.put(`api/v1/programs/${key}`, {headers: H, data: {program: stored}})).ok()).toBeTruthy();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     const row = secrets.getByTestId(`secret-${secret}`);
     await expect(row.getByTestId('secret-users')).toHaveText(`used by ${name}`);
     await expect(row.getByTestId('secret-remove')).toBeDisabled();
@@ -160,7 +161,7 @@ test('a webhook with a secret and a Wake-on-LAN: made in the editor, sent, and s
 
     // gone again: the program, then the secret (with a question), the variable
     expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).ok()).toBeTruthy();
-    await page.getByRole('tab', {name: 'Settings'}).click();
+    await goTo(page, 'Settings');
     await expect(row.getByTestId('secret-users')).toHaveText('not used');
     const rowHeight = (await row.boundingBox())!.height;
     await row.getByTestId('secret-remove').click();
@@ -176,12 +177,12 @@ test.describe('in German', () => {
     test.use({locale: 'de-DE'});
     test('the secrets and the activities speak German', async ({page}) => {
         await page.goto('./');
-        await page.getByRole('tab', {name: 'Einstellungen'}).click();
+        await goTo(page, 'Einstellungen');
         const secrets = page.getByTestId('settings-secrets');
         await expect(secrets.getByRole('heading')).toHaveText('Geheimnisse');
         await expect(secrets.getByTestId('help-secrets')).toHaveAttribute('href', /docs\/de\/#secrets$/);
         await expect(secrets.getByTestId('secret-save')).toHaveText('Geheimnis speichern');
-        await page.getByRole('tab', {name: 'Programme'}).click();
+        await goTo(page, 'Programme');
         await page.getByTestId('program-new').click();
         const editor = page.getByTestId('program-editor');
         await editor.getByTestId('action-add').click();

@@ -1,4 +1,5 @@
 import {expect, test, type APIRequestContext, type Page} from '@playwright/test';
+import {goTo} from './nav';
 
 // The source editor end to end: a program opened as the text of its file, what is wrong said at
 // its line while typing (by the editor itself and by the addon), a save that is a save like any
@@ -195,7 +196,7 @@ test('the versions beside the text: compared with what is in the editor, and tak
     expect(await text(page)).toBe(yaml(name, 'meine Notiz'));
 
     // changes that are not saved: another tab and "Close" both ask first
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     const leave = page.getByTestId('confirm-leave');
     await expect(leave).toContainText('not saved yet');
     await leave.getByRole('button', {name: 'Cancel'}).click();
@@ -210,7 +211,7 @@ test('the versions beside the text: compared with what is in the editor, and tak
     await page.getByTestId('confirm-discard-yes').click();
     await expect(page.getByTestId('program-note')).toHaveText('zweite Notiz');
     // (and the page asks nothing any more)
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     await expect(page.getByTestId('variable-list')).toBeVisible();
 
     expect((await request.delete(`api/v1/programs/${key}`, {headers: H})).status()).toBe(200);

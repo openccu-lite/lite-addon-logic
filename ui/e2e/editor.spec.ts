@@ -1,4 +1,5 @@
 import {expect, test, type Locator, type Page} from '@playwright/test';
+import {goTo} from './nav';
 
 // The program editor end to end, against the daemon on the fake system (which has a handful of
 // devices with names, rooms and datapoints): a program made from nothing with the device
@@ -208,7 +209,7 @@ test('a program is changed: lines moved by arrows and by dragging, a time contro
     // changes that are not saved: another tab and "Cancel" both ask first
     await page.getByTestId('program-edit').click();
     await editor.getByTestId('ed-name').fill(name + ' anders');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     const leave = page.getByTestId('confirm-leave');
     await expect(leave).toContainText('not saved yet');
     await leave.getByRole('button', {name: 'Cancel'}).click();

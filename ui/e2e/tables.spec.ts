@@ -1,4 +1,5 @@
 import {expect, test, type Locator, type Page, type TestInfo} from '@playwright/test';
+import {goTo} from './nav';
 
 // The lists keep their shape whatever is in them: a third daemon (playwright.config.ts) starts
 // with the tree of e2e/table-seed - names, descriptions, units and values far too long for
@@ -92,7 +93,7 @@ test('the program list: rows of one height, pills in their own columns, cut text
 
 test('the variable list and the alarm messages: rows of one height, values at the right, an error without a taller row', async ({page}, info) => {
     await page.goto('./');
-    await page.getByRole('tab', {name: 'System variables'}).click();
+    await goTo(page, 'System variables');
     // an alarm that is triggered shows in the alarm messages
     await page.getByTestId('variable-alarm').getByTestId('value').selectOption('true');
     const table = page.getByTestId('variable-list');
@@ -144,7 +145,7 @@ test.describe('in German', () => {
         await page.getByTestId('show-internal').check();
         await expectEven(page, page.getByTestId('program-list'), 5);
         await expect(page.getByTestId('program-skript').getByTestId('marks')).toHaveAttribute('title', /Script: Enthält ein Script/);
-        await page.getByRole('tab', {name: 'Systemvariablen'}).click();
+        await goTo(page, 'Systemvariablen');
         const table = page.getByTestId('variable-list');
         await expect(table.locator('tbody tr, .hmm-tr').first()).toBeVisible();
         await expectEven(page, table, await table.locator('tbody tr, .hmm-tr').count());

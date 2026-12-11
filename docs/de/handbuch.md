@@ -14,8 +14,11 @@ Assistant oder ioBroker die besseren Werkzeuge.
 
 Wer von einer CCU kommt, beginnt mit [Umstieg von einer CCU](#from-ccu).
 
-Die Seite hat acht Reiter: **Programme**, **[Verknüpfungen](#links)**, **Systemvariablen**, **Zeitplan**, **Auslöser**, **Verlauf**, **Import** und
-**Einstellungen**. Die Adresse der Seite nennt den Reiter, der offen ist, und das Programm, das im Reiter Programme
+Die Navigation links hat fünf Bereiche: **Programme**, **Systemvariablen**, **[Verknüpfungen](#links)**, **Abläufe** -
+mit den Reitern **Verlauf**, **Zeitplan** und **Auslöser** - und **Einstellungen** mit dem Reiter **Import**. Unten in
+ihr stehen das Handbuch, die Version, der Assistent, sobald er eingerichtet ist, und das Design. Ein Klick auf den Knopf
+oben in ihr klappt sie zu einer Leiste aus Symbolen ein (der Browser merkt sich die Wahl); in einem schmalen Fenster
+nimmt sie nur diese Leiste ein, und der Knopf öffnet sie über der Seite. Die Adresse der Seite nennt den Reiter, der offen ist, und das Programm, das im Reiter Programme
 geöffnet oder im Reiter Verlauf gewählt ist (`…/addons/logic/#/programs/<Programm>`): beim Neuladen bleibt die Seite, wo
 sie war, ein Lesezeichen oder ein Link öffnet diese Stelle wieder, und Zurück und Vor im Browser gehen durch das, was
 gezeigt wurde.
@@ -28,7 +31,7 @@ Worten](#quirks) zählt auf, was solche Programme schon immer tun und was viele 
 es hier genauso ist.
 
 ### <a id="from-ccu-steps"></a>Der Umstieg, Schritt für Schritt
-1. **Den Reiter Import öffnen und die Quelle wählen.** Nach einem Umstieg von (Open)CCU hat das System die Datenbank
+1. **Einstellungen › Import öffnen und die Quelle wählen.** Nach einem Umstieg von (Open)CCU hat das System die Datenbank
    der Zentrale behalten, so wie sie an dem Tag war: *Gebliebene Datenbank lesen*. Sonst eine Systemsicherung (`.sbk`)
    oder die Datei `homematic.regadom` nehmen ([Quellen](#import-sources)).
 2. **Den Bericht lesen.** Der Import ist zuerst ein [Probelauf](#import-dry-run): nichts wird geschrieben. Der Bericht
@@ -77,7 +80,7 @@ Dateien, statt alles ein zweites Mal anzulegen ([Noch einmal importieren](#impor
 | Die Systemvariablen - ihre Werte an einer Stelle, ihre Definition an einer anderen | der Reiter **Systemvariablen**: beides in einer Liste ([Variablen auf der Seite](#variable-page)) |
 | Der Dialog der Zeitsteuerung | das Formular der Zeitsteuerung im Editor ([Zeitsteuerung im Editor](#editor-time)); jedes Zeitmodul jedes Programms steht im Reiter **Zeitplan** |
 | Die Spalte „letzte Ausführung“ | der Reiter **Verlauf**, mit dem Grund für jeden Lauf und für jeden Lauf, den es nicht gab |
-| Die Alarmmeldungen | oben im Reiter **Systemvariablen**, solange ein Alarm ausgelöst ist; ihre Zahl steht im Kopf der Seite ([Alarme](#alarms)) |
+| Die Alarmmeldungen | oben im Reiter **Systemvariablen**, solange ein Alarm ausgelöst ist; ihre Zahl steht rot bei **Systemvariablen** in der Navigation ([Alarme](#alarms)) |
 | Die Servicemeldungen | nicht in diesem Addon: das System zeigt sie selbst |
 | Energiezähler, Regenmenge und Sonnenscheindauer eines Geräts (die Zentrale legt sie beim Anlernen an) | [Gerätehelfer](#helpers) im Reiter **Systemvariablen**; die Zähler der Zentrale kommen mit dem Import und zählen weiter |
 | Der Standort für Sonnenauf- und -untergang | der Reiter **Einstellungen** ([Der Standort](#time-location)) |
@@ -1646,7 +1649,7 @@ Geräte - und antwortet in einer Leiste neben der Seite, so dass die Seite benut
 **ändert selbst nichts**: Was er [vorschlägt](#assistant-changes), sehen Sie an und übernehmen es selbst.
 
 Er ist **aus**, bis unter **Einstellungen → KI-Assistent** ein Anbieter eingetragen ist. Bis dahin zeigt ihn die Seite
-nirgends sonst; danach hat die Leiste oben eine Schaltfläche **Assistent**, die die Seitenleiste öffnet und schließt.
+nirgends sonst; danach hat die Navigation unten eine Schaltfläche **Assistent**, die die Seitenleiste öffnet und schließt.
 
 Ein KI-Modell kann sich irren. Prüfen Sie, was es sagt, und [probieren Sie ein Programm aus](#dry-run), bevor es
 wirklich läuft.
@@ -1832,7 +1835,7 @@ den Schaltflächen).
   umbenannt wird, wird in den Programmen mit umbenannt; ein verwendeter Eintrag lässt sich nicht entfernen.
 - **Löschen** geht nur, wenn kein Programm die Variable verwendet; die Spalte **Programme** nennt ihre Zahl und, am Mauszeiger, ihre Namen.
 - **Alarmmeldungen** stehen oben, solange ein Alarm ausgelöst und nicht bestätigt ist, mit *Bestätigen* je Zeile und
-  *Alle bestätigen*; die Zahl steht auch im Kopf der Seite.
+  *Alle bestätigen*; die Zahl steht auch rot bei **Systemvariablen** in der Navigation.
 - **Systemwerte** stehen in derselben Liste und lassen sich nicht ändern.
 
 ### <a id="variable-types"></a>Typen
