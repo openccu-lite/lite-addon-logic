@@ -18,7 +18,7 @@
 <Dialog {open} {title} width="28rem" {onclose} {testId}>
     <p>{message}</p>
     {#snippet buttons()}
-        <button class="hmm-button" onclick={onclose}>{t('Cancel')}</button>
-        <button class={'hmm-button ' + (danger ? 'lgc-danger' : 'lgc-primary')} onclick={onconfirm} data-testid="{testId}-yes">{confirmLabel}</button>
+        <button class="hmm-button" onclick={onclose} data-testid="{testId}-no">{t('Cancel')}</button>
+        <button class={'hmm-button ' + (danger ? 'hmm-button-danger' : 'lgc-primary')} onclick={onconfirm} data-testid="{testId}-yes">{confirmLabel}</button>
     {/snippet}
 </Dialog>

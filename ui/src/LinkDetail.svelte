@@ -218,7 +218,7 @@
                         <span class="lgc-spacer"></span>
                         <button class="hmm-button" onclick={() => test(false)} disabled={busy} title={t('The receiver acts as on a short press of the sender, with the stored values.')} data-testid="link-test-short">{t('Test: short')}</button>
                         <button class="hmm-button" onclick={() => test(true)} disabled={busy} title={t('The receiver acts as on a long press of the sender, with the stored values.')} data-testid="link-test-long">{t('Test: long')}</button>
-                        <button class="hmm-button lgc-danger lgc-link-delete" onclick={() => (asking = true)} disabled={busy} data-testid="link-delete">{t('Delete')}</button>
+                        <button class="hmm-button hmm-button-danger lgc-link-delete" onclick={() => (asking = true)} disabled={busy} data-testid="link-delete">{t('Delete')}</button>
                     </div>
                     <p class="lgc-settings-message" role="status" data-testid="link-message">
                         {#if failure}<span class="lgc-bad">{failure}</span>{:else if testing}{testing}{:else if dirty}{t('Not applied yet: the devices keep their values until Apply.')}{:else}&nbsp;{/if}

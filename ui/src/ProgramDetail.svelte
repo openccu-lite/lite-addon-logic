@@ -160,7 +160,7 @@
         {/if}
         {#if deviations.length > 0}
             <span>{t('Properties')}</span>
-            <span><span data-testid="detail-properties">{deviations.join(' · ')}</span>{#if p.at_start}{' '}<HelpLink topic="start" />{/if}</span>
+            <span data-testid="detail-properties" title={p.at_start ? t('Once after every start of the system the program is checked with its conditions, as a CCU does.') : undefined}>{deviations.join(' · ')}</span>
         {/if}
     </div>
 

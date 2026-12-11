@@ -164,12 +164,6 @@ button.lgc-primary:hover:not(:disabled) {
     border-color: transparent;
 }
 
-button.lgc-danger {
-    background: var(--hmm-error, #c33);
-    color: #fff;
-    border-color: transparent;
-}
-
 .lgc-grid {
     border-collapse: collapse;
     width: 100%;
@@ -4498,6 +4492,27 @@ button.lgc-ed-convert {
     button.lgc-ed-icon {
         width: 40px;
         min-width: 40px;
+    }
+
+    /* a program's switch and the program page's menus */
+    input.lgc-toggle {
+        width: 52px;
+        height: 30px;
+        border-radius: 15px;
+    }
+
+    input.lgc-toggle::before {
+        width: 22px;
+        height: 22px;
+        left: 3px;
+    }
+
+    input.lgc-toggle:checked::before {
+        left: calc(100% - 25px);
+    }
+
+    .lgc-menu-item {
+        min-height: 40px;
     }
 
     .lgc-tablebox .lgc-cell-buttons button,

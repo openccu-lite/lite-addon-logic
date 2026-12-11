@@ -94,7 +94,7 @@
             <HelpLink topic="assistant-notes" />
             <span class="lgc-spacer"></span>
             <span class="lgc-muted lgc-small" data-testid="assistant-notes-count">{t('{n} of {max}', {n: notes.length, max})}</span>
-            <button class="hmm-button lgc-danger" disabled={busy || notes.length === 0} onclick={() => (asking = true)} data-testid="assistant-notes-clear">{t('Delete all')}</button>
+            <button class="hmm-button hmm-button-danger" disabled={busy || notes.length === 0} onclick={() => (asking = true)} data-testid="assistant-notes-clear">{t('Delete all')}</button>
         </div>
         {#if notes.length === 0}
             <p class="lgc-muted lgc-small" data-testid="assistant-notes-empty">{t('The assistant keeps no notes yet. It writes one when something will help again, and says so in the conversation.')}</p>

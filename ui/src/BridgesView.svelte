@@ -351,7 +351,7 @@
                     <button class="hmm-button" onclick={reapply} disabled={busy} data-testid="bridge-reapply">{t('Write again')}</button>
                 {/if}
                 <span class="lgc-spacer"></span>
-                <button class="hmm-button lgc-danger" onclick={() => (asking = true)} disabled={busy} data-testid="bridge-remove">{t('Remove')}</button>
+                <button class="hmm-button hmm-button-danger" onclick={() => (asking = true)} disabled={busy} data-testid="bridge-remove">{t('Remove')}</button>
             </div>
         {:else}
             <p class="lgc-muted lgc-small" data-testid="bridge-readonly">{t('Changing direct links needs a session at the level "configure" or above.')}</p>

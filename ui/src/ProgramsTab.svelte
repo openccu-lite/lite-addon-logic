@@ -125,7 +125,7 @@
     // it sorts and filters by is said here.
     const columns = $derived<DataTableColumn<ProgramView>[]>([
         // the switch comes first and needs no word: a pill in State says only what needs attention
-        {key: 'active', label: '', width: 52, fixed: true, sortable: false, filterable: false},
+        {key: 'active', label: '', width: 68, fixed: true, sortable: false, filterable: false},
         {key: 'name', label: t('Name'), width: 280, minWidth: 150, value: (p) => p.program.name},
         {
             key: 'state', label: t('State'), width: 112, fixed: true,

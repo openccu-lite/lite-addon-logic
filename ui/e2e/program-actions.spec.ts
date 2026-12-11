@@ -73,6 +73,20 @@ for (const locale of ['en-GB', 'de-DE']) {
                 await page.getByTestId('program-name').click();
                 await expect(list).toHaveCount(0);
 
+                // the question's red button is the kit's: in the dark theme dark text on the light red (contrast)
+                await page.getByTestId('program-more-menu').click();
+                await page.getByTestId('program-delete').click();
+                const yes = page.getByTestId('confirm-program-delete-yes');
+                await expect(yes).toHaveClass(/hmm-button-danger/);
+                const [fg, bg] = await yes.evaluate((e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor]);
+                const lum = (c: string) => {
+                    const [r, g, b] = (c.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map((v) => Number(v) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+                    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+                };
+                const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+                expect((hi! + 0.05) / (lo! + 0.05)).toBeGreaterThanOrEqual(4.5);
+                await page.getByTestId('confirm-program-delete-no').click();
+
                 // a choice does what the button did: the first "Then" runs
                 await run.click();
                 await page.getByTestId('run-then').click();

@@ -122,6 +122,8 @@
   beside them now, on a phone too. *Save the report* was blue and underlined like a browser link, and the file
   field had the browser's own button; both look like the page's buttons now. On the Schedule tab *That is* stood a
   little higher than the rest of its row.
+- In the dark theme the red buttons (delete, remove) had white text on light red, hard to read; they are the kit's
+  danger buttons now, with dark text there.
 
 ## [1.0.0-beta.10] - 2026-12-11
 

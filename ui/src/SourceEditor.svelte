@@ -276,7 +276,7 @@
 <Dialog open={conflict} title={t('The program was changed in the meantime')} width="32rem" onclose={() => (conflict = false)} testId="source-conflict">
     <p>{t('{name} was saved by somebody else while you were editing it. Nothing was written. Compare your text with what is saved now; saving again writes your text over it.', {name: view.program.name})}</p>
     {#snippet buttons()}
-        <button class="hmm-button lgc-danger" onclick={discard} data-testid="source-conflict-discard">{t('Discard my changes')}</button>
+        <button class="hmm-button hmm-button-danger" onclick={discard} data-testid="source-conflict-discard">{t('Discard my changes')}</button>
         <button class="hmm-button lgc-primary" onclick={compare} data-testid="source-conflict-compare">{t('Compare')}</button>
     {/snippet}
 </Dialog>
