@@ -622,6 +622,18 @@ func TestLedger(t *testing.T) {
 			t.Errorf("%q: %v", bad, err)
 		}
 	}
+	// B-19: the key "null" (a CCU object named "Null") is quoted, so it reads back as itself;
+	// a ledger written before, with it bare, reads too; "true" and numbers stay bare and read
+	nul := &Ledger{Source: "ccu", Programs: map[int]string{0: "null", 1: "true", 2: "123"}, Variables: map[int]string{5: "null"}}
+	if got := string(nul.Encode()); got != "source: ccu\nprograms:\n  0: \"null\"\n  1: true\n  2: 123\nvariables:\n  5: \"null\"\n" {
+		t.Errorf("%q", got)
+	}
+	if back, err := DecodeLedger(nul.Encode()); err != nil || !reflect.DeepEqual(back, nul) {
+		t.Errorf("null round trip: %+v %v", back, err)
+	}
+	if back, err := DecodeLedger([]byte("source: ccu\nprograms:\n  0: null\nvariables:\n  5: ~\n")); err != nil || back.Programs[0] != "null" || back.Variables[5] != "null" {
+		t.Errorf("an old ledger with a bare null: %+v %v", back, err)
+	}
 	l.Merge(nil)
 	l.Merge(&Ledger{Programs: map[int]string{3: "other", 4: "c"}, Variables: map[int]string{9: "v"}})
 	if l.Programs[3] != "a" || l.Programs[4] != "c" || l.Variables[9] != "v" {

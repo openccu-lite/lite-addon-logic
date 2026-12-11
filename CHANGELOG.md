@@ -62,6 +62,9 @@
 
 ### Fixed
 
+- A CCU program or system variable named "Null" made the record of that CCU's import unreadable: the next import of
+  the same CCU was refused, and the imported objects lost their origin on the interface. The name is now written so
+  that it reads back, and a record written before reads as well.
 - Heating groups of BidCos thermostats could not be made while Logic was installed: the system asks every interface
   for its direct links, and Logic's interface did not know the question. It now answers that it has none.
 - The notes the assistant's proposals leave in a program's or variable's history and in the list of link changes were

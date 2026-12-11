@@ -56,7 +56,13 @@ func (l *Ledger) Encode() []byte {
 		}
 		sort.Ints(ids)
 		for _, id := range ids {
-			fmt.Fprintf(&b, "  %d: %s\n", id, part.m[id])
+			key := part.m[id]
+			// a key YAML reads as no value (a CCU object named "Null") is quoted; the others stay
+			// bare, as every ledger has them
+			if key == "null" {
+				key = strconv.Quote(key)
+			}
+			fmt.Fprintf(&b, "  %d: %s\n", id, key)
 		}
 	}
 	return []byte(b.String())
@@ -65,11 +71,11 @@ func (l *Ledger) Encode() []byte {
 // DecodeLedger reads a ledger file.
 func DecodeLedger(data []byte) (*Ledger, error) {
 	var raw struct {
-		Source    string         `yaml:"source"`
-		Serial    string         `yaml:"serial"`
-		Firmware  string         `yaml:"firmware"`
-		Programs  map[int]string `yaml:"programs"`
-		Variables map[int]string `yaml:"variables"`
+		Source    string          `yaml:"source"`
+		Serial    string          `yaml:"serial"`
+		Firmware  string          `yaml:"firmware"`
+		Programs  map[int]*string `yaml:"programs"`
+		Variables map[int]*string `yaml:"variables"`
 	}
 	dec := yaml.NewDecoder(strings.NewReader(string(data)))
 	dec.KnownFields(true)
@@ -79,13 +85,20 @@ func DecodeLedger(data []byte) (*Ledger, error) {
 	if !ValidSource(raw.Source) {
 		return nil, fmt.Errorf("import ledger: %q is not a source's name", raw.Source)
 	}
-	l := &Ledger{Source: raw.Source, Serial: raw.Serial, Firmware: raw.Firmware, Programs: raw.Programs, Variables: raw.Variables}
-	if l.Programs == nil {
-		l.Programs = map[int]string{}
+	// a bare null is the key "null" a ledger written before B-19 has unquoted: Encode never
+	// writes an entry without a key
+	keys := func(m map[int]*string) map[int]string {
+		out := make(map[int]string, len(m))
+		for id, k := range m {
+			if k == nil {
+				out[id] = "null"
+			} else {
+				out[id] = *k
+			}
+		}
+		return out
 	}
-	if l.Variables == nil {
-		l.Variables = map[int]string{}
-	}
+	l := &Ledger{Source: raw.Source, Serial: raw.Serial, Firmware: raw.Firmware, Programs: keys(raw.Programs), Variables: keys(raw.Variables)}
 	for _, m := range []map[int]string{l.Programs, l.Variables} {
 		for id, key := range m {
 			if !model.ValidKey(key) {
