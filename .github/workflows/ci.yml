@@ -31,6 +31,9 @@ jobs:
           go vet ./...
           go install honnef.co/go/tools/cmd/staticcheck@2026.2.2
           "$(go env GOPATH)/bin/staticcheck" ./...
+      - name: npm ci (the direct-link tests run hm-simulator and read homematic-device-config's data)
+        working-directory: ui
+        run: npm ci --no-audit --no-fund
       - name: Go tests with coverage, held to the floor in scripts/coverage-floor
         run: scripts/coverage.sh
       - name: Go tests with the race detector

@@ -74,7 +74,7 @@ for (const [locale, settings] of [['en-GB', 'Settings'], ['de-DE', 'Einstellunge
 
             // the tabs are as tall as the bar and end on its lower edge (on the hairline)
             const top = phone ? BAR : 0;
-            expect(m.tabs).toHaveLength(7);
+            expect(m.tabs).toHaveLength(8);
             for (const [i, tab] of m.tabs.entries()) {
                 near(tab.h, BAR, `the height of tab ${i}`);
                 near(tab.y, top, `the top of tab ${i}`);
@@ -123,7 +123,8 @@ for (const [locale, settings] of [['en-GB', 'Settings'], ['de-DE', 'Einstellunge
             await page.goto('./#/settings');
             await expect(page.getByTestId('page-settings')).toBeVisible();
             const tab = page.getByRole('tab', {name: settings, exact: true});
-            await expect(tab).toBeInViewport({ratio: 1});
+            // (all but a sub-pixel: the strip's scroll width is whole pixels, the tabs' widths are not)
+            await expect(tab).toBeInViewport({ratio: 0.99});
             const m = await measure(page);
             expect(m.pageWidth).toBe(m.windowWidth);
             near(m.strip.x, 10, 'the strip\'s left edge');

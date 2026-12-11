@@ -1,0 +1,213 @@
+import {addMessages, i18n} from 'occulite-ui/i18n';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+
+import {FetchDataSource} from './hdc-source.js';
+import {
+    durationText,
+    emptyLinksQuery,
+    endName,
+    feederText,
+    formula,
+    letterText,
+    levelText,
+    linkGroups,
+    linkItem,
+    linkMarks,
+    linksQueryString,
+    outputItem,
+    parseLinksQuery,
+    powerupText,
+    programChannels,
+    reportTime,
+    roleText,
+    ruleWord,
+    sameLinksQuery,
+    weekEntryText,
+    weekdaysText,
+    type LinkEnd,
+    type LinkRow,
+} from './links.js';
+import {MESSAGES} from './messages.js';
+
+beforeAll(() => addMessages(MESSAGES));
+beforeEach(() => (i18n.language = 'de'));
+
+const end = (address: string, more: Partial<LinkEnd> = {}): LinkEnd => ({address, device: address.split(':')[0]!, type: 'X', ...more});
+const row = (sender: LinkEnd, receiver: LinkEnd, more: Partial<LinkRow> = {}): LinkRow => ({
+    interface: 'HmIP-RF',
+    sender,
+    receiver,
+    flags: 0,
+    custom: false,
+    summary: 'Schalter ein / aus',
+    summaryParts: {profile: 'Schalter ein / aus', values: []},
+    ...more,
+});
+
+describe('the list query', () => {
+    it('reads and writes the hash', () => {
+        expect(parseLinksQuery('#/links')).toEqual(emptyLinksQuery());
+        const q = parseLinksQuery('#/links?device=HmIP-RF/0001&q=flur&group=room&internal=1');
+        expect(q).toEqual({q: 'flur', group: 'room', device: 'HmIP-RF/0001', internal: true});
+        expect(linksQueryString(q)).toBe('?device=HmIP-RF%2F0001&q=flur&group=room&internal=1');
+        expect(parseLinksQuery('#/links?group=nonsense').group).toBe('sender');
+        expect(linksQueryString(emptyLinksQuery())).toBe('');
+        expect(sameLinksQuery(q, parseLinksQuery('#/links' + linksQueryString(q)))).toBe(true);
+    });
+});
+
+describe('names, items, letters', () => {
+    it('names an end by its name, its device, its address', () => {
+        expect(endName(end('A:1', {name: 'Licht'}))).toBe('Licht');
+        expect(endName(end('A:1', {device_name: 'Aktor'}))).toBe('Aktor:1');
+        expect(endName(end('A', {device_name: 'Aktor'}))).toBe('Aktor');
+        expect(endName(end('A:1'))).toBe('A:1');
+    });
+    it('builds the route items', () => {
+        expect(linkItem(row(end('A:1'), end('B:2')))).toBe('HmIP-RF/A:1/B:2');
+        expect(outputItem('HmIP-RF', 'B:1')).toBe('outputs/HmIP-RF/B:1');
+    });
+    it('shows a letter with its role, not on a lone channel', () => {
+        expect(letterText(end('B:2'))).toBe('');
+        expect(letterText(end('B:2', {letter: 'A', single: true}))).toBe('');
+        expect(letterText(end('B:3', {letter: 'B', role: 'cap'}))).toBe('B · Höchstwert');
+        expect(letterText(end('B:3', {letter: 'C', role: 'nonsense'}))).toBe('C');
+        for (const r of ['normal', 'minimum', 'base', 'cap', 'enable', 'block', 'range', 'keys', 'override']) expect(roleText(r)).not.toBe('');
+    });
+});
+
+describe('the marks', () => {
+    it('orders what needs attention first', () => {
+        const r = row(end('A:1'), end('B:3', {letter: 'B', role: 'block'}), {
+            error: 'down',
+            programs: [{key: 'p', name: 'Flur'}],
+            pending: true,
+            custom: true,
+            internal: true,
+        });
+        expect(linkMarks(r).map((m) => m.id)).toEqual(['error', 'program', 'pending', 'expert', 'letter', 'internal']);
+        expect(linkMarks(r)[1]!.title).toBe('Auch geschaltet von: Flur');
+        expect(linkMarks(row(end('A:1'), end('B:1')))).toEqual([]);
+    });
+});
+
+describe('the groups', () => {
+    const rows = [
+        row(end('S1:1', {name: 'Taster Flur', rooms: ['Flur']}), end('R:2', {name: 'Licht Flur', letter: 'A', output: 'R:1', rooms: ['Flur']})),
+        row(end('S2:1', {name: 'Taster Bad'}), end('R:2', {name: 'Licht Flur', letter: 'A', output: 'R:1'})),
+        row(end('R:5', {name: 'Taste'}), end('R:2', {name: 'Licht Flur', letter: 'A', output: 'R:1'}), {internal: true}),
+        row(end('S3:1', {name: 'Kontakt'}), end('X:1', {name: 'Steckdose', output: 'X:1', single: true}), {interface: 'BidCos-RF'}),
+    ];
+    it('groups by sender, hides the internal links', () => {
+        const g = linkGroups(rows, emptyLinksQuery(), 'de');
+        expect(g.map((x) => x.title)).toEqual(['Kontakt', 'Taster Bad', 'Taster Flur']);
+        expect(linkGroups(rows, {...emptyLinksQuery(), internal: true}, 'de')).toHaveLength(4);
+    });
+    it('groups by receiver, with the output of a combinable one', () => {
+        const g = linkGroups(rows, {...emptyLinksQuery(), group: 'receiver'}, 'de');
+        expect(g.map((x) => [x.title, x.rows.length, x.output?.id])).toEqual([
+            ['Licht Flur', 2, 'R:1'],
+            ['Steckdose', 1, undefined],
+        ]);
+        expect(g[0]!.rows.map((r) => r.sender.name)).toEqual(['Taster Bad', 'Taster Flur']);
+    });
+    it('groups by room, the ones without one last', () => {
+        const g = linkGroups(rows, {...emptyLinksQuery(), group: 'room'}, 'de');
+        expect(g.map((x) => x.title)).toEqual(['Flur', 'Ohne Raum']);
+    });
+    it('searches every word, narrows to a device and shows its own links there', () => {
+        expect(linkGroups(rows, {...emptyLinksQuery(), q: 'taster bad'}, 'de').flatMap((g) => g.rows)).toHaveLength(1);
+        expect(linkGroups(rows, {...emptyLinksQuery(), q: 'schalter'}, 'de').flatMap((g) => g.rows)).toHaveLength(3);
+        expect(linkGroups(rows, {...emptyLinksQuery(), device: 'HmIP-RF/R'}, 'de').flatMap((g) => g.rows)).toHaveLength(3);
+        expect(linkGroups(rows, {...emptyLinksQuery(), device: 'BidCos-RF/R'}, 'de')).toHaveLength(0);
+        expect(linkGroups(rows, {...emptyLinksQuery(), device: 'S3'}, 'de').flatMap((g) => g.rows)).toHaveLength(1);
+    });
+});
+
+describe('the output view', () => {
+    it('writes rules and formula as the WebUI names them', () => {
+        expect(ruleWord('LOGIC_ANDINVERS')).toBe('AND_INVERS');
+        expect(ruleWord('LOGIC_INVERSMUL')).toBe('INVERS_MULTI');
+        expect(ruleWord('LOGIC_INACTIVE')).toBe('inaktiv');
+        expect(ruleWord(undefined)).toBe('?');
+        expect(formula([{letter: 'A', rule: 'LOGIC_OR'}, {letter: 'B', rule: 'LOGIC_AND'}, {letter: 'C', rule: 'LOGIC_INACTIVE'}, {rule: 'LOGIC_OR'}])).toBe('(0 OR A) AND B');
+    });
+    it('says levels, times and durations', () => {
+        expect(levelText(1, 'switch')).toBe('ein');
+        expect(levelText(0, 'switch')).toBe('aus');
+        expect(levelText(0.405, 'dimmer')).toBe('40.5 %');
+        expect(levelText(undefined, 'dimmer')).toBe('–');
+        expect(reportTime('2026-12-11T10:00:05Z', 'de')).toMatch(/^\d\d:00:05$/);
+        expect(reportTime('nonsense', 'en')).toBe('');
+        expect(reportTime(undefined, 'en')).toBe('');
+        expect([durationText(90), durationText(1.5), durationText(300), durationText(7200), durationText(5400)]).toEqual(['90 s', '1.5 s', '5 min', '2 h', '90 min']);
+    });
+    it('says the week program entries', () => {
+        expect(weekdaysText(127)).toBe('jeden Tag');
+        expect(weekdaysText(62)).toBe('Mo–Fr');
+        expect(weekdaysText(65)).toBe('Sa, So');
+        expect(weekdaysText(2 + 8)).toBe('Mo, Mi');
+        expect(weekEntryText({n: 1, weekdays: 62, hour: 6, minute: 30, level: 1, permanent: true, targets: 2}, 'switch')).toBe('Mo–Fr 06:30: ein');
+        expect(weekEntryText({n: 2, weekdays: 65, condition: 'ASTRO', astro: 'SUNSET', astro_offset: 3, hour: 0, minute: 0, level: 0.4, duration: 300, targets: 1}, 'dimmer')).toBe('Sa, So Sonnenuntergang +30 min: 40 % für 5 min');
+        expect(weekEntryText({n: 3, weekdays: 1, condition: 'EARLIEST_OF_FIXED_AND_ASTRO', astro: 'SUNRISE', astro_offset: -2, hour: 7, minute: 5, targets: 1}, 'dimmer')).toBe('So 07:05 / Sonnenaufgang −20 min: –');
+    });
+    it('says the feeders and the power-up action', () => {
+        expect(feederText({kind: 'week'}, 'switch')).toBe('Wochenprogramm');
+        expect(feederText({kind: 'week', week: {n: 1, weekdays: 127, hour: 23, minute: 0, level: 0, targets: 1}}, 'switch')).toBe('Wochenprogramm: jeden Tag 23:00: aus');
+        expect(feederText({kind: 'program', program: 'p', name: 'Flur'}, 'switch')).toBe('Programm „Flur“');
+        expect(feederText({kind: 'program', program: 'p'}, 'switch')).toBe('Programm „p“');
+        expect(feederText({kind: 'link', sender: 'A:1', sender_name: 'Taster', summary: 'ein'}, 'switch')).toBe('Taster (ein)');
+        expect(feederText({kind: 'internal', sender: 'A:1'}, 'switch')).toBe('A:1');
+        expect(powerupText(undefined, 'switch')).toBe('–');
+        expect(powerupText({jump: 'OFF'}, 'switch')).toBe('aus');
+        expect(powerupText({jump: 'ON', on_level: 0.5}, 'dimmer')).toBe('ein 50 %');
+        expect(powerupText({jump: 'ON', on_level: 1}, 'switch')).toBe('ein');
+        expect(powerupText({jump: 'ONDELAY'}, 'switch')).toBe('Verzögerung');
+        expect(powerupText({jump: 'RAMPON'}, 'dimmer')).toBe('RAMPON');
+    });
+});
+
+describe('programChannels', () => {
+    it('lists the channels a program writes', () => {
+        expect(
+            programChannels({
+                rules: [
+                    {then: [{kind: 'set', device: {interface: 'HmIP-RF', address: 'B:1', param: 'STATE'}}, {kind: 'variable', variable: 'x'}]},
+                    {then: [{kind: 'channel', channel: 'HmIP-RF/A:1'}, {kind: 'set', device: {interface: 'HmIP-RF', address: 'B:1', param: 'ON_TIME'}}, {kind: 'channel'}]},
+                ],
+            }),
+        ).toEqual(['HmIP-RF/A:1', 'HmIP-RF/B:1']);
+    });
+});
+
+describe('FetchDataSource', () => {
+    it('fetches each file once, from hdc/, and answers empty where there is none', async () => {
+        const calls: string[] = [];
+        const fetcher = vi.fn(async (url: string | URL | Request) => {
+            const u = String(url);
+            calls.push(u.slice(u.indexOf('hdc/')));
+            if (u.endsWith('manifest.json')) return new Response('{"version":1}');
+            if (u.endsWith('easymode-time-selectors.json')) return new Response('{"types":{"T":[]}}');
+            if (u.endsWith('broken.json')) throw new Error('offline');
+            return new Response('', {status: 404});
+        }) as unknown as typeof fetch;
+        const d = new FetchDataSource('hdc/', fetcher);
+        expect(await d.manifest()).toEqual({version: 1});
+        expect(await d.manifest()).toEqual({version: 1});
+        expect(await d.receiverProfiles('SWITCH')).toBeUndefined();
+        expect(await d.receiverTypeAliases()).toEqual({});
+        expect(await d.masterMetadata()).toEqual({});
+        expect(await d.optionPresets()).toEqual({});
+        expect(await d.crossValidations()).toEqual([]);
+        expect(await d.translations('de')).toBeUndefined();
+        expect(await d.deviceIcons()).toEqual({});
+        expect(await d.timeSelectors()).toEqual({T: []});
+        expect(await d.masterForms()).toEqual({});
+        expect(await d.overrides()).toEqual({});
+        expect(await d.file('broken.json')).toBeUndefined();
+        expect(calls.filter((c) => c === 'hdc/manifest.json')).toHaveLength(1);
+        expect(calls).toContain('hdc/profiles/SWITCH.json');
+        // the default fetch is the browser's
+        expect(new FetchDataSource().base).toBe('hdc/');
+    });
+});
