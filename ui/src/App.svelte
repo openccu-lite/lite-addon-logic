@@ -26,7 +26,7 @@
     import {loadPrefs} from './prefs.svelte.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
     import type {Codes, Overview, Preview, Program, Report, Settings, Value, VariableDef} from './model.js';
-    import type {AssistantConfig, Proposal} from './assistant.js';
+    import {linkOpenItem, type AssistantConfig, type Proposal} from './assistant.js';
 
     const notices = new NoticesStore();
     // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
@@ -238,6 +238,12 @@
     // changes in the editor, as every move of the page)
     let proposalEdit = $state<{key: string; program: Program} | null>(null);
     function openProposal(p: Proposal) {
+        if (p.kind === 'links') {
+            // a link proposal: the link editor on its one link, or its output
+            const item = linkOpenItem(p);
+            if (item && show({tab: 'links', item}) && window.matchMedia('(max-width: 48rem)').matches) assistantOpen = false;
+            return;
+        }
         const key = p.key ?? '';
         if (!show({tab: 'programs', item: key})) return;
         proposalEdit = {key, program: p.item as Program};

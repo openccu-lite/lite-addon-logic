@@ -63,6 +63,8 @@ type Line struct {
 	WasText  string `json:"was_text,omitempty"`
 	// Values are a week step's entries (as written).
 	Values map[string]any `json:"values,omitempty"`
+	// Profile is a new link's profile (the link editor opens on it).
+	Profile *int `json:"profile,omitempty"`
 }
 
 // Warning codes of a proposal (the page has the words).
@@ -278,7 +280,7 @@ func (r *Reader) Compose(ctx context.Context, iface, revision string, changes []
 				out.Plan.Steps = append(out.Plan.Steps, Step{Op: "link", Sender: ch.Sender, Receiver: ch.Receiver, Side: "sender", Values: ch.SenderValues})
 			}
 			undo = append(undo, []Step{{Op: "remove", Sender: ch.Sender, Receiver: ch.Receiver}})
-			out.Lines = append(out.Lines, Line{Op: "create", Sender: endp(ch.Sender), Receiver: endp(ch.Receiver),
+			out.Lines = append(out.Lines, Line{Op: "create", Sender: endp(ch.Sender), Receiver: endp(ch.Receiver), Profile: ch.Profile,
 				Summary: r.summary(ctx, iface, st, ch.Sender, ch.Receiver, merge(base, values), lang)})
 			touched[ch.Receiver] = true
 		case "change":

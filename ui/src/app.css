@@ -3493,6 +3493,25 @@ button.lgc-ed-convert {
     min-width: 5.5rem;
 }
 
+/* a link proposal (task 87): its changes as a list, an output's truth table */
+.lgc-proposal-links {
+    margin: 0;
+    padding-left: 1.2em;
+    overflow-wrap: anywhere;
+}
+
+.lgc-proposal-table table {
+    margin-top: 4px;
+    border-collapse: collapse;
+}
+
+.lgc-truth th,
+.lgc-truth td {
+    padding: 1px 8px;
+    border: 1px solid var(--hmm-border);
+    text-align: center;
+}
+
 /* the context buttons of the assistant (task 80): a problem line with its "Explain", the
    links under a run */
 .lgc-problem-ask {

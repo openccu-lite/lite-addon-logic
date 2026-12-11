@@ -12,6 +12,9 @@ import {
     effortLabel,
     errorText,
     flagText,
+    linkLineText,
+    linkOpenItem,
+    linkWarningText,
     formOf,
     fullness,
     inputOf,
@@ -28,6 +31,7 @@ import {
     replaceProposal,
     storeCopy,
     tokens,
+    truthValue,
     toolText,
     usageLine,
     type AssistantEvent,
@@ -288,5 +292,63 @@ describe('the notes in the conversation', () => {
         expect(after.items.map((i) => (i.kind === 'note' ? !!i.undone : null))).toEqual([false, true]);
         i18n.language = 'de';
         expect(noteLine(kept)).toBe('Gemerkt: Der Flur heißt Diele.');
+    });
+});
+
+describe('a link proposal on the page', () => {
+    beforeAll(() => addMessages(MESSAGES));
+    beforeEach(() => {
+        i18n.language = 'en';
+    });
+    const key = {address: 'K:1', device: 'K', device_name: 'Taster', type: 'KEY_TRANSCEIVER'};
+    const c = {address: 'D:4', device: 'D', device_name: 'Licht', type: 'SWITCH_VIRTUAL_RECEIVER', letter: 'C', output: 'D:1', family: 'switch'};
+    const b = {...c, address: 'D:3', letter: 'B', role: 'cap'};
+    const base: Proposal = {id: 'p1', kind: 'links', name: 'x', summary: 'x', text: '', state: 'proposed', links: {interface: 'HmIP-RF', revision: 'r', composed: {lines: []}}};
+    const withLines = (lines: NonNullable<Proposal['links']>['composed']['lines'], more: Partial<Proposal> = {}): Proposal => ({...base, ...more, links: {...base.links!, composed: {lines}}});
+
+    it('names it, with the program of a hybrid', () => {
+        expect(proposalTitle(base)).toBe('Direct links');
+        expect(proposalTitle({...base, text: 'name: Nacht', name: 'Nacht'})).toBe('Direct links and the program “Nacht”');
+    });
+
+    it('says every change in words, with the letter of a virtual channel', () => {
+        expect(linkLineText({op: 'create', sender: key, receiver: c, summary: 'on'})).toBe('New link Taster:1 → Licht:4 (C): on');
+        expect(linkLineText({op: 'change', sender: key, receiver: b, before: 'on', summary: 'off'})).toMatch(/^Changed link Taster:1 → Licht:3 \(B · Cap\): on → off$/);
+        expect(linkLineText({op: 'delete', sender: key, receiver: {...key, address: 'K:2', name: 'Lampe'}, before: 'on'})).toBe('Deleted link Taster:1 → Lampe (on)');
+        expect(linkLineText({op: 'move', sender: key, receiver: {...c, letter: 'A', address: 'D:2'}, to: c, summary: 'toggle'})).toBe('Taster:1 moves from Licht:2 (A) to Licht:4 (C) (toggle)');
+        expect(linkLineText({op: 'rule', channel: b, was: 'LOGIC_OR', rule: 'LOGIC_AND'})).toBe('Rule of Licht:3 (B · Cap): OR → AND');
+        expect(linkLineText({op: 'rule', channel: b, was: 'LOGIC_OR', rule: 'LOGIC_AND', was_text: 'ODER', rule_text: 'UND'})).toBe('Rule of Licht:3 (B · Cap): ODER → UND');
+        expect(linkLineText({op: 'week', channel: {...key, address: 'D:33', name: 'Woche'}, values: {'02_WP_LEVEL': 1, '01_WP_FIXED_HOUR': 7}})).toBe('Week program Woche: 01_WP_FIXED_HOUR = 7, 02_WP_LEVEL = 1');
+        expect(linkLineText({op: 'week'} as never)).toBe('Week program : ');
+        expect(linkLineText({op: 'other'} as never)).toBe('other');
+        expect(linkLineText({op: 'create'} as never)).toBe('New link  → : ');
+        expect(linkLineText({op: 'change'} as never)).toBe('Changed link  → :  → ');
+        expect(linkLineText({op: 'delete'} as never)).toBe('Deleted link  →  ()');
+        expect(linkLineText({op: 'move'} as never)).toBe(' moves from  to  ()');
+    });
+
+    it('says the warnings, and the values of a truth table', () => {
+        expect(linkWarningText({code: 'keys-moved', device: 'Licht', channel: 'C'})).toBe('The keys of Licht act through channel C afterwards: what they switch then follows its rule.');
+        expect(linkWarningText({code: 'rule-later', channel: 'B'})).toBe('A changed rule of B takes effect at the next change of a level, not at once.');
+        expect(linkWarningText({code: 'keys-moved'})).toContain('The keys of  act');
+        expect(linkWarningText({code: 'rule-later'})).toContain('rule of  takes');
+        expect(linkWarningText({code: 'else'})).toBe('else');
+        expect([truthValue(1, 'switch'), truthValue(0, 'switch'), truthValue(0.5, 'dimmer')]).toEqual(['on', 'off', '50 %']);
+        i18n.language = 'de';
+        expect(linkWarningText({code: 'rule-later', channel: 'B'})).toBe('Eine geänderte Regel von B wirkt erst ab der nächsten Pegeländerung, nicht sofort.');
+    });
+
+    it('opens one new link in the editor, a changed one, an output, else nothing', () => {
+        expect(linkOpenItem(withLines([{op: 'create', sender: key, receiver: c, profile: 3}]))).toBe('new?sender=HmIP-RF%2FK%3A1&receiver=HmIP-RF%2FD%3A4&profile=3');
+        expect(linkOpenItem(withLines([{op: 'create', sender: key, receiver: c, profile: 3}], {state: 'applied'}))).toBe('HmIP-RF/K:1/D:4');
+        expect(linkOpenItem(withLines([{op: 'change', sender: key, receiver: c}]))).toBe('HmIP-RF/K:1/D:4');
+        expect(linkOpenItem(withLines([{op: 'rule', channel: b}, {op: 'create', sender: key, receiver: c}]))).toBe('outputs/HmIP-RF/D:1');
+        expect(linkOpenItem(withLines([{op: 'move', sender: key, receiver: c, to: b}]))).toBe('outputs/HmIP-RF/D:1');
+        expect(linkOpenItem(withLines([{op: 'delete', sender: key, receiver: {...key, address: 'K:2'}}]))).toBe('');
+        expect(linkOpenItem(withLines([{op: 'week', channel: {...key, address: 'D:33'}}]))).toBe('');
+        expect(linkOpenItem(withLines([{op: 'rule', channel: b}, {op: 'week', channel: {...key, address: 'D:33'}}]))).toBe('outputs/HmIP-RF/D:1');
+        expect(linkOpenItem(withLines([]))).toBe('');
+        expect(linkOpenItem({...base, links: undefined})).toBe('');
+        expect(linkOpenItem(withLines([{op: 'create', sender: key, receiver: c}, {op: 'create', sender: key, receiver: {...c, output: 'E:1'}}]))).toBe('');
     });
 });

@@ -4,6 +4,9 @@
 // conversations. The assistant itself runs in the addon; this file only shows it.
 import {t} from 'occulite-ui/i18n';
 
+import {newLinkItem} from './link-edit.js';
+import {endName, letterText, levelText, linkItem, outputItem, ruleWord, type LinkEnd} from './links.js';
+
 export interface ProviderView {
     id: string;
     label: string;
@@ -122,10 +125,59 @@ export interface Flag {
     target: string;
 }
 
-/** A proposal of the assistant: the whole file of a program or variable, new or changed. */
+/** One change of a link proposal, in the user's words (internal/links Line). */
+export interface LinkLine {
+    op: 'create' | 'change' | 'delete' | 'move' | 'rule' | 'week';
+    sender?: LinkEnd;
+    receiver?: LinkEnd;
+    to?: LinkEnd;
+    channel?: LinkEnd;
+    /** What the link does afterwards, and before. */
+    summary?: string;
+    before?: string;
+    rule?: string;
+    rule_text?: string;
+    was?: string;
+    was_text?: string;
+    values?: Record<string, unknown>;
+    profile?: number;
+}
+
+/** What the person must know before applying a link proposal. */
+export interface LinkWarning {
+    code: 'keys-moved' | 'rule-later' | string;
+    device?: string;
+    channel?: string;
+}
+
+/** An output's truth table after a proposal: every state of the channels fed, and the output. */
+export interface TruthTable {
+    output: string;
+    output_name?: string;
+    family: string;
+    letters: string[];
+    rules: string[];
+    varied: boolean[];
+    rows: {inputs: number[]; output: number}[];
+}
+
+/** A link proposal's part: the plan on one interface, in words. */
+export interface LinkProposal {
+    interface: string;
+    revision: string;
+    composed: {lines: LinkLine[]; warnings?: LinkWarning[]; tables?: TruthTable[]};
+    /** The assistant's sentence on what may surprise. */
+    side_effect?: string;
+    status?: string;
+}
+
+/**
+ * A proposal of the assistant: the whole file of a program or variable, new or changed - or
+ * direct links (kind links), with a program for the same task in the same card.
+ */
 export interface Proposal {
     id: string;
-    kind: 'program' | 'variable';
+    kind: 'program' | 'variable' | 'links';
     /** The key it changes; '' for a new one, whose key is new_key. */
     key?: string;
     new_key?: string;
@@ -143,6 +195,7 @@ export interface Proposal {
     state: 'proposed' | 'applied' | 'discarded' | 'undone';
     auto?: boolean;
     error?: string;
+    links?: LinkProposal;
 }
 
 export interface AssistantEvent {
@@ -421,6 +474,7 @@ export function replaceProposal(shown: Shown, proposal: Proposal): Shown {
 
 /** A proposal's heading: what it is about. */
 export function proposalTitle(p: Proposal): string {
+    if (p.kind === 'links') return p.text ? t('Direct links and the program “{name}”', {name: p.name}) : t('Direct links');
     if (p.kind === 'variable') return p.key ? t('Change of the variable “{name}”', {name: p.name}) : t('New variable “{name}”', {name: p.name});
     return p.key ? t('Change of the program “{name}”', {name: p.name}) : t('New program “{name}”', {name: p.name});
 }
@@ -451,6 +505,73 @@ export function flagText(f: Flag): string {
         default:
             return t('Uses the secret {target}', {target: f.target});
     }
+}
+
+const end = (e: LinkEnd | undefined) => {
+    if (!e) return '';
+    const letter = letterText(e);
+    return letter ? `${endName(e)} (${letter})` : endName(e);
+};
+
+/** One change of a link proposal in words. */
+export function linkLineText(l: LinkLine): string {
+    switch (l.op) {
+        case 'create':
+            return t('New link {sender} → {receiver}: {what}', {sender: end(l.sender), receiver: end(l.receiver), what: l.summary ?? ''});
+        case 'change':
+            return t('Changed link {sender} → {receiver}: {before} → {what}', {sender: end(l.sender), receiver: end(l.receiver), before: l.before ?? '', what: l.summary ?? ''});
+        case 'delete':
+            return t('Deleted link {sender} → {receiver} ({before})', {sender: end(l.sender), receiver: end(l.receiver), before: l.before ?? ''});
+        case 'move':
+            return t('{sender} moves from {receiver} to {to} ({what})', {sender: end(l.sender), receiver: end(l.receiver), to: end(l.to), what: l.summary ?? ''});
+        case 'rule':
+            return t('Rule of {channel}: {was} → {rule}', {channel: end(l.channel), was: l.was_text || ruleWord(l.was), rule: l.rule_text || ruleWord(l.rule)});
+        case 'week':
+            return t('Week program {channel}: {values}', {
+                channel: end(l.channel),
+                values: Object.entries(l.values ?? {})
+                    .sort(([a], [b]) => a.localeCompare(b))
+                    .map(([k, v]) => `${k} = ${String(v)}`)
+                    .join(', '),
+            });
+        default:
+            return l.op;
+    }
+}
+
+/** A link proposal's warning in words. */
+export function linkWarningText(w: LinkWarning): string {
+    switch (w.code) {
+        case 'keys-moved':
+            return t('The keys of {device} act through channel {channel} afterwards: what they switch then follows its rule.', {device: w.device ?? '', channel: w.channel ?? ''});
+        case 'rule-later':
+            return t('A changed rule of {channel} takes effect at the next change of a level, not at once.', {channel: w.channel ?? ''});
+        default:
+            return w.code;
+    }
+}
+
+/** A truth table's output or input value in words. */
+export const truthValue = (v: number, family: string) => levelText(v, family);
+
+/**
+ * Where "open in the link editor" goes for a link proposal: one new link opens the editor on
+ * it with its profile (applied: the link's page); a changed link its page; a rule or week step its output; '' for a
+ * proposal with several links (the list shows them).
+ */
+export function linkOpenItem(p: Proposal): string {
+    const lines = p.links?.composed.lines ?? [];
+    const iface = p.links?.interface ?? '';
+    const first = lines[0];
+    if (!first) return '';
+    if (lines.length === 1 && first.op === 'create' && first.sender && first.receiver)
+        // once applied the link is there: its page
+        return p.state === 'applied' ? linkItem({interface: iface, sender: first.sender, receiver: first.receiver}) : newLinkItem({iface, sender: first.sender.address, receivers: [first.receiver.address], profile: first.profile});
+    if (lines.length === 1 && first.op === 'change' && first.sender && first.receiver) return linkItem({interface: iface, sender: first.sender, receiver: first.receiver});
+    // (a week program's channel belongs to no one output: it goes with the others)
+    const out = lines.filter((l) => l.op !== 'week').map((l) => l.channel?.output ?? l.receiver?.output ?? l.to?.output ?? '');
+    if (out[0] && out.every((o) => o === out[0])) return outputItem(iface, out[0]);
+    return '';
 }
 
 /** A number of tokens, short: 950, 12.3k, 1.2M. */
