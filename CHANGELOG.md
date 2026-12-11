@@ -79,6 +79,7 @@
 - The German guide addressed the reader as "du" in two places; it says "Sie" throughout now.
 - The assistant's line for a proposal, a link question or a note showed the tool's raw name ("propose_program: …");
   every step is now said in words, as the reading steps were.
+- On a phone the assistant's input cut its placeholder off; there it now leaves out the key hint.
 
 ## [1.0.0-beta.10] - 2026-12-11
 

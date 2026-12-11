@@ -222,9 +222,12 @@ test('a conversation in the panel: tools, the answer as it comes, stop, a new on
     if (info.project.name.startsWith('phone')) {
         expect(box).toEqual({x: 0, y: 0, width: view.width, height: view.height});
         await expect(panel).toHaveAttribute('role', 'dialog');
+        // the placeholder leaves out the key hint there: it would wrap past the input
+        await expect(panel.getByTestId('assistant-text')).toHaveAttribute('placeholder', 'Ask the assistant…');
     } else {
         expect(box.x + box.width).toBeCloseTo(view.width, 0);
         expect(box.width).toBeGreaterThanOrEqual(320);
+        await expect(panel.getByTestId('assistant-text')).toHaveAttribute('placeholder', /Shift\+Enter/);
         const pageBox = (await page.getByTestId('page-programs').boundingBox())!;
         expect(pageBox.x + pageBox.width).toBeLessThanOrEqual(box.x + 1);
         // its width follows the handle and is kept

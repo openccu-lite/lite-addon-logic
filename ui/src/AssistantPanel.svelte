@@ -42,6 +42,16 @@
     let error = $state('');
     let body = $state<HTMLElement | undefined>(undefined);
     let input = $state<HTMLTextAreaElement | undefined>(undefined);
+    // on a narrow screen (a phone) the input's placeholder leaves out the key hint: it would wrap
+    // past the input's three rows
+    const NARROW = '(max-width: 48rem)';
+    let narrow = $state(window.matchMedia(NARROW).matches);
+    $effect(() => {
+        const q = window.matchMedia(NARROW);
+        const on = () => (narrow = q.matches);
+        q.addEventListener('change', on);
+        return () => q.removeEventListener('change', on);
+    });
     // the proposal being applied, discarded or undone
     let acting = $state('');
     // "apply without asking" for this conversation: off for every new one
@@ -384,7 +394,7 @@
             <p class="lgc-assistant-state lgc-cut" role="status" data-testid="assistant-state">
                 {#if error}<span class="lgc-bad" title={error}>{error}</span>{:else if readOnly}{t('This conversation ended when the addon restarted: it can be read, not continued.')}{:else if shown.state === 'calling' || shown.state === 'thinking' || running}{t('The assistant is working…')}{:else}&nbsp;{/if}
             </p>
-            <textarea class="hmm-input" rows="3" bind:value={text} bind:this={input} onkeydown={onKey} disabled={readOnly} placeholder={t('Ask the assistant… (Enter sends, Shift+Enter: new line)')} aria-label={t('Message to the assistant')} data-testid="assistant-text"></textarea>
+            <textarea class="hmm-input" rows="3" bind:value={text} bind:this={input} onkeydown={onKey} disabled={readOnly} placeholder={narrow ? t('Ask the assistant…') : t('Ask the assistant… (Enter sends, Shift+Enter: new line)')} aria-label={t('Message to the assistant')} data-testid="assistant-text"></textarea>
             <div class="lgc-assistant-row">
                 {#if running}
                     <button class="hmm-button lgc-assistant-send" type="button" onclick={stop} data-testid="assistant-stop">{t('Stop')}</button>

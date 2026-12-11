@@ -1292,6 +1292,7 @@ export const MESSAGES: Catalogue = {
     "This conversation ended when the addon restarted: it can be read, not continued.": {de: "Dieses Gespräch endete mit dem Neustart des Addons: Es lässt sich lesen, nicht fortsetzen.", en: "This conversation ended when the addon restarted: it can be read, not continued."},
     "The assistant is working…": {de: "Der Assistent arbeitet…", en: "The assistant is working…"},
     "Ask the assistant… (Enter sends, Shift+Enter: new line)": {de: "Den Assistenten fragen… (Enter sendet, Umschalt+Enter: neue Zeile)", en: "Ask the assistant… (Enter sends, Shift+Enter: new line)"},
+    "Ask the assistant…": {de: "Den Assistenten fragen…", en: "Ask the assistant…"},
     "Message to the assistant": {de: "Nachricht an den Assistenten", en: "Message to the assistant"},
     "Stop": {de: "Anhalten", en: "Stop"},
     "Send": {de: "Senden", en: "Send"},
