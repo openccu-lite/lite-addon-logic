@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/hobbyquaker/ccu-addon-kit/go/ccusource"
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource/fakelite"
 )
 
@@ -44,6 +45,9 @@ type Server struct {
 	// dropped); usageRefused makes lite-rpc refuse the call, as an older system does
 	usage        map[string]int
 	usageRefused bool
+	// sim is the simulator behind the fake (UseSim), procs its interfaces' clients; nil without
+	sim   *Sim
+	procs map[string]*ccusource.Client
 }
 
 // Usage answers the counts reportValueUsage set, by "interface/address/parameter": one count per
@@ -321,9 +325,23 @@ func (s *Server) Handler() http.Handler {
 			_ = json.NewEncoder(w).Encode(answer)
 			return
 		}
+		if _, _, params, err := decodeRequest(body); err == nil {
+			if res, fault, ok := s.simCall(r.Context(), r.PathValue("interface"), req.Method, params); ok {
+				answer := map[string]any{"jsonrpc": "2.0", "id": req.ID}
+				if fault != nil {
+					answer["error"] = fault
+				} else {
+					answer["result"] = res
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(answer)
+				return
+			}
+		}
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		s.Lite.Config.Handler.ServeHTTP(w, r)
 	})
+	s.simRoutes(mux)
 	// the specs say what the interface processes answer about themselves
 	mux.HandleFunc("PUT /dev/status", func(w http.ResponseWriter, r *http.Request) {
 		var st Status

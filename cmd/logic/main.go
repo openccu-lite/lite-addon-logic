@@ -23,8 +23,10 @@ import (
 
 	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
+	"github.com/openccu-lite/lite-addon-logic/internal/hdc"
 	"github.com/openccu-lite/lite-addon-logic/internal/httpapi"
 	"github.com/openccu-lite/lite-addon-logic/internal/importer"
+	"github.com/openccu-lite/lite-addon-logic/internal/links"
 	"github.com/openccu-lite/lite-addon-logic/internal/outbound"
 	"github.com/openccu-lite/lite-addon-logic/internal/regadom"
 	"github.com/openccu-lite/lite-addon-logic/internal/rpciface"
@@ -161,6 +163,11 @@ func run(o options) error {
 	// duty-cycle), asked from the interface processes every minute
 	status := &system.Status{Lite: lite, Sink: svc.Engine(), Own: rpciface.Interface, Every: o.statusEvery, Log: logf}
 	go status.Run(ctx)
+	// the direct links: read from the interface processes, kept in memory, read again when the
+	// event stream says they changed
+	linkReader := &links.Reader{Lite: lite, Own: rpciface.Interface, Data: &hdc.Data{FS: httpapi.DeviceDataFS(o.www)}, Log: logf,
+		Writers: func() map[string][]links.ProgramRef { return programWriters(svc) }}
+	go linkReader.Run(ctx)
 	boot := bootID()
 	first := svc.SystemStart(boot)
 	if first {
@@ -224,7 +231,7 @@ func run(o options) error {
 		}})
 		wrap = c.Handler
 	}
-	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock}
+	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock, Links: linkReader}
 	// the AI assistant: off (no request, nothing allocated) until a provider is set up
 	backend := httpapi.NewAssistantBackend(ho)
 	ho.Assistant = assistant.New(assistant.Options{Settings: assistant.OpenSettings(o.confDir, logf), Backend: backend, Installation: httpapi.Installation(backend),
@@ -358,4 +365,15 @@ func (s page) HasRegadom(ctx context.Context) bool {
 	}
 	res.Body.Close()
 	return res.StatusCode == http.StatusOK
+}
+
+// programWriters answers the programs that write each channel, for the link list and the output view.
+func programWriters(svc *service.Service) map[string][]links.ProgramRef {
+	out := map[string][]links.ProgramRef{}
+	for ch, list := range svc.ChannelWriters() {
+		for _, w := range list {
+			out[ch] = append(out[ch], links.ProgramRef{Key: w.Key, Name: w.Name})
+		}
+	}
+	return out
 }

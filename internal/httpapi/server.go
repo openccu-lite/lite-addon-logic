@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -41,6 +42,8 @@ type Options struct {
 	// DevClock is the engine's clock when it is a fake one (development and the page's tests
 	// only): then /api/v1/dev/clock moves it.
 	DevClock *engine.FakeClock
+	// Links answers the direct links and the outputs (nil: their routes are not served).
+	Links Links
 }
 
 // Routes lists every "METHOD /path" the API serves.
@@ -73,6 +76,9 @@ func New(o Options) http.Handler {
 		}
 		if o.Assistant != nil {
 			(&assistantAPI{a: o.Assistant, svc: o.Service}).routes(api)
+		}
+		if o.Links != nil {
+			(&linksAPI{l: o.Links}).routes(api)
 		}
 		handle(api, "GET /api/v1/overview", a.overview)
 		handle(api, "POST /api/v1/programs", a.createProgram)
@@ -135,6 +141,8 @@ func New(o Options) http.Handler {
 	page.Handle("/api/", addonkit.CSRF(api))
 	page.HandleFunc("GET /docs/{lang}/{$}", s.guide)
 	page.HandleFunc("GET /docs/screenshots/{lang}/{name}", s.picture)
+	// homematic-device-config's data for the page's engine, as the build put it beside the page
+	page.HandleFunc("GET /hdc/{path...}", deviceData(filepath.Join(o.WWW, "hdc"), o.Version))
 	page.Handle("/", addonkit.AppFiles(o.WWW))
 
 	var h http.Handler = http.StripPrefix(o.BasePath, page)
