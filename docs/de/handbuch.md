@@ -490,7 +490,7 @@ einschalten. Ein Programm, das ein anderes ausführen würde, sagt nur das – d
 ### <a id="editor"></a>Ein Programm bearbeiten
 **Neues Programm** über der Liste öffnet den Editor mit einem leeren Programm; **Bearbeiten** in der Ansicht eines
 Programms öffnet ihn mit diesem Programm, **Kopieren** mit einer Kopie davon (sie heißt „… (Kopie)“ und ist inaktiv, bis
-du sie einschaltest), und **Löschen** entfernt das Programm nach einer Rückfrage – ein Programm, das andere Programme
+Sie sie einschalten), und **Löschen** entfernt das Programm nach einer Rückfrage – ein Programm, das andere Programme
 ausführen oder schalten, lässt sich nicht entfernen, und seine früheren Versionen bleiben im Verlauf. Gespeichert wird
 erst mit **Speichern**; wer den Editor mit ungespeicherten Änderungen verlässt, wird vorher gefragt. Speichern führt nie
 ein Programm aus. **Quelltext** öffnet das Programm stattdessen als Text: siehe
@@ -566,7 +566,7 @@ sie ein **Zeitpunkt oder eine Zeitspanne** ist und wie lange die Spanne dauert �
 eine Dämmerung (siehe [Über die Zentrale hinaus](#additions)) –, und ihre Gültigkeit (*gültig ab*,
 *gültig bis* – ein Datum ohne Uhrzeit schließt diesen Tag ein –, eine Anzahl von Malen). Das Formular sagt das Modul in
 Worten und listet **die nächsten Zeitpunkte**, zu denen es feuern würde, mit dem Standort und der Uhr des Systems,
-während du es ausfüllst. Was die Felder genau bedeuten, steht unter [Zeitmodule](#time).
+während Sie es ausfüllen. Was die Felder genau bedeuten, steht unter [Zeitmodule](#time).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/13-time-dark.png"><img alt="Eine Zeitsteuerung im Editor" src="../screenshots/de/13-time.png"></picture>
 

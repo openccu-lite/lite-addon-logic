@@ -66,6 +66,12 @@ func TestGuide(t *testing.T) {
 		if strings.Contains(strings.ToLower(string(src)), " box") {
 			t.Errorf("%s: user-facing text says \"the system\"", lang)
 		}
+		// the German guide says "Sie", never "du"
+		if lang == "de" {
+			for _, w := range regexp.MustCompile(`\b(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)\b`).FindAllString(string(prose), -1) {
+				t.Errorf("de: the reader is \"Sie\", not %q", w)
+			}
+		}
 	}
 	if _, err := HTML("fr"); err == nil {
 		t.Error("a language without a guide")

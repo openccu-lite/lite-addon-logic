@@ -76,6 +76,7 @@
 - The notes the assistant's proposals leave in a program's or variable's history and in the list of link changes were
   English on the German page. They are now shown in the page's language, older entries included; so are the history's
   entries of imports, device helpers and changes made outside the page.
+- The German guide addressed the reader as "du" in two places; it says "Sie" throughout now.
 
 ## [1.0.0-beta.10] - 2026-12-11
 
