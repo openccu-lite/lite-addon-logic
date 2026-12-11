@@ -100,8 +100,7 @@ test('an astro time needs the location: set on the settings tab, then sunset tri
     await setClock(request, '2026-06-15T12:00:00+02:00');
     await page.goto('./');
     const row = page.getByTestId('program-astro');
-    // (a phone's card has no marks: the program's page says it)
-    if (!test.info().project.name.startsWith('phone')) await expect(row.getByTestId('flag-no-location')).toBeVisible();
+    await expect(row.getByTestId('flag-no-location')).toBeVisible();
     // (a card names only a next time there is)
     if (test.info().project.name.startsWith('phone')) await expect(row.getByTestId('program-next')).toHaveCount(0);
     else await expect(row.getByTestId('program-next')).toHaveText('–');
@@ -145,8 +144,7 @@ test('an astro time needs the location: set on the settings tab, then sunset tri
     await expect(page.getByTestId('settings-message')).toHaveText('The location was removed.');
     await expect(page.getByTestId('clear-location')).toBeDisabled();
     await goTo(page, 'Programs');
-    // (a phone's card has no marks: the program's page says it)
-    if (!test.info().project.name.startsWith('phone')) await expect(row.getByTestId('flag-no-location')).toBeVisible();
+    await expect(row.getByTestId('flag-no-location')).toBeVisible();
     await request.put(BASE + 'api/v1/settings', {data: {location: {latitude: 52.52, longitude: 13.405}}, headers: {'X-CCU-Addon-Request': '1'}});
 });
 

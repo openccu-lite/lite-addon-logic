@@ -307,7 +307,7 @@ ausgeblendet und lassen sich einblenden (*die systeminternen Programme anzeigen*
 Alle Zeilen der Liste sind gleich hoch. Ein Text, der nicht in seine Spalte passt – Name, Beschreibung, Auslöser –,
 wird mit „…“ gekürzt; der ganze Text erscheint, wenn der Mauszeiger darauf steht. Auf einem Telefon ist jedes Programm
 eine Karte aus zwei Zeilen: der Name mit seinem Schalter (und seinem Zustand, wenn es *inaktiv*, *fehlerhaft* oder
-*pausiert* ist), darunter, was es auslöst, und sein nächster Lauf.
+*pausiert* ist), darunter, was es auslöst, sein nächster Lauf und seine [Hinweise](#program-marks).
 
 ### <a id="program-list-device"></a>Die Programme, die ein Gerät verwenden
 Die Programmliste lässt sich auf die Programme eingrenzen, die **ein Gerät** verwenden: jedes Programm, das das Gerät

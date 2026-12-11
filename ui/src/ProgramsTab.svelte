@@ -209,7 +209,7 @@
                         <HelpLink topic="lists" />
                     {/snippet}
                     {#snippet card(p)}
-                        <!-- a phone: the name with its state and switch, then what triggers it and when it runs next -->
+                        <!-- a phone: the name with its state and switch, then what triggers it, when it runs next and its marks -->
                         {@const st = programState(p)}
                         {@const next = nextTime(p)}
                         {@const triggers = triggerSummary(p, ctx)}
@@ -222,6 +222,7 @@
                         <div class="lgc-card-line">
                             <span class="lgc-cut lgc-muted" title={cardLine(p)} data-testid="program-card-line"
                                 >{triggers.length > 0 ? triggers.join(', ') : t('no trigger')}{#if next}{' · ' + t('next run') + ' '}<span data-testid="program-next">{next}</span>{/if}</span>
+                            {#if programMarks(p).length > 0}<Marks marks={programMarks(p)} />{/if}
                         </div>
                     {/snippet}
                     {#snippet cell(p, column)}

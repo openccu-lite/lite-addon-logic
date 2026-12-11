@@ -98,7 +98,9 @@ test('a dew point from a device, a difference from it, a program on the differen
     await expect.poll(() => value(`grenze-${p}`)).toBe(5);
     await expect(page.getByTestId(`variable-${gap}`).getByTestId('value')).toHaveText('7');
     // the limit names who uses it: the program
-    await expect(page.getByTestId(`variable-grenze-${p}`).getByTestId('variable-users')).toHaveText('1');
+    // (a phone's card says it in words)
+    if (test.info().project.name.startsWith('phone')) await expect(page.getByTestId(`variable-grenze-${p}`).getByTestId('variable-card-line')).toContainText('1 program');
+    else await expect(page.getByTestId(`variable-grenze-${p}`).getByTestId('variable-users')).toHaveText('1');
 
     // an input cannot be removed while a computed value uses it; a circle is refused
     const inUse = await request.delete(`api/v1/variables/${dew}`, {headers: H});

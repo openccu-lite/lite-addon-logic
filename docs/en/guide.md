@@ -275,8 +275,8 @@ beside *New program*).
 
 Every row of the list has the same height. A text that does not fit its column - name, description, triggers - is
 cut with "…"; the whole text appears when the pointer rests on it. On a phone each program is a card of two lines: the
-name with its switch (and its state when it is *inactive*, *faulty* or *paused*), then what triggers it and its next
-run.
+name with its switch (and its state when it is *inactive*, *faulty* or *paused*), then what triggers it, its next run
+and its [marks](#program-marks).
 
 ### <a id="program-list-device"></a>The programs that use a device
 The program list can be narrowed to the programs that use **one device**: every program that names the device or one

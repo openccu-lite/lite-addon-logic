@@ -6,8 +6,8 @@
   conversation at the same moment as another request looked the conversations up, both waited for each other.
 - **The lists fit narrow windows:** the program and variable lists leave out columns instead of scrolling sideways
   (the description first, then the last run or the last write, the marks, …); on a phone every row is a card of two
-  lines - a program's name with its switch, then what triggers it and its next run; a variable's name and value, then
-  its type and its buttons. The column filters are behind a button beside the search, and a click anywhere on a row
+  lines - a program's name with its switch, then what triggers it, its next run and its marks; a variable's name and
+  value, then its type and its buttons. The column filters are behind a button beside the search, and a click anywhere on a row
   opens the program or the variable. The schedule and the alarm messages leave out *That is*, *Last time*, the
   description and the first time when the window is narrow.
 - **A system variable assigned to a channel**, as on the CCU: *Assigned channel* in the variable's dialog, a column
