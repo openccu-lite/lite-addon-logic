@@ -228,6 +228,7 @@ test('a program is copied and removed; one that another program runs stays', asy
     const name = `Markise ${p}`;
     await page.goto('./');
     await page.getByTestId(`program-markise-${p}`).getByTestId('program-open').click();
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-copy').click();
     const editor = page.getByTestId('program-editor');
     await expect(editor.getByTestId('ed-name')).toHaveValue(`${name} (copy)`);
@@ -250,6 +251,7 @@ test('a program is copied and removed; one that another program runs stays', asy
     // the original cannot go while the copy runs it
     await page.getByTestId('program-back').click();
     await page.getByTestId(`program-markise-${p}`).getByTestId('program-open').click();
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-delete').click();
     await expect(page.getByTestId('confirm-program-delete')).toContainText(name);
     await page.getByTestId('confirm-program-delete-yes').click();
@@ -258,10 +260,12 @@ test('a program is copied and removed; one that another program runs stays', asy
     // the copy goes, then the original
     await page.getByTestId('program-back').click();
     await page.getByTestId(`program-markise-${p}-copy`).getByTestId('program-open').click();
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-delete').click();
     await page.getByTestId('confirm-program-delete-yes').click();
     await expect(page.getByTestId(`program-markise-${p}-copy`)).toHaveCount(0);
     await page.getByTestId(`program-markise-${p}`).getByTestId('program-open').click();
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-delete').click();
     await page.getByTestId('confirm-program-delete-yes').click();
     await expect(page.getByTestId(`program-markise-${p}`)).toHaveCount(0);

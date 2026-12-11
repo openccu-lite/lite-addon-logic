@@ -117,6 +117,7 @@ test('a webhook with a secret and a Wake-on-LAN: made in the editor, sent, and s
     expect(await hooks()).toHaveLength(0);
 
     // run: the request arrives with its placeholders filled in, and three magic packets
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     await expect.poll(async () => (await hooks()).length).toBe(1);
     const got = (await hooks())[0]!;

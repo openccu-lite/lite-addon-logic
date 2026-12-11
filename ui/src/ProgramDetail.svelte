@@ -6,6 +6,7 @@
     import ConfirmDialog from './ConfirmDialog.svelte';
     import DryRunDialog from './DryRunDialog.svelte';
     import HelpLink from './HelpLink.svelte';
+    import MenuButton, {type MenuEntry} from './MenuButton.svelte';
     import RunHistory from './RunHistory.svelte';
     import TriggerList from './TriggerList.svelte';
     import VersionsDialog from './VersionsDialog.svelte';
@@ -95,6 +96,30 @@
     const st = $derived(programState(view));
     const numbers = $derived(lineNumbers(p));
 
+    // the action row (task 99): Edit, Run ▾, Explain - More ▾; a faulty program says why it does not run
+    const blocked = $derived(view.problems.length > 0 ? t('The program has a problem: fix it first.') : '');
+    const runEntries = $derived<MenuEntry[]>([
+        {id: 'check', label: t('Evaluate now'), testId: 'run-check', disabled: !!blocked, title: blocked || t('The program checks its condition now and runs what it says.')},
+        {id: 'then', label: t('Run the first "Then"'), testId: 'run-then', disabled: !!blocked, title: blocked || t('The activities of the first "Then" run now, whatever the condition says.')},
+        {id: 'dry', label: t('Dry run…'), testId: 'dry-run', disabled: !!blocked, title: blocked || t('What the program would do - nothing is sent or written.')},
+    ]);
+    const moreEntries = $derived<MenuEntry[]>([
+        {id: 'source', label: t('source.button'), testId: 'program-source', title: t('Edit the program as the text of its file')},
+        {id: 'copy', label: t('Copy'), testId: 'program-copy'},
+        {id: 'versions', label: t('Versions…'), testId: 'program-versions'},
+        {id: 'delete', label: t('Delete…'), testId: 'program-delete', danger: true, separator: true},
+    ]);
+    function runSelect(id: string) {
+        if (id === 'dry') trying = true;
+        else onrun(p.key, id);
+    }
+    function moreSelect(id: string) {
+        if (id === 'source') onsource();
+        else if (id === 'copy') oncopy();
+        else if (id === 'versions') versions = true;
+        else if (id === 'delete') asking = true;
+    }
+
     // the time module lines as the engine sees them: asked again whenever the page's data is
     let times = $state<Record<number, TimeLine>>({});
     $effect(() => {
@@ -176,20 +201,15 @@
         </div>
     {/if}
 
-    <div class="lgc-actions">
-        <button class="hmm-button" onclick={() => onrun(p.key, 'check')} disabled={view.problems.length > 0} data-testid="run-check">{t('Evaluate now')}</button>
-        <button class="hmm-button" onclick={() => onrun(p.key, 'then')} disabled={view.problems.length > 0} title={t('Runs the first "Then" block without checking the conditions, an inactive program too - "Start" on a CCU.')} data-testid="run-then">{t('Run the first "Then"')}</button>
-        <button class="hmm-button" onclick={() => (trying = true)} disabled={view.problems.length > 0} title={t('What the program would do - nothing is sent or written.')} data-testid="dry-run">{t('Dry run…')}</button>
+    <div class="lgc-actions lgc-program-actions" data-testid="program-actions">
+        <button class="hmm-button lgc-primary" onclick={onedit} data-testid="program-edit">{t('Edit')}</button>
+        <MenuButton label={t('Run')} testId="program-run-menu" entries={runEntries} onselect={runSelect} />
         {#if assistantUI.ready}
             <button class="hmm-button" onclick={() => askAssistant(t('What does this program do, and when?'), {program: p.key})} title={t('The assistant explains this program.')} data-testid="program-explain">{t('Explain')}</button>
             <HelpLink topic="assistant-context" />
         {/if}
         <span class="lgc-spacer"></span>
-        <button class="hmm-button lgc-primary" onclick={onedit} data-testid="program-edit">{t('Edit')}</button>
-        <button class="hmm-button" onclick={onsource} title={t('Edit the program as the text of its file')} data-testid="program-source">{t('source.button')}</button>
-        <button class="hmm-button" onclick={oncopy} data-testid="program-copy">{t('Copy')}</button>
-        <button class="hmm-button" onclick={() => (versions = true)} data-testid="program-versions">{t('Versions…')}</button>
-        <button class="hmm-button lgc-danger" onclick={() => (asking = true)} data-testid="program-delete">{t('Delete')}</button>
+        <MenuButton label={t('More')} testId="program-more-menu" entries={moreEntries} onselect={moreSelect} align="end" />
     </div>
 
     {#each p.rules as rule, ri (ri)}

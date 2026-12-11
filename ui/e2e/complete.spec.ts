@@ -95,6 +95,7 @@ test('the editor: properties, groups and their junctions, Else if and Else, rang
     expect([saved.visible, saved.operable, saved.internal, saved.at_start]).toEqual([false, false, true, true]);
 
     // "Evaluate now" runs it with its conditions: the History has the run, by hand
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-check').click();
     const own = page.getByTestId('program-history');
     // (the run writes the variable its own lines look at: a note or a run of that may follow it - the oldest entry is the one by hand)

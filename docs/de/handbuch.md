@@ -288,10 +288,12 @@ ausgeblendet und lassen sich einblenden (*die systeminternen Programme anzeigen*
   *Sonst…*, darunter jeweils die Bedingungszeilen mit ihrem Auslöser und *Aktivität: Dann…* mit den Aktivitäten
   (*sofort* oder *verzögert um*). Zeilen, die das Programm auslösen, sind mit ⚡ markiert. Ein Gerät, das es auf
   diesem System nicht gibt, steht mit seiner Adresse da.
-- **Jetzt prüfen** und **Erstes „Dann“ ausführen** starten das Programm von Hand (siehe unten).
+- Die Ansicht eines Programms hat **Bearbeiten**, das Menü **Ausführen ▾** – **Jetzt prüfen** und **Erstes „Dann“
+  ausführen** starten das Programm von Hand (siehe unten), **Probelauf…** probiert es – und das Menü **Mehr ▾** mit
+  **Quelltext**, **Kopieren**, **Versionen…** und **Löschen…**.
 - Die Spalte **Nächste Zeit** nennt, wann ein Zeitmodul das Programm als Nächstes auslöst.
 
-**Neues Programm** sowie **Bearbeiten**, **Kopieren** und **Löschen** in der Ansicht eines Programms sind unter
+**Neues Programm** sowie **Bearbeiten**, **Kopieren** und **Löschen…** in der Ansicht eines Programms sind unter
 [Ein Programm bearbeiten](#editor) beschrieben.
 
 Alle Zeilen der Liste sind gleich hoch. Ein Text, der nicht in seine Spalte passt – Name, Beschreibung, Auslöser –,
@@ -473,7 +475,7 @@ erste *Dann*-Block ohne Prüfung** – das ist „Start“ auf der CCU, und es f
 zwei Arten hat die Aktivität „Programm ausführen“ (`run` mit `mode: check` oder `mode: then`).
 
 ### <a id="dry-run"></a>Probelauf: was würde passieren?
-**Probelauf…** in der Ansicht eines Programms zeigt, was das Programm tun würde – **ohne es zu tun**. Nichts wird
+**Probelauf…** im Menü *Ausführen ▾* der Ansicht eines Programms zeigt, was das Programm tun würde – **ohne es zu tun**. Nichts wird
 gesendet, geschrieben oder geplant, keine laufende Verzögerung wird beendet, und das Programm merkt sich nichts davon;
 im [Verlauf](#trace) steht kein Eintrag.
 
@@ -492,8 +494,8 @@ einschalten. Ein Programm, das ein anderes ausführen würde, sagt nur das – d
 
 ### <a id="editor"></a>Ein Programm bearbeiten
 **Neues Programm** über der Liste öffnet den Editor mit einem leeren Programm; **Bearbeiten** in der Ansicht eines
-Programms öffnet ihn mit diesem Programm, **Kopieren** mit einer Kopie davon (sie heißt „… (Kopie)“ und ist inaktiv, bis
-Sie sie einschalten), und **Löschen** entfernt das Programm nach einer Rückfrage – ein Programm, das andere Programme
+Programms öffnet ihn mit diesem Programm, **Kopieren** in ihrem Menü *Mehr ▾* mit einer Kopie davon (sie heißt
+„… (Kopie)“ und ist inaktiv, bis Sie sie einschalten), und **Löschen…** dort entfernt das Programm nach einer Rückfrage – ein Programm, das andere Programme
 ausführen oder schalten, lässt sich nicht entfernen, und seine früheren Versionen bleiben im Verlauf. Gespeichert wird
 erst mit **Speichern**; wer den Editor mit ungespeicherten Änderungen verlässt, wird vorher gefragt. Speichern führt nie
 ein Programm aus. **Quelltext** öffnet das Programm stattdessen als Text: siehe
@@ -574,7 +576,7 @@ während Sie es ausfüllen. Was die Felder genau bedeuten, steht unter [Zeitmodu
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/13-time-dark.png"><img alt="Eine Zeitsteuerung im Editor" src="../screenshots/de/13-time.png"></picture>
 
 ### <a id="source"></a>Der Quelltext-Editor: ein Programm als Text
-**Quelltext** in der Ansicht eines Programms, neben *Bearbeiten*, öffnet das Programm als Text seiner
+**Quelltext** im Menü *Mehr ▾* der Ansicht eines Programms öffnet das Programm als Text seiner
 [Datei](#file-program): dasselbe Programm, getippt statt in Zeilen zusammengestellt. Beide Editoren arbeiten am selben
 Programm – was der eine speichert, zeigt der andere.
 
@@ -2447,8 +2449,8 @@ nächsten Eintrag. Dateien, die Sie von Hand in den Ordner legen oder ändern, w
 Ordner neu liest (bei seinem Start); was eine `.gitignore` im Ordner nennt, bleibt außen vor.
 
 ### <a id="versions"></a>Versionen: vergleichen und zurückholen
-Jedes Speichern eines Programms oder einer Systemvariable ist eine **Version**. **Versionen…** – in der Ansicht eines
-Programms neben *Kopieren*, bei einer Variable im Dialog *Bearbeiten* – zeigt sie, die neueste oben: wann, was geschah
+Jedes Speichern eines Programms oder einer Systemvariable ist eine **Version**. **Versionen…** – im Menü *Mehr ▾* der Ansicht
+eines Programms, bei einer Variable im Dialog *Bearbeiten* – zeigt sie, die neueste oben: wann, was geschah
 (*angelegt*, *geändert*, *auf die Fassung … zurückgesetzt*, ein Import, eine Änderung von Hand) und wer es war.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/de/15-versions-dark.png"><img alt="Die Versionen eines Programms" src="../screenshots/de/15-versions.png"></picture>

@@ -49,10 +49,12 @@ for (const [locale, words] of [
             await page.getByTestId('program-lang').getByTestId('program-open').click();
             await expect(page.getByTestId('program-detail')).toBeVisible();
             await fits(page, 'a program');
+            await page.getByTestId('program-run-menu').click();
             await page.getByTestId('dry-run').click();
             await expect(page.getByTestId('dry-run-dialog').getByTestId('run')).toBeVisible();
             await fits(page, 'the dry run');
             await page.getByTestId('sim-close').click();
+            await page.getByTestId('program-more-menu').click();
             await page.getByTestId('program-versions').click();
             await expect(page.getByTestId('versions-dialog').getByTestId('version').first()).toBeVisible();
             await fits(page, 'the versions');

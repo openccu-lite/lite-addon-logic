@@ -181,15 +181,18 @@ async function shots(browser: Browser, lang: 'de' | 'en', dark: boolean) {
     await saveDialog('13-time', 'time-dialog');
 
     await open('licht-ankunft');
+    await page.getByTestId('program-run-menu').click();
     await page.getByTestId('dry-run').click();
     await expect(page.getByTestId('dry-run-dialog').getByTestId('sim-result')).toBeVisible();
     await saveDialog('14-dry-run', 'dry-run-dialog');
     await open('licht-ankunft');
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-versions').click();
     await expect(page.getByTestId('versions-dialog').getByTestId('version-diff')).toBeVisible();
     await saveDialog('15-versions', 'versions-dialog');
     // the source editor, with a word the format does not know: said at its line
     await open('licht-ankunft');
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-source').click();
     await expect(page.getByTestId('source-text')).toContainText('name: Licht bei Ankunft');
     await page.getByTestId('source-text').getByText('trigger: change').click();

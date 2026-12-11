@@ -69,6 +69,7 @@ test('a device programs name is replaced by another one, after a look at what wo
     await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-detail')).toContainText('Steckdose Flur');
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-versions').click();
     await expect(page.getByTestId('versions-dialog')).toContainText(`Device HmIP-RF/${gone} replaced by HmIP-RF/000A1B2C3D4E03`);
     await page.keyboard.press('Escape');

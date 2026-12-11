@@ -125,6 +125,7 @@ test('a command: made in its form, run with its values as single arguments, its 
     expect(await value('code')).toBe(7);
 
     // run: three arguments arrive, each as one - whatever the variable holds
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     const want = `3|von ${name}|a b; touch pwned "$(id)"|21.3|`;
     await expect.poll(() => value('antwort')).toBe(want);

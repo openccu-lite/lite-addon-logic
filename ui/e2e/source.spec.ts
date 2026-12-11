@@ -29,6 +29,7 @@ async function open(page: Page, name: string, key: string) {
     await page.goto('./');
     await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-source').click();
     await expect(page.getByTestId('source-text')).toContainText(`name: ${name}`);
 }
@@ -283,6 +284,7 @@ test.describe('in German', () => {
         await page.goto('./');
         await page.getByTestId('program-list-search').fill(name);
         await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
+        await page.getByTestId('program-more-menu').click();
         await expect(page.getByTestId('program-source')).toHaveText('Quelltext');
         await page.getByTestId('program-source').click();
         const editor = page.getByTestId('source-editor');

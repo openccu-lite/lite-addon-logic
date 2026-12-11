@@ -630,6 +630,15 @@ button.lgc-fixed {
     flex: 1;
 }
 
+/* the program page's action row (task 99): wraps instead of squeezing its buttons */
+.lgc-program-actions {
+    flex-wrap: wrap;
+    align-items: center;
+}
+.lgc-program-actions > .hmm-button {
+    white-space: nowrap;
+}
+
 @media (max-width: 40rem) {
     .lgc-meters {
         grid-template-columns: repeat(2, minmax(0, 1fr));

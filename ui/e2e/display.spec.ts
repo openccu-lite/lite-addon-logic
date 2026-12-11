@@ -111,6 +111,7 @@ test('a display is composed with its preview, stored as lines and sent as one co
 
     // run: one command with the text a CCU writes, the placeholder filled and cut to the display's width
     const before = (await writes()).length;
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     await expect.poll(async () => (await writes()).length).toBe(before + 1);
     const shownName = name.slice(0, 16).trimEnd();
@@ -265,6 +266,7 @@ test('an HM-Dis-WM55 and an HM-Dis-EP-WM55 are composed for their kind and sent 
 
     // run: setValue SUBMIT with the CCU's bytes
     const before = [(await writes('NEQ0000002:1')).length, (await writes('NEQ0000003:3')).length];
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     await expect.poll(async () => (await writes('NEQ0000003:3')).length).toBe(before[1]! + 1);
     expect((await writes('NEQ0000002:1'))[before[0]!]).toMatchObject({param: 'SUBMIT',

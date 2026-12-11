@@ -92,6 +92,8 @@
   table of what the output does afterwards. Applied with the link editor's own steps, in the journal as the
   assistant's, undone with *Undo*; a link and a program for the same task come as one card. Links are never applied
   without asking.
+- **A program's page has three buttons instead of eight**: *Edit*, *Run ▾* (evaluate now, run the first "Then", dry
+  run) and *More ▾* (source, copy, versions, delete). The row fits narrow windows and phones.
 
 ### Fixed
 

@@ -39,9 +39,11 @@ test('a dry run and a simulated trigger show what would happen and change nothin
     await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-name')).toHaveText(name);
+    await page.getByTestId('program-run-menu').click();
     await expect(page.getByTestId('dry-run')).toHaveAttribute('title', 'What the program would do - nothing is sent or written.');
     await page.getByTestId('dry-run').click();
     const dialog = page.getByTestId('dry-run-dialog');
+    await expect(dialog.getByTestId('help-dry-run')).toHaveAttribute('href', /docs\/en\/#dry-run$/);
     const result = dialog.getByTestId('sim-result');
 
     // now, as everything stands: neither condition holds, the Else would write
@@ -111,6 +113,7 @@ test.describe('in German', () => {
         await page.goto('./');
         await page.getByTestId('program-list-search').fill(`Kurz ${info.project.name}`);
         await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
+        await page.getByTestId('program-run-menu').click();
         await page.getByTestId('dry-run').click();
         const dialog = page.getByTestId('dry-run-dialog');
         await expect(dialog).toContainText('Probelauf: Kurz');

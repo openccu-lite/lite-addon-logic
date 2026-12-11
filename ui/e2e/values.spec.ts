@@ -79,6 +79,7 @@ test('several values of a channel: chosen in the form, sent as one command, chec
 
     // run: one command with all three, the entry as its number
     const before = (await sets()).length;
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     await expect.poll(async () => (await sets()).length).toBe(before + 1);
     expect((await sets())[before]!.values).toEqual({BOOST_MODE: true, SET_POINT_TEMPERATURE: 21.5, WINDOW_STATE: 1});

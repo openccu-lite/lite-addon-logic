@@ -99,6 +99,13 @@ export const MESSAGES: Catalogue = {
     },
     "Evaluate now": {de: "Jetzt prüfen", en: "Evaluate now"},
     "Run the first \"Then\"": {de: "Erstes „Dann“ ausführen", en: "Run the first \"Then\""},
+    // the program page's action row (task 99)
+    "Run": {de: "Ausführen", en: "Run"},
+    "More": {de: "Mehr", en: "More"},
+    "Delete…": {de: "Löschen…", en: "Delete…"},
+    "The program has a problem: fix it first.": {de: "Das Programm hat einen Fehler: erst beheben.", en: "The program has a problem: fix it first."},
+    "The program checks its condition now and runs what it says.": {de: "Das Programm prüft jetzt seine Bedingung und führt aus, was sie ergibt.", en: "The program checks its condition now and runs what it says."},
+    "The activities of the first \"Then\" run now, whatever the condition says.": {de: "Die Aktivitäten des ersten „Dann“ laufen jetzt, was immer die Bedingung sagt.", en: "The activities of the first \"Then\" run now, whatever the condition says."},
     "The first \"Then\" was run.": {de: "Das erste „Dann“ wurde ausgeführt.", en: "The first \"Then\" was run."},
     "The program was evaluated.": {de: "Das Programm wurde geprüft.", en: "The program was evaluated."},
     "Condition: If…": {de: "Bedingung: Wenn…", en: "Condition: If…"},

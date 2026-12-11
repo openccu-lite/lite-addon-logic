@@ -21,7 +21,9 @@ test('a file that cannot be read is named in a banner; a program with a broken r
     await row.getByTestId('program-open').click();
     await expect(page.getByTestId('program-problem')).toContainText('fehlt');
     await expect(page.getByTestId('detail-active')).toBeDisabled();
+    await page.getByTestId('program-run-menu').click();
     await expect(page.getByTestId('run-check')).toBeDisabled();
+    await expect(page.getByTestId('run-check')).toHaveAttribute('title', 'The program has a problem: fix it first.');
     await expect(page.getByTestId('run-then')).toBeDisabled();
     await expect(page.getByTestId('dry-run')).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

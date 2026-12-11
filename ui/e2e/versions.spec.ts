@@ -25,6 +25,7 @@ test('a program\'s versions: the list, the comparison line by line, a version br
     await page.getByTestId('program-list-search').fill(name);
     await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
     await expect(page.getByTestId('program-note')).toHaveText('zweite Notiz');
+    await page.getByTestId('program-more-menu').click();
     await page.getByTestId('program-versions').click();
     const dialog = page.getByTestId('versions-dialog');
     await expect(dialog.getByTestId('help-versions')).toHaveAttribute('href', /docs\/en\/#versions$/);
@@ -112,6 +113,7 @@ test.describe('in German', () => {
         await page.goto('./');
         await page.getByTestId('program-list-search').fill(name);
         await page.getByTestId(`program-${key}`).getByTestId('program-open').click();
+        await page.getByTestId('program-more-menu').click();
         await page.getByTestId('program-versions').click();
         const dialog = page.getByTestId('versions-dialog');
         await expect(dialog).toContainText(`Versionen: ${name}`);

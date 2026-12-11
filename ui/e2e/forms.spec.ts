@@ -168,6 +168,7 @@ test('the forms: a signal light, a sound, a siren, a coloured light and a blind,
     ]);
 
     // run: one command per channel, each entry as the number the device takes
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     const sent = async (channel: string) => (await writes(channel.split('/')[1]!))[before[channel]]?.values;
     await expect.poll(async () => await sent(BLIND)).toEqual({LEVEL: 0.4, LEVEL_2: 0.25});

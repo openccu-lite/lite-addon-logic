@@ -258,10 +258,12 @@ beside *New program*).
 - A click on the name - or a double click anywhere on the row - opens the program the way the CCU shows it: *Condition: If…*, *Else if…*, *Else…*, each with
   its condition lines and their trigger mode, and *Activity: Then…* with the activities (*immediately* or *delayed
   by*). Lines that trigger the program are marked ⚡. A device this system does not have is shown by its address.
-- **Evaluate now** and **Run the first "Then"** start the program by hand (see below).
+- A program's view has **Edit**, the menu **Run ▾** - **Evaluate now** and **Run the first "Then"** start the program
+  by hand (see below), **Dry run…** tries it - and the menu **More ▾** with **Source**, **Copy**, **Versions…** and
+  **Delete…**.
 - The column **Next time** says when a time module next triggers the program.
 
-**New program**, and **Edit**, **Copy** and **Delete** on a program's view, are described under [Editing a program](#editor).
+**New program**, and **Edit**, **Copy** and **Delete…** on a program's view, are described under [Editing a program](#editor).
 
 Every row of the list has the same height. A text that does not fit its column - name, description, triggers - is
 cut with "…"; the whole text appears when the pointer rests on it. On a phone each program is a card with the same
@@ -434,7 +436,7 @@ without checking** – that is "Start" on the CCU, and it runs an inactive progr
 the same two ways (`run` with `mode: check` or `mode: then`).
 
 ### <a id="dry-run"></a>Dry run: what would happen?
-**Dry run…** on a program's view shows what the program would do - **without doing it**. Nothing is sent, written or
+**Dry run…** in the *Run ▾* menu of a program's view shows what the program would do - **without doing it**. Nothing is sent, written or
 scheduled, no running delay is ended, and the program remembers nothing of it; the [History](#trace) gets no entry.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/14-dry-run-dark.png"><img alt="The dry run of a program" src="../screenshots/en/14-dry-run.png"></picture>
@@ -452,7 +454,7 @@ that would run another one only says so - the other one is not evaluated with it
 
 ### <a id="editor"></a>Editing a program
 **New program** above the list opens the editor on an empty program; **Edit** on a program's view opens it on that
-program, **Copy** on a copy of it (named "… (copy)", inactive until you switch it on), and **Delete** removes the program
+program, **Copy** in its *More ▾* menu on a copy of it (named "… (copy)", inactive until you switch it on), and **Delete…** there removes the program
 after a question - a program other programs run or switch cannot be removed, and its earlier versions stay in the
 history. Nothing is stored before **Save**; leaving the editor with unsaved changes asks first. Saving never runs a
 program. **Source** opens the program as text instead: see [The source editor](#source).
@@ -522,7 +524,7 @@ clock, while you fill it in. What the fields mean exactly is in [Time modules](#
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/13-time-dark.png"><img alt="A time control in the editor" src="../screenshots/en/13-time.png"></picture>
 
 ### <a id="source"></a>The source editor: a program as text
-**Source** on a program's view, beside *Edit*, opens the program as the text of its [file](#file-program): the same
+**Source** in the *More ▾* menu of a program's view opens the program as the text of its [file](#file-program): the same
 program, edited by typing instead of in rows. Both editors work on the same program - what one saves the other shows.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="../screenshots/en/20-source-dark.png"><img alt="The source editor" src="../screenshots/en/20-source.png"></picture>
@@ -2289,7 +2291,7 @@ the folder or change by hand are recorded when the addon reads the folder again 
 in the folder names is left out.
 
 ### <a id="versions"></a>Versions: compare and bring back
-Every save of a program or a system variable is a **version**. **Versions…** - on a program's view beside *Copy*, for
+Every save of a program or a system variable is a **version**. **Versions…** - in the *More ▾* menu of a program's view, for
 a variable in its *Edit* dialog - lists them, the newest first: when, what happened (*created*, *changed*, *restored to
 its version …*, an import, a change by hand) and who did it.
 

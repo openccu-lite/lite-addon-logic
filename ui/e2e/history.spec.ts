@@ -108,6 +108,7 @@ test('why a program ran and why it did not: the entries, their lines and steps, 
     await expect(own.getByTestId('run-program')).toHaveCount(0);
     await expect(own.getByTestId('run-outcome').nth(1)).toHaveText('not triggered');
     // by hand: a new entry at the top, run without a look at the conditions
+    await page.getByTestId('program-run-menu').click();
     await page.getByTestId('run-then').click();
     await expect(own.getByTestId('run')).toHaveCount(4);
     await expect(own.getByTestId('run-trigger').nth(0)).toContainText('by hand');

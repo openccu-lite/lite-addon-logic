@@ -98,6 +98,7 @@ test('a program is shown as the CCU shows it, and can be switched and run', asyn
     await expect(actions.nth(1)).toContainText('delayed by 30 s');
 
     // run the first "Then" by hand: the variable it sets has the value afterwards
+    await detail.getByTestId('program-run-menu').click();
     await detail.getByTestId('run-then').click();
     await expect(detail.getByTestId('detail-last-run')).toContainText('Then');
     await goTo(page, 'System variables');
