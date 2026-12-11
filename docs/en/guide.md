@@ -1215,7 +1215,7 @@ system refuses the delete, the dialog offers the same ways out, and "Repeat". In
 call it sends, such as `deleteDevice("…", 1)`.
 
 The device's names, rooms and functions leave the system with it; taught in again, it starts in the inbox. Deleting
-cannot be undone.
+cannot be undone. Heating groups are deleted under [Groups](#device-groups).
 
 ### <a id="device-exchange"></a>Exchanging a device
 
@@ -1225,6 +1225,49 @@ after "Exchange" the new device takes over the old one's settings and direct lin
 and functions, and the old device is deleted. Homematic IP has no device exchange, as in the WebUI. The exchange
 cannot be undone either. The new device has its own address: programs and variables that name the old one are moved
 to it with [Replace a device](#replace-device).
+
+### <a id="device-groups"></a>Groups
+
+"Groups" above the list opens the system's heating groups, as the WebUI's "Groups" page has them: a heating control
+of Homematic thermostats ("Heating control") or of Homematic IP ones ("HmIP heating control"), whose devices then
+work as one. "New group" asks for the group's name and type and the devices it holds - "Devices that can be added"
+are the thermostats of that type that are in no group yet; "Edit" changes the name and the devices (the type stays).
+The system then transfers the new configuration to the devices; a battery device takes it when it wakes up.
+"Delete" asks first; the group's virtual device goes with it, and its devices are controlled on their own again.
+
+Each group is a virtual device (`INT000000…`) in the device list; its name is the group's name with that address,
+until you give it another. Its settings are the device's settings page - among them the group's week programme, which
+the thermostats of the group follow (see [Set a device](#device-settings)).
+
+### <a id="device-firmware"></a>Device firmware
+
+"Device firmware" above the list opens a page that lists the firmware of every device - Homematic, Homematic IP and Homematic Wired - with the version the
+system offers and its state in plain words. The groups have no firmware and are not listed.
+
+**Where the files come from.** The system downloads new device firmware from eQ-3 itself, once a day when you have
+switched it on. That, and delivering a downloaded file to the devices, is done on the system page "Updates"; this page
+links to it. A device whose newer version eQ-3 lists but the system does not offer yet says *Newer at eQ-3*.
+
+**Updating.** Select the devices and choose *Update selected*, or *Update* in a device's row. The system updates them
+one after another, never two at once; while the radio is busy (an interface's duty cycle at 80 % or more) it waits
+and goes on by itself, so the next update does not take the airtime the other devices need. The updates continue when
+you close the page. *Empty the queue* takes the devices that wait for their turn out; an update that runs cannot be
+stopped. An update is not undone.
+
+The states:
+
+| State | Meaning |
+| --- | --- |
+| Up to date | The device has the newest firmware the system knows. |
+| Update available | The system offers a newer version; *Update* transfers and installs it. A Homematic battery device starts when you press its configuration button. |
+| Waits for the transfer, Being transferred | Homematic IP: the system sends the file to the device in the background, one device after the other, with the percent and the time left where it knows them. For a battery device this can take 8 to 42 hours. |
+| Transfer paused, Transfer interrupted | The radio was busy or the device could not be reached; the system continues by itself. |
+| Ready to install | The file is on the device; *Update* installs it. |
+| Waits for the device | The device installs when it wakes up; a battery device sooner when you press its system button. |
+| Being installed | The device installs the new firmware. |
+| Newer at eQ-3 | Deliver the file on the system page "Updates". |
+| Not updatable over the air | The device cannot get new firmware by radio. |
+| Updates itself | An access point that installs its firmware by itself in the background. |
 
 ## <a id="links"></a>Direct links
 

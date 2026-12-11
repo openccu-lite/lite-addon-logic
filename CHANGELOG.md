@@ -32,6 +32,11 @@
   WebUI's options, or, when it cannot be reached, later automatically (cancellable on its page) or from the system
   only; before the click the dialog names its direct links and the programs, system variables and device helpers of
   Logic that use it. A Homematic device takes the place of a broken one of its type with *Exchange*.
+- **Device firmware and heating groups** in the Devices area: *Device firmware* lists every device's firmware in plain
+  words, with the version the system offers or a newer one at eQ-3; the selected devices are updated one after
+  another, never two at once, waiting while the radio is busy, also with the page closed. *Groups* creates, edits and
+  deletes the heating groups of Homematic and Homematic IP thermostats; a group's week programme is set on its device
+  page, like a thermostat's.
 - The addon now asks for the API scopes `rpc:admin` (was `rpc:configure`, which it includes) and `system:read`:
   teaching out, exchanging and the device firmware need the first, the pairing attempts, the downloaded firmware and
   the heating groups the second.

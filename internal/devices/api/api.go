@@ -7,8 +7,9 @@
 //
 // The routes: everything about devices under /api/v1/devices/ - the list is
 // /api/v1/devices/view, because GET /api/v1/devices is the program editor's device picker -
-// and the editor of the rooms and functions under /api/v1/taxonomy/ and the teach-in under
-// /api/v1/teach-in/ (beside, not below, a device's /api/v1/devices/{iface}/{address}/…, so that
+// and the editor of the rooms and functions under /api/v1/taxonomy/, the teach-in under
+// /api/v1/teach-in/, the firmware batch under /api/v1/firmware and the heating groups under
+// /api/v1/groups (beside, not below, a device's /api/v1/devices/{iface}/{address}/…, so that
 // neither shadows the other).
 package api
 
@@ -46,6 +47,10 @@ type Options struct {
 	// devices (removal.Service); nil: their routes answer 503.
 	TeachIn TeachIn
 	Removal Removal
+	// Firmware is the device firmware page's batch (firmware.Runner), Groups the system's heating
+	// groups (sysapi.Client); nil: their routes answer 503.
+	Firmware Firmware
+	Groups   Groups
 	// Refs answers what Logic itself keeps about the devices - its device helpers and the
 	// system variables assigned to a channel - from its own stores (httpapi.DeviceRefs); nil:
 	// the route answers empty lists.
@@ -128,6 +133,15 @@ func (s *Server) Mount(mux *http.ServeMux, handle func(mux *http.ServeMux, patte
 	h("POST /api/v1/teach-in/temp-key", s.teachInTempKey)
 	h("POST /api/v1/teach-in/serial", s.teachInSerial)
 	h("POST /api/v1/teach-in/search", s.teachInSearch)
+	h("GET /api/v1/firmware", s.firmwareStatus)
+	h("POST /api/v1/firmware/update", s.firmwareUpdate)
+	h("DELETE /api/v1/firmware/update", s.firmwareCancel)
+	h("GET /api/v1/groups", s.group(verb(http.MethodGet), groupList, false))
+	h("GET /api/v1/groups/types", s.group(verb(http.MethodGet), groupTypes, false))
+	h("GET /api/v1/groups/{id}", s.group(verb(http.MethodGet), groupID, false))
+	h("POST /api/v1/groups", s.group(verb(http.MethodPost), groupList, true))
+	h("PUT /api/v1/groups/{id}", s.group(verb(http.MethodPut), groupID, true))
+	h("DELETE /api/v1/groups/{id}", s.group(verb(http.MethodDelete), groupID, false))
 	h("POST /api/v1/taxonomy/{enum}", s.nodeCreate)
 	h("PATCH /api/v1/taxonomy/{enum}/{path...}", s.nodeRename)
 	h("DELETE /api/v1/taxonomy/{enum}/{path...}", s.nodeDelete)

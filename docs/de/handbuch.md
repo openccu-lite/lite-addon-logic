@@ -1306,7 +1306,7 @@ Gerät). Lehnt das System das Löschen ab, bietet der Dialog dieselben Auswege a
 Expertenansicht zeigt der Dialog den Aufruf, den er sendet, etwa `deleteDevice("…", 1)`.
 
 Mit dem Gerät verschwinden seine Namen, Räume und Gewerke aus dem System; angelernt beginnt es wieder im Posteingang.
-Löschen lässt sich nicht rückgängig machen.
+Löschen lässt sich nicht rückgängig machen. Heizungsgruppen löschen Sie unter [Gruppen](#device-groups).
 
 ### <a id="device-exchange"></a>Gerät tauschen
 
@@ -1316,6 +1316,52 @@ kann; nach „Tauschen“ übernimmt das neue Gerät Einstellungen und direkte V
 überträgt Namen, Räume und Gewerke, und das alte Gerät wird gelöscht. Homematic IP kennt keinen Gerätetausch, wie in
 der WebUI. Auch der Tausch lässt sich nicht rückgängig machen. Das neue Gerät hat eine eigene Adresse: Programme und
 Variablen, die das alte nennen, ziehen Sie mit [Gerät ersetzen](#replace-device) um.
+
+### <a id="device-groups"></a>Gruppen
+
+„Gruppen“ über der Liste öffnet die Heizungsgruppen des Systems, wie sie die Seite „Gruppen“ der WebUI kennt: eine
+Heizungssteuerung aus Homematic-Thermostaten („Heizungssteuerung“) oder aus Homematic-IP-Thermostaten
+(„HmIP-Heizungssteuerung“), deren Geräte dann gemeinsam arbeiten. „Neue Gruppe“ fragt nach Gruppenname, Gruppentyp
+und den Geräten der Gruppe - „Hinzufügbare Geräte“ sind die Thermostate dieses Typs, die noch in keiner Gruppe sind;
+„Bearbeiten“ ändert Namen und Geräte (der Typ bleibt). Das System überträgt die neue Konfiguration danach an die
+Geräte; ein Batteriegerät übernimmt sie, sobald es aufwacht. „Löschen“ fragt vorher; das virtuelle Gerät der Gruppe
+verschwindet mit ihr, und ihre Geräte werden wieder einzeln bedient.
+
+Jede Gruppe ist ein virtuelles Gerät (`INT000000…`) in der Geräteliste; sein Name ist der Gruppenname mit dieser
+Adresse, bis Sie ihm einen anderen geben. Eingestellt wird es auf seiner Geräteseite - dort auch das Wochenprogramm der
+Gruppe, dem ihre Thermostate folgen (siehe [Gerät einstellen](#device-settings)).
+
+### <a id="device-firmware"></a>Geräte-Firmware
+
+„Geräte-Firmware“ über der Liste öffnet eine Seite, die die Firmware jedes Geräts - Homematic, Homematic IP und Homematic Wired - mit der Version, die das
+System anbietet, und ihrem Zustand in Klartext zeigt. Gruppen haben keine Firmware und fehlen hier.
+
+**Woher die Dateien kommen.** Neue Geräte-Firmware lädt das System selbst von eQ-3 herunter, einmal am Tag, wenn Sie
+das eingeschaltet haben. Das und das Bereitstellen einer heruntergeladenen Datei für die Geräte geschieht auf der
+Systemseite „Updates“; diese Seite verweist darauf. Ein Gerät, für das eQ-3 eine neuere Version führt, die das System
+noch nicht anbietet, zeigt *Neuere bei eQ-3*.
+
+**Aktualisieren.** Wählen Sie die Geräte aus und dann *Ausgewählte aktualisieren*, oder *Update* in der Zeile eines
+Geräts. Das System aktualisiert sie nacheinander, nie zwei zugleich; solange der Funk ausgelastet ist (der Duty Cycle
+einer Schnittstelle bei 80 % oder mehr), wartet es und macht dann von selbst weiter, damit das nächste Update den
+anderen Geräten nicht die Sendezeit nimmt. Die Updates laufen weiter, wenn Sie die Seite schließen. *Warteschlange
+leeren* nimmt die Geräte heraus, die noch auf ihre Reihe warten; ein laufendes Update lässt sich nicht anhalten. Ein
+Update lässt sich nicht rückgängig machen.
+
+Die Zustände:
+
+| Zustand | Bedeutung |
+| --- | --- |
+| Aktuell | Das Gerät hat die neueste Firmware, die das System kennt. |
+| Update verfügbar | Das System bietet eine neuere Version an; *Update* überträgt und installiert sie. Ein Homematic Batteriegerät beginnt, wenn Sie seine Konfigurationstaste drücken. |
+| Wartet auf Übertragung, Wird übertragen | Homematic IP: Das System überträgt die Updatedatei im Hintergrund zum Gerät, ein Gerät nach dem anderen, mit Prozent und Restzeit, wo es sie kennt. Bei einem Batteriegerät kann das 8 bis 42 Stunden dauern. |
+| Übertragung pausiert, Übertragung unterbrochen | Der Funk war ausgelastet oder das Gerät nicht erreichbar; das System macht von selbst weiter. |
+| Bereit zum Installieren | Die Datei ist auf dem Gerät; *Update* installiert sie. |
+| Wartet auf das Gerät | Das Gerät installiert, sobald es aufwacht; ein Batteriegerät früher, wenn Sie seine Systemtaste drücken. |
+| Wird installiert | Das Gerät installiert die neue Firmware. |
+| Neuere bei eQ-3 | Stellen Sie die Datei auf der Systemseite „Updates“ bereit. |
+| Nicht per Funk aktualisierbar | Das Gerät kann keine neue Firmware per Funk bekommen. |
+| Aktualisiert sich selbst | Ein Access Point, der seine Firmware selbst im Hintergrund installiert. |
 
 ## <a id="links"></a>Verknüpfungen
 

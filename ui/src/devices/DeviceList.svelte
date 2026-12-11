@@ -31,7 +31,7 @@
     } from './model.js';
     import {byDevice, helperTitle, refsOf, variableHash, type Refs} from './refs.js';
     import TeachInDialog from './TeachInDialog.svelte';
-    import {deviceHash, listHash, TAXONOMY_HASH, teachInHash, type Route} from './route.js';
+    import {deviceHash, FIRMWARE_HASH, GROUPS_HASH, listHash, TAXONOMY_HASH, teachInHash, type Route} from './route.js';
     import {message, post} from '../api.js';
     import {inboxOf} from './inbox.js';
     import {isSearchKey} from './keys.js';
@@ -272,6 +272,8 @@
         <a class="hmm-button dev-taxonomy-link" href={TAXONOMY_HASH} data-testid="taxonomy-link"
             >{t('Rooms and functions')}</a
         >
+        <a class="hmm-button dev-groups-link" href={GROUPS_HASH} data-testid="groups-link">{t('Groups')}</a>
+        <a class="hmm-button dev-groups-link" href={FIRMWARE_HASH} data-testid="firmware-link">{t('Device firmware')}</a>
         <a class="hmm-button hmm-button-primary dev-teach-in" href={teachInHash(route)} data-testid="teach-in-open"
             >{t('Teach-in devices')}</a
         >

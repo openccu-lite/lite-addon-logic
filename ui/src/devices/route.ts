@@ -9,7 +9,7 @@
 
 import {FILTERS, type Filter, type Query} from './model.js';
 
-/** The area's pages (the teach-in and the groups are addresses below `#/devices`). */
+/** The area's pages (the teach-in, the groups and the firmware are addresses below `#/devices`). */
 export const PAGES = ['devices'] as const;
 export type Page = (typeof PAGES)[number];
 
@@ -33,6 +33,8 @@ export interface Route {
     taxonomy?: boolean;
     /** The heating groups (`#/devices/groups`) instead of the list. */
     groups?: boolean;
+    /** The device firmware (`#/devices/firmware`) instead of the list. */
+    firmware?: boolean;
     /** The teach-in dialog over the list (`#/devices/teach-in`). */
     teachIn?: boolean;
     query: Query;
@@ -62,6 +64,7 @@ export function parse(hash: string): Route {
     const taxonomy = page === 'devices' && parts.length === 1 && parts[0] === 'rooms';
     const teachIn = page === 'devices' && parts.length === 1 && parts[0] === 'teach-in';
     const groups = page === 'devices' && parts.length === 1 && parts[0] === 'groups';
+    const firmware = page === 'devices' && parts.length === 1 && parts[0] === 'firmware';
     const p = new URLSearchParams(search);
     const f = p.get('filter') ?? 'all';
     return {
@@ -70,6 +73,7 @@ export function parse(hash: string): Route {
         ...(taxonomy ? {taxonomy} : {}),
         ...(teachIn ? {teachIn} : {}),
         ...(groups ? {groups} : {}),
+        ...(firmware ? {firmware} : {}),
         query: {
             q: p.get('q') ?? '',
             filter: (FILTERS as readonly string[]).includes(f) ? (f as Filter) : 'all',
@@ -85,6 +89,7 @@ export function format(r: Route): string {
     if (r.page !== 'devices') return routeHash(r.page);
     if (r.taxonomy) return '#/devices/rooms';
     if (r.groups) return GROUPS_HASH;
+    if (r.firmware) return FIRMWARE_HASH;
     const p = new URLSearchParams();
     if (r.query.q) p.set('q', r.query.q);
     if (r.query.filter !== 'all') p.set('filter', r.query.filter);
@@ -106,14 +111,17 @@ export const deviceHash = (id: string, from?: Route) =>
 
 /** The address of the list a device's page leads back to. */
 export const listHash = (r: Route) =>
-    format({...r, page: 'devices', device: '', taxonomy: false, teachIn: false, groups: false});
+    format({...r, page: 'devices', device: '', taxonomy: false, teachIn: false, groups: false, firmware: false});
 
 /** The address of the teach-in dialog over the list as `from` shows it. */
 export const teachInHash = (from: Route) =>
-    format({...from, page: 'devices', device: '', taxonomy: false, groups: false, teachIn: true});
+    format({...from, page: 'devices', device: '', taxonomy: false, groups: false, firmware: false, teachIn: true});
 
 /** The address of the editor of the rooms and functions. */
 export const TAXONOMY_HASH = '#/devices/rooms';
 
 /** The address of the heating groups. */
 export const GROUPS_HASH = '#/devices/groups';
+
+/** The address of the device firmware. */
+export const FIRMWARE_HASH = '#/devices/firmware';

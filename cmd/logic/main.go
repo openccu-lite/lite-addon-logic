@@ -27,6 +27,7 @@ import (
 	bsystem "github.com/openccu-lite/lite-addon-logic/internal/bridge/system"
 	devapi "github.com/openccu-lite/lite-addon-logic/internal/devices/api"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/devdb"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/firmware"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/functest"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/inbox"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/metawrite"
@@ -339,7 +340,8 @@ func run(o options) error {
 // device model of every interface with the system's names, rooms and functions and the
 // catalogue's pictures, kept in devices-cache.json across a restart; the metadata's writes with
 // their undo; the settings, the function test, the delete and the exchange through the addon's
-// pacer; the teach-in with the system's pairing explanations. stop ends the
+// pacer; the teach-in with the system's pairing explanations; the firmware batch and the heating
+// groups through the system's API. stop ends the
 // model and writes its cache.
 func startDevices(o options, lite *litesource.Client, token addonkit.TokenSource, pacer *pace.Pacer, refs devapi.Refs, logf func(string, ...any)) (*devapi.Server, func()) {
 	catalog := &devdb.Catalog{Base: o.web}
@@ -359,14 +361,17 @@ func startDevices(o options, lite *litesource.Client, token addonkit.TokenSource
 	}
 	// the metadata's writes, and the undo of each for the notice that confirms it
 	writer, undos := metawrite.New(o.base, token), &undo.Store{}
+	sys := sysapi.New(o.base, token)
 	return devapi.New(devapi.Options{
 		Model: model, Images: catalog, Log: logf, Undos: undos, Refs: refs,
 		Inbox:    &inbox.Inbox{W: writer, D: model, U: undos},
 		Tester:   functest.Bound{Tester: &functest.Tester{C: lite, W: model, Pace: pacer}, D: model},
 		Taxonomy: &taxonomy.Editor{W: writer, S: model, U: undos},
 		Settings: &settings.Service{C: lite, Pace: pacer},
-		TeachIn:  &teachin.Session{C: lite, P: sysapi.New(o.base, token), D: model},
+		TeachIn:  &teachin.Session{C: lite, P: sys, D: model},
 		Removal:  &removal.Service{C: lite, D: model, Pace: pacer},
+		Firmware: &firmware.Runner{C: lite, S: sys, D: model, T: model, Log: logf},
+		Groups:   sys,
 	}), stop
 }
 

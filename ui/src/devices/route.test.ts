@@ -6,6 +6,7 @@ import {
     listHash,
     NO_QUERY,
     TAXONOMY_HASH,
+    FIRMWARE_HASH,
     GROUPS_HASH,
     PAGES,
     parse,
@@ -87,6 +88,12 @@ describe('the page in the address', () => {
         const r = parse(GROUPS_HASH);
         expect(r).toEqual({page: 'devices', device: '', groups: true, query: NO_QUERY, rooms: false});
         expect(format(r)).toBe('#/devices/groups');
+        expect(listHash(r)).toBe('#/devices');
+    });
+    it('names the device firmware', () => {
+        const r = parse(FIRMWARE_HASH);
+        expect(r).toEqual({page: 'devices', device: '', firmware: true, query: NO_QUERY, rooms: false});
+        expect(format(r)).toBe('#/devices/firmware');
         expect(listHash(r)).toBe('#/devices');
     });
 });

@@ -12,6 +12,8 @@
     import {userPrefs} from '../prefs.svelte.js';
     import DeviceList from './DeviceList.svelte';
     import DevicePage from './DevicePage.svelte';
+    import FirmwarePage from './FirmwarePage.svelte';
+    import GroupsPage from './GroupsPage.svelte';
     import type {Notice} from './NoticeBar.svelte';
     import TaxonomyPage from './TaxonomyPage.svelte';
     import type {View} from './model.js';
@@ -98,6 +100,10 @@
     {/if}
     {#if !view}
         {#if !loadError}<p class="dev-muted">{t('Loading…')}</p>{/if}
+    {:else if route.groups}
+        <GroupsPage {view} backHref={listHash(route)} />
+    {:else if route.firmware}
+        <FirmwarePage {view} backHref={listHash(route)} />
     {:else if route.taxonomy}
         <TaxonomyPage {view} backHref={listHash(route)} />
     {:else if route.device}

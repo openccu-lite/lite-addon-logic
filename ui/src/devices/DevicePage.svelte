@@ -30,6 +30,7 @@
     import {configPending} from './pending.js';
     import type {Radio, Refs} from './refs.js';
     import {devicePath, replaceable} from './removal.js';
+    import {GROUPS_HASH} from './route.js';
 
     let {
         view,
@@ -201,6 +202,8 @@
 <section class="dev-section" data-testid="device-page">
     <nav class="dev-crumbs">
         <a href={backHref} data-testid="back">{t('Devices')}</a> <span aria-hidden="true">›</span>
+        {#if device?.group}<a href={GROUPS_HASH} data-testid="back-groups">{t('Groups')}</a>
+            <span aria-hidden="true">›</span>{/if}
         <span>{device ? displayName(device) : ''}</span>
     </nav>
     {#if !device}

@@ -118,7 +118,7 @@ func TestRoutes(t *testing.T) {
 			t.Errorf("%s: %d %s", path, got, body)
 		}
 	}
-	if len(routes) != 29 {
+	if len(routes) != 38 {
 		t.Fatalf("routes %v", routes)
 	}
 	// the routes beside Logic's own: none of its patterns conflicts with them (the mux panics)
