@@ -1017,8 +1017,9 @@ A **direct link** connects two devices directly: a key and a light, a window con
 detector and a plug. It works without the system - the devices talk to each other, even while the system restarts.
 The links are kept in the devices themselves; after a switch from a CCU they are therefore already there.
 
-The **Direct links** tab beside the programs shows all of them, in this version **read-only**: creating, changing
-and deleting come with a later version.
+The **Direct links** tab beside the programs shows all of them; **New link** makes one, a click on a line opens it to
+change, test and delete it ([Making and changing a link](#links-editor)), and **Changes** shows who changed which
+link through Logic, and when ([Changes](#links-journal)).
 
 - **One line per link**, as a sentence: the other partner and what the link does, for example
   "→ Hallway light · Switch - on / off" or "Staircase light, 3 min". The words are those of the CCU's interface, from
@@ -1032,7 +1033,8 @@ and deleting come with a later version.
     to wake it.
   - **Expert** - the values match no profile ("own setting"); the link does what its values say.
   - **A**, **B**, **C** with a role - the receiver is a virtual channel of an output ([Outputs](#outputs)).
-- **Internal links** - a device's own keys to its output - are hidden; the *internal links* checkbox shows them.
+- **Internal links** - a device's own keys to its output - and links from the central unit's virtual keys are
+  hidden; the [expert view](#links-expert) shows them.
 - **Reload** reads the links of every interface again. Otherwise the addon reads them at its start and whenever an
   interface reports that a device's links changed.
 
@@ -1045,6 +1047,72 @@ The device page of the device management jumps straight into a device's links wi
 
 On a program's page, an activity whose channel is also switched by a direct link says "Also controlled by a direct
 link" with the links.
+
+### <a id="links-editor"></a>Making and changing a link
+
+**New link** leads to a link in three steps:
+
+1. Choose the **sender** - the search finds devices, rooms and types. Only channels that can be the sender of a link
+   at all are offered.
+2. Tick the **receivers** - one or several. Only channels that fit the sender and are not linked with it yet are
+   offered; where the receiver is a virtual channel, A, B or C stands beside it with its role. Several receivers must
+   be of the same type as the first (one key on three equal switch actuators); a receiver of another type gets a link
+   of its own.
+3. **What should happen?** - choose a **profile** (*Switch - on / off*, *Staircase light* …) and set its values as the
+   device management does. The profiles and their words are those of the CCU's interface. Where a pair has no
+   profile, the expert view sets the values.
+
+**Name** and **description** are proposed ("sender with receiver", with their names) and can be changed. **Apply** makes the links,
+one after the other, and says per receiver what became of it:
+
+- **set up** - the link is in the device; where the device reads a value back other than it was written, its name
+  is shown.
+- **waits for device** - a battery-powered device is asleep. The link is made; the rest is sent when the device has
+  taken it - press a key on the device or wait until it wakes up. Until then the list marks it.
+- **failed** - nothing was kept. When a step goes wrong, Logic undoes everything it had already done for this
+  request; **a half set-up link never stays behind**. Whatever could not be undone is named in the message.
+
+An **existing link** is changed on its page: another profile, other values, name and description. Until **Apply**
+the devices keep their values; **Discard** resets the page. Only what changed is written.
+
+**Test: short** and **Test: long** make the receiver act as on a short or long press of the sender, with the stored
+values - without anyone walking to the key. Where the sender is a virtual key of the central unit, the key is pressed;
+then every receiver linked with it acts.
+
+**Delete** asks first and deletes the link in both devices. Afterwards **Undo** stands above the list: it makes the
+link again with its name and all its values, while the page is open.
+
+Logic checks every value against the device's description before writing it (type, range, allowed values); a value
+the device does not know never leaves the system. Where a link was changed meanwhile - in another browser, in the
+device management - the page says so, reads it again and has the change checked once more instead of overwriting the
+other one.
+
+Making, changing and deleting links needs a session at the level *configure* or above; at *operate* they can only be
+seen.
+
+### <a id="links-expert"></a>Expert view
+
+The **expert view** (*Settings → Direct links*) shows what is in the way day to day:
+
+- a device's **internal links** (its own keys to its output),
+- the **central unit's virtual keys** as senders,
+- addresses and channel types, the channel numbers of A, B and C,
+- on a link's page **every value** of receiver and sender, also those no profile knows, and the profile **Own setting
+  (expert)**.
+
+It changes what is shown, never what is checked. The switch is kept with the user account and so follows it to every
+browser; a session without a user account (an API token, say) keeps it in this browser. While it is on, the tab shows
+**Expert**.
+
+### <a id="links-journal"></a>Changes
+
+**Changes** in the Direct links tab lists every change made to a link through Logic, the newest first: when, who,
+what (created, changed, deleted, rule changed, taken by the device, given up) and what it was before and after - as a
+sentence ("Switch - on / off → Staircase light, 3 min") or with the values that changed. A link's page shows its own
+entries.
+
+Changes made elsewhere - in a CCU's WebUI, in another program - are not in it; the devices keep the links themselves.
+The last 500 entries are kept.
 
 ### <a id="outputs"></a>Outputs and virtual channels: what drives this output?
 

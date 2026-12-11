@@ -55,7 +55,7 @@ The system variables, with their values and a computed dew point; the schedule w
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/07-schedule-dark.png"><img alt="The schedule" src="docs/screenshots/en/07-schedule.png"></picture>
 
-The devices' direct links in the [Direct links](docs/en/guide.md#links) tab: each one as a sentence, grouped by sender, receiver or room, and for a channel with virtual channels the [output view](docs/en/guide.md#outputs), which shows what controls it and how its value comes about. Read-only for now.
+The devices' direct links in the [Direct links](docs/en/guide.md#links) tab: each one as a sentence, grouped by sender, receiver or room, and for a channel with virtual channels the [output view](docs/en/guide.md#outputs), which shows what controls it and how its value comes about. Links can be [made, changed, tested and deleted](docs/en/guide.md#links-editor) - one sender to one or several receivers, with the profiles of the CCU's interface; when a step fails, everything is undone. Every change is recorded with who, when, before and after in the [changes](docs/en/guide.md#links-journal).
 
 ## What is imported
 

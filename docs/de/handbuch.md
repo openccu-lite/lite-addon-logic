@@ -1093,8 +1093,9 @@ einem Rollladen, einen Bewegungsmelder mit einer Steckdose. Sie wirkt ohne das S
 miteinander, auch wenn das System gerade neu startet. Die Verknüpfungen stecken in den Geräten selbst; nach einem
 Umstieg von einer CCU sind sie deshalb schon da.
 
-Der Reiter **Verknüpfungen** neben den Programmen zeigt sie alle, in dieser Version **zum Lesen**: Anlegen, Ändern und
-Löschen kommen mit einer späteren Version.
+Der Reiter **Verknüpfungen** neben den Programmen zeigt sie alle; **Neue Verknüpfung** legt eine an, ein Klick auf
+eine Zeile öffnet sie zum Ändern, Testen und Löschen ([Verknüpfung anlegen und ändern](#links-editor)), und
+**Änderungen** zeigt, wer wann welche Verknüpfung über Logic geändert hat ([Änderungen](#links-journal)).
 
 - **Eine Zeile je Verknüpfung**, als Satz: der andere Partner und was die Verknüpfung tut, etwa
   „→ Licht Flur · Schalter ein / aus“ oder „Treppenhauslicht, 3 min“. Die Worte sind die der CCU-Oberfläche, aus
@@ -1109,8 +1110,8 @@ Löschen kommen mit einer späteren Version.
   - **Experte** - die Werte passen zu keinem Profil („eigene Einstellung“); die Verknüpfung tut, was ihre Werte sagen.
   - **A**, **B**, **C** mit einer Rolle - der Empfänger ist ein virtueller Kanal eines Ausgangs
     ([Ausgänge](#outputs)).
-- **Interne Verknüpfungen** - die eigenen Tasten eines Geräts auf seinen Ausgang - sind ausgeblendet; das Häkchen
-  *interne Verknüpfungen* zeigt sie.
+- **Interne Verknüpfungen** - die eigenen Tasten eines Geräts auf seinen Ausgang - und Verknüpfungen von den
+  virtuellen Tasten der Zentrale sind ausgeblendet; die [Expertenansicht](#links-expert) zeigt sie.
 - **Neu laden** liest die Verknüpfungen aller Schnittstellen neu. Sonst liest das Addon sie beim Start und immer
   dann, wenn eine Schnittstelle meldet, dass sich die Verknüpfungen eines Geräts geändert haben.
 
@@ -1123,6 +1124,75 @@ die Verknüpfungen eines Geräts; dort stehen auch seine internen.
 
 Auf der Seite eines Programms steht unter einer Aktivität, deren Kanal auch per Direktverknüpfung geschaltet wird,
 „Wird auch per Direktverknüpfung gesteuert“ mit den Verknüpfungen.
+
+### <a id="links-editor"></a>Verknüpfung anlegen und ändern
+
+**Neue Verknüpfung** führt in drei Schritten zu einer Verknüpfung:
+
+1. **Sender** wählen - die Suche findet Geräte, Räume und Typen. Angeboten werden nur Kanäle, die überhaupt Sender
+   einer Verknüpfung sein können.
+2. **Empfänger** ankreuzen - einen oder mehrere. Es stehen nur Kanäle zur Wahl, die zum Sender passen und noch nicht
+   mit ihm verknüpft sind; ist der Empfänger ein virtueller Kanal, steht A, B oder C mit seiner Rolle dabei. Mehrere
+   Empfänger müssen vom selben Typ sein wie der erste (eine Taste auf drei gleiche Schaltaktoren); für einen anderen
+   Typ wird eine eigene Verknüpfung angelegt.
+3. **Was soll passieren?** - ein **Profil** wählen (*Schalter ein / aus*, *Treppenhauslicht* …) und seine Werte
+   einstellen, wie es die Geräteverwaltung tut. Die Profile und ihre Worte sind die der CCU-Oberfläche. Gibt es für
+   ein Paar kein Profil, stellt die Expertenansicht die Werte ein.
+
+**Name** und **Beschreibung** sind vorgeschlagen („Sender mit Empfänger“, mit ihren Namen) und lassen sich ändern. **Übernehmen**
+legt die Verknüpfungen an, eine nach der anderen, und sagt je Empfänger, was daraus wurde:
+
+- **eingerichtet** - die Verknüpfung ist im Gerät; liest das Gerät einen Wert anders zurück, als er geschrieben
+  wurde, steht sein Name dabei.
+- **wartet auf Gerät** - ein batteriebetriebenes Gerät schläft. Die Verknüpfung ist angelegt; der Rest wird gesendet,
+  sobald das Gerät sie übernommen hat - eine Taste am Gerät drücken oder warten, bis es aufwacht. Bis dahin ist sie in
+  der Liste markiert.
+- **fehlgeschlagen** - nichts ist geblieben. Ging ein Schritt schief, nimmt Logic alles zurück, was es für diesen
+  Auftrag schon getan hat; es bleibt **nie eine halb eingerichtete Verknüpfung** zurück. Ließ sich etwas nicht
+  zurücknehmen, steht es in der Meldung.
+
+Eine **bestehende Verknüpfung** ändert sich auf ihrer Seite: anderes Profil, andere Werte, Name und Beschreibung.
+Bis **Übernehmen** behalten die Geräte ihre Werte; **Verwerfen** stellt die Seite zurück. Geschrieben wird nur, was
+sich geändert hat.
+
+**Testen: kurz** und **Testen: lang** lassen den Empfänger reagieren wie bei einem kurzen oder langen Tastendruck
+des Senders, mit den gespeicherten Werten - ohne dass jemand zur Taste gehen muss. Ist der Sender eine virtuelle
+Taste der Zentrale, wird sie gedrückt; dann reagieren alle Empfänger, die mit ihr verknüpft sind.
+
+**Löschen** fragt nach und löscht die Verknüpfung in beiden Geräten. Danach steht über der Liste **Rückgängig**: es
+legt die Verknüpfung mit ihrem Namen und all ihren Werten wieder an, solange die Seite offen ist.
+
+Logic prüft jeden Wert vor dem Schreiben gegen die Beschreibung des Geräts (Typ, Bereich, erlaubte Werte); ein Wert,
+den das Gerät nicht kennt, verlässt das System nicht. Hat sich eine Verknüpfung inzwischen geändert - in einem
+anderen Browser, in der Geräteverwaltung -, sagt die Seite das, liest neu und lässt die Änderung noch einmal prüfen,
+statt die andere zu überschreiben.
+
+Verknüpfungen anlegen, ändern und löschen kann eine Sitzung mit der Stufe *konfigurieren* oder höher; mit der Stufe
+*bedienen* sind sie nur zu sehen.
+
+### <a id="links-expert"></a>Expertenansicht
+
+Die **Expertenansicht** (*Einstellungen → Verknüpfungen*) zeigt, was im Alltag stört:
+
+- die **internen Verknüpfungen** eines Geräts (seine eigenen Tasten auf seinen Ausgang),
+- die **virtuellen Tasten der Zentrale** als Sender,
+- Adressen und Kanaltypen, die Kanalnummern von A, B und C,
+- auf der Seite einer Verknüpfung **alle Werte** von Empfänger und Sender, auch die, die kein Profil kennt, und als
+  Profil **Eigene Einstellung (Experte)**.
+
+Sie ändert, was angezeigt wird, nie, was geprüft wird. Die Einstellung gilt für das Benutzerkonto und damit in jedem
+Browser; eine Sitzung ohne Benutzerkonto (etwa ein API-Token) behält sie in diesem Browser. Ist sie an, steht im
+Reiter **Experte**.
+
+### <a id="links-journal"></a>Änderungen
+
+**Änderungen** im Reiter Verknüpfungen listet jede Änderung, die über Logic an einer Verknüpfung gemacht wurde, die
+neueste zuerst: wann, wer, was (angelegt, geändert, gelöscht, Regel geändert, vom Gerät übernommen, aufgegeben) und
+was vorher und nachher galt - als Satz („Schalter ein / aus → Treppenhauslicht, 3 min“) oder mit den geänderten
+Werten. Die Seite einer Verknüpfung zeigt ihre eigenen Einträge.
+
+Änderungen an anderer Stelle - in der WebUI einer CCU, in einem anderen Programm - stehen nicht darin; die
+Verknüpfungen selbst halten die Geräte. Aufbewahrt werden die letzten 500 Einträge.
 
 ### <a id="outputs"></a>Ausgänge und virtuelle Kanäle: Was steuert diesen Ausgang?
 

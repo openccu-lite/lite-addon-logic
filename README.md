@@ -54,7 +54,7 @@ Die Systemvariablen, mit ihren Werten und einem berechneten Taupunkt; der Zeitpl
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de/07-schedule-dark.png"><img alt="Der Zeitplan" src="docs/screenshots/de/07-schedule.png"></picture>
 
-Die Direktverknüpfungen der Geräte im Reiter [Verknüpfungen](docs/de/handbuch.md#links): jede als Satz, nach Sender, Empfänger oder Raum gruppiert, und für einen Kanal mit virtuellen Kanälen die [Ausgangsansicht](docs/de/handbuch.md#outputs), die zeigt, was ihn steuert und wie sich sein Wert ergibt. Vorerst nur zum Lesen.
+Die Direktverknüpfungen der Geräte im Reiter [Verknüpfungen](docs/de/handbuch.md#links): jede als Satz, nach Sender, Empfänger oder Raum gruppiert, und für einen Kanal mit virtuellen Kanälen die [Ausgangsansicht](docs/de/handbuch.md#outputs), die zeigt, was ihn steuert und wie sich sein Wert ergibt. Verknüpfungen lassen sich [anlegen, ändern, testen und löschen](docs/de/handbuch.md#links-editor) - ein Sender auf einen oder mehrere Empfänger, mit den Profilen der CCU-Oberfläche; schlägt ein Schritt fehl, wird alles zurückgenommen. Jede Änderung steht mit wer, wann, vorher und nachher in den [Änderungen](docs/de/handbuch.md#links-journal).
 
 ## Was übernommen wird
 

@@ -2,10 +2,22 @@
 
 ## [Unreleased]
 
-- **A Direct links tab** (de: *Verknüpfungen*), read-only for now: the devices' direct links, each as a sentence with
-  its profile and times, grouped by sender, receiver or room, with a search and marks for links with errors, pending
-  configuration, expert profiles and the virtual channel they act on. A link opens with all its values;
-  `#/links?device=…` opens the tab filtered to one device.
+- **A Direct links tab** (de: *Verknüpfungen*): the devices' direct links, each as a sentence with its profile and
+  times, grouped by sender, receiver or room, with a search and marks for links with errors, pending configuration,
+  expert profiles and the virtual channel they act on. A link opens with all its values; `#/links?device=…` opens
+  the tab filtered to one device.
+- **Making, changing, testing and deleting direct links**: one sender to one or several receivers of the same type,
+  with the profiles of the CCU's interface and a proposed name; every value is checked against the device's
+  description before it is written, and when a step fails everything done so far is undone - no half set-up link
+  stays behind. A battery device that is asleep gets the rest when it wakes up. *Test: short / long* makes the
+  receiver act as on a key press; a deleted link can be made again with *Undo*. Changing links needs the level
+  *configure* or above.
+- **A journal of link changes** (*Changes*): who changed which link through Logic, when, and what it was before and
+  after; a link's page shows its own entries.
+- **An expert view** (*Settings → Direct links*), kept with the user account: a device's internal links, the central
+  unit's virtual keys as senders, addresses, channel numbers and every value of a link. It replaces the *internal
+  links* checkbox.
+- The addon now asks for the API scope `rpc:configure` (was `rpc:operate`) to write links.
 - **An output view** for channels with virtual channels: the three virtual channels with their combination rule,
   every link, program and week program that feeds them, the formula and the value it gives.
 - A program's page names the direct links that control the same channels.
