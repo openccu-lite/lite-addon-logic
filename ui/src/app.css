@@ -933,6 +933,46 @@ input.lgc-time {
     gap: 4px;
 }
 
+/* an entry and its remove button on one line, whatever the width */
+.lgc-entry-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: center;
+}
+
+/* a label beside a block of rows stands at its first row */
+.lgc-form > .lgc-label-top {
+    align-self: start;
+    padding-top: 0.35rem;
+}
+
+/* a link that looks like a button is one: the button's colours, no underline */
+a.hmm-button {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    color: var(--hmm-fg);
+    text-decoration: none;
+}
+
+/* the file input's own button in the kit's look */
+.lgc-file::file-selector-button {
+    min-height: var(--hmm-control-height, 24px);
+    margin-right: 8px;
+    padding: 3px 10px;
+    border: 1px solid var(--hmm-border);
+    border-radius: var(--hmm-radius, 4px);
+    background: var(--hmm-control-bg);
+    color: var(--hmm-fg);
+    font: inherit;
+    cursor: pointer;
+}
+
+.lgc-file::file-selector-button:hover {
+    background: var(--hmm-control-bg-hover, var(--hmm-control-bg));
+}
+
 /* the import's notes by level: what behaves as on the CCU is quiet, what asks for a look has an
    amber bar, why a program is not imported a red one; a program without notes has none */
 .lgc-import-notes {
@@ -1726,17 +1766,24 @@ select.lgc-invalid {
 .lgc-w-slast { width: 12rem; }
 .lgc-w-sdelay { width: 6.5rem; }
 
+/* the text on the row's line like every other cell's; the bar hangs below it, out of the flow */
 .lgc-rel {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    position: relative;
+    display: block;
     min-width: 0;
 }
 
+.lgc-rel > .lgc-cut {
+    display: block;
+}
+
 .lgc-rel-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
     display: block;
     height: 3px;
-    width: 100%;
 }
 
 .lgc-rel-none {
@@ -2242,8 +2289,18 @@ textarea.lgc-cmd-line {
         flex-wrap: wrap;
     }
 
+    /* number, kind and remove on the first line, the value and its format below */
     .lgc-cmd-kind {
-        flex-basis: calc(100% - 4.6rem);
+        flex: 1 1 0;
+    }
+
+    .lgc-cmd-row > .lgc-ed-icon {
+        order: 1;
+    }
+
+    .lgc-cmd-row > .lgc-cmd-text,
+    .lgc-cmd-row > .lgc-cmd-format {
+        order: 2;
     }
 
     .lgc-cmd-text {

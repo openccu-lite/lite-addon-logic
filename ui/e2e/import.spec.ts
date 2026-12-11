@@ -68,6 +68,12 @@ test('a dry run shows the report and writes nothing; "Import" takes it over', as
     await expect(page.getByTestId('import-report')).toBeVisible();
 
     // the report can be kept
+    // "Save the report" is a link that looks like the buttons beside it: their colour, no underline
+    const look = (id: string) => page.getByTestId(id).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.color, s.textDecorationLine];
+    });
+    expect(await look('import-download')).toEqual(await look('import-discard'));
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('import-download').click()]);
     expect(download.suggestedFilename()).toBe('import-ccu.md');
     const md = readFileSync(await download.path(), 'utf8');

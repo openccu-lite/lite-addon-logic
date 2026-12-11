@@ -152,12 +152,12 @@
             <label class="lgc-label" for="var-false">{t('Text for false')}</label>
             <input id="var-false" class="hmm-input" type="text" bind:value={form.labelFalse} placeholder={t('false')} data-testid="var-label-false" />
         {:else if form.type === 'list'}
-            <span class="lgc-label">{t('Entries')}</span>
+            <span class="lgc-label lgc-label-top">{t('Entries')}</span>
             <div class="lgc-entries">
                 {#each form.entries as entry, i (i)}
-                    <div class="lgc-row">
+                    <div class="lgc-entry-row">
                         <input class="hmm-input" type="text" bind:value={entry.label} aria-label={t('Entry {n}', {n: i + 1})} data-testid="var-entry" />
-                        <button class="hmm-button" type="button" onclick={() => form.entries.splice(i, 1)} disabled={form.entries.length < 2} aria-label={t('Remove the entry')} data-testid="var-entry-remove">✕</button>
+                        <button class="hmm-button lgc-ed-icon" type="button" onclick={() => form.entries.splice(i, 1)} disabled={form.entries.length < 2} aria-label={t('Remove the entry')} data-testid="var-entry-remove">✕</button>
                     </div>
                 {/each}
                 <button class="hmm-button" type="button" onclick={() => form.entries.push({label: '', original: ''})} data-testid="var-entry-add">{t('Add an entry')}</button>
@@ -207,7 +207,7 @@
                                 {#each numbers as v (v.def.key)}<option value={v.def.key}>{variableName(v.def)}</option>{/each}
                             </select>
                         {/if}
-                        <button class="hmm-button" type="button" onclick={() => form.inputs.splice(i, 1)} disabled={form.inputs.length <= inputCount(form.fn)[0]} aria-label={t('Remove the input')} title={t('Remove the input')} data-testid="input-remove">✕</button>
+                        <button class="hmm-button lgc-ed-icon" type="button" onclick={() => form.inputs.splice(i, 1)} disabled={form.inputs.length <= inputCount(form.fn)[0]} aria-label={t('Remove the input')} title={t('Remove the input')} data-testid="input-remove">✕</button>
                     </div>
                 {/each}
                 <button class="hmm-button" type="button" onclick={() => form.inputs.push(emptyInput())} disabled={form.inputs.length >= inputCount(form.fn)[1]} data-testid="input-add">{t('Add an input')}</button>

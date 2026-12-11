@@ -203,6 +203,11 @@ test('a variable\'s properties and a list entry removed; a search that finds not
     await dialog.getByTestId('var-entry').nth(1).fill('zwei');
     await dialog.getByTestId('var-entry-add').click();
     await dialog.getByTestId('var-entry').nth(2).fill('drei');
+    // each entry's ✕ stands beside its field, not under it
+    const field = (await dialog.getByTestId('var-entry').nth(1).boundingBox())!;
+    const remove = (await dialog.getByTestId('var-entry-remove').nth(1).boundingBox())!;
+    expect(Math.abs(remove.y + remove.height / 2 - (field.y + field.height / 2))).toBeLessThan(3);
+    expect(remove.x).toBeGreaterThan(field.x + field.width - 1);
     await dialog.getByTestId('var-entry-remove').nth(1).click();
     await expect(dialog.getByTestId('var-entry')).toHaveCount(2);
     await dialog.getByTestId('var-visible').uncheck();

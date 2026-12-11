@@ -178,7 +178,7 @@
         <h3>{t('From a file')} <HelpLink topic="import-sources" /></h3>
         <p class="lgc-help">{t('A system backup (.sbk) of a CCU or OpenCCU, or its ReGa database (homematic.regadom).')}</p>
         <div class="lgc-row">
-            <input type="file" accept=".sbk,.regadom,application/octet-stream" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} data-testid="import-file" />
+            <input class="lgc-file" type="file" accept=".sbk,.regadom,application/octet-stream" onchange={(e) => (file = e.currentTarget.files?.[0] ?? null)} data-testid="import-file" />
             <button class="hmm-button lgc-primary" onclick={() => onread(file, allInactive)} disabled={!file || busy} data-testid="import-read-file">{t('Read the file')}</button>
         </div>
 

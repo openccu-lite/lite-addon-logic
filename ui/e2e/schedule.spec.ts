@@ -26,7 +26,7 @@ async function setClock(request: APIRequestContext, iso: string) {
     await clock(request, {advance: '21s'});
 }
 
-test('the time modules: next and last firing, a range under way, the offset across a clock change, filter and search', async ({page, request}) => {
+test('the time modules: next and last firing, a range under way, the offset across a clock change, filter and search', async ({page, request}, info) => {
     await setClock(request, '2026-11-21T21:50:00+01:00');
     await page.goto('./');
     await goTo(page, 'Schedule');
@@ -37,6 +37,13 @@ test('the time modules: next and last firing, a range under way, the offset acro
     await expect(night.getByTestId('schedule-program')).toHaveText('Nachtabsenkung');
     await expect(night.getByTestId('schedule-next')).toHaveText('21/11/2026, 22:00 (begin)');
     await expect(night.getByTestId('schedule-relative')).toHaveText('in 9 min');
+    // "That is" stands on the row's line, as the next time beside it does (the bar hangs below)
+    const mid = async (id: string) => {
+        const b = (await night.getByTestId(id).boundingBox())!;
+        return b.y + b.height / 2;
+    };
+    // (on a phone the row is a card: each value has its own line)
+    if (!info.project.name.startsWith('phone')) expect(Math.abs((await mid('schedule-relative')) - (await mid('schedule-next')))).toBeLessThan(1.5);
     await expect(night.getByTestId('schedule-kind')).toHaveText('time module');
     // what fires next comes first
     const order = await page.getByTestId('schedule-list').locator('tbody tr').evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-testid')));

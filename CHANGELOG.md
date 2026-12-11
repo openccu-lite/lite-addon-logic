@@ -112,6 +112,10 @@
 - The assistant's line for a proposal, a link question or a note showed the tool's raw name ("propose_program: …");
   every step is now said in words, as the reading steps were.
 - On a phone the assistant's input cut its placeholder off; there it now leaves out the key hint.
+- The remove buttons of a list variable's entries and of a command's arguments fell under their fields; they stand
+  beside them now, on a phone too. *Save the report* was blue and underlined like a browser link, and the file
+  field had the browser's own button; both look like the page's buttons now. On the Schedule tab *That is* stood a
+  little higher than the rest of its row.
 
 ## [1.0.0-beta.10] - 2026-12-11
 

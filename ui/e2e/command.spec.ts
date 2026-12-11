@@ -77,6 +77,10 @@ test('a command: made in its form, run with its values as single arguments, its 
     // an argument too many goes again
     await add('weg');
     await expect(args).toHaveCount(8);
+    // the ✕ stands on its argument's first line (beside the kind), on a phone too
+    const kind = (await args.last().getByTestId('command-arg-kind').boundingBox())!;
+    const remove = (await args.last().getByTestId('command-arg-remove').boundingBox())!;
+    expect(Math.abs(remove.y + remove.height / 2 - (kind.y + kind.height / 2))).toBeLessThan(3);
     await args.last().getByTestId('command-arg-remove').click();
     await expect(args).toHaveCount(7);
     // what becomes of it
