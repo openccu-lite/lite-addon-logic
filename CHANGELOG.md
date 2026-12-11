@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- **A Direct links tab** (de: *Verknüpfungen*), read-only for now: the devices' direct links, each as a sentence with
+  its profile and times, grouped by sender, receiver or room, with a search and marks for links with errors, pending
+  configuration, expert profiles and the virtual channel they act on. A link opens with all its values;
+  `#/links?device=…` opens the tab filtered to one device.
+- **An output view** for channels with virtual channels: the three virtual channels with their combination rule,
+  every link, program and week program that feeds them, the formula and the value it gives.
+- A program's page names the direct links that control the same channels.
+
 ## [1.0.0-beta.10] - 2026-12-11
 
 The eleventh pre-release, for openccu-lite 2.0.0-rc.1 and later. **An AI assistant that explains programs, finds out

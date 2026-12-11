@@ -54,6 +54,8 @@ Die Systemvariablen, mit ihren Werten und einem berechneten Taupunkt; der Zeitpl
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de/07-schedule-dark.png"><img alt="Der Zeitplan" src="docs/screenshots/de/07-schedule.png"></picture>
 
+Die Direktverknüpfungen der Geräte im Reiter [Verknüpfungen](docs/de/handbuch.md#links): jede als Satz, nach Sender, Empfänger oder Raum gruppiert, und für einen Kanal mit virtuellen Kanälen die [Ausgangsansicht](docs/de/handbuch.md#outputs), die zeigt, was ihn steuert und wie sich sein Wert ergibt. Vorerst nur zum Lesen.
+
 ## Was übernommen wird
 
 | Kommt mit | Wie |

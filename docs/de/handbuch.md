@@ -14,7 +14,7 @@ Assistant oder ioBroker die besseren Werkzeuge.
 
 Wer von einer CCU kommt, beginnt mit [Umstieg von einer CCU](#from-ccu).
 
-Die Seite hat sieben Reiter: **Programme**, **Systemvariablen**, **Zeitplan**, **Auslöser**, **Verlauf**, **Import** und
+Die Seite hat acht Reiter: **Programme**, **[Verknüpfungen](#links)**, **Systemvariablen**, **Zeitplan**, **Auslöser**, **Verlauf**, **Import** und
 **Einstellungen**. Die Adresse der Seite nennt den Reiter, der offen ist, und das Programm, das im Reiter Programme
 geöffnet oder im Reiter Verlauf gewählt ist (`…/addons/logic/#/programs/<Programm>`): beim Neuladen bleibt die Seite, wo
 sie war, ein Lesezeichen oder ein Link öffnet diese Stelle wieder, und Zurück und Vor im Browser gehen durch das, was
@@ -95,8 +95,9 @@ Dateien, statt alles ein zweites Mal anzulegen ([Noch einmal importieren](#impor
   Es wird zu einem Webhook, einem Wake-on-LAN oder einem [Befehl](#command)
   ([Was übernommen wird](#import-what)). Ein Befehl läuft mit den Rechten des Addons, nicht als root: Was auf der
   Zentrale root brauchte, geht nicht.
-- **Räume, Gewerke und Gerätenamen:** die hat das System beim Umstieg selbst übernommen. **Benutzer, Favoriten und
-  direkte Verknüpfungen** sind nicht Sache dieses Addons.
+- **Räume, Gewerke und Gerätenamen:** die hat das System beim Umstieg selbst übernommen. **Benutzer und Favoriten**
+  sind nicht Sache dieses Addons. **Direkte Verknüpfungen** stecken in den Geräten und kommen mit ihnen; der Reiter
+  [Verknüpfungen](#links) zeigt sie.
 - **Die versteckten Zählerprogramme der Zentrale** für Energie, Gas, Wasser, Regen und Sonnenschein: sie bestehen aus
   Scripts. Ihre Variablen kommen mit ihren Ständen, und ein eingebauter [Gerätehelfer](#helpers) zählt sie
   weiter - ohne Sprung beim ersten Wert des Geräts.
@@ -1085,6 +1086,79 @@ Addons ausführen und schreiben kann, ist das, was dieser Abschnitt sagt.
   aufbewahrt. Für solche Aufgaben sind Node-RED (RedMatic), Home Assistant oder ioBroker die richtigen Werkzeuge.
   (Ein Script, das nur einen Befehl ausführt, wird als [Befehl](#command) übernommen.)
 
+## <a id="links"></a>Verknüpfungen
+
+Eine **Direktverknüpfung** verbindet zwei Geräte unmittelbar: eine Taste mit einem Licht, einen Fensterkontakt mit
+einem Rollladen, einen Bewegungsmelder mit einer Steckdose. Sie wirkt ohne das System - die Geräte sprechen
+miteinander, auch wenn das System gerade neu startet. Die Verknüpfungen stecken in den Geräten selbst; nach einem
+Umstieg von einer CCU sind sie deshalb schon da.
+
+Der Reiter **Verknüpfungen** neben den Programmen zeigt sie alle, in dieser Version **zum Lesen**: Anlegen, Ändern und
+Löschen kommen mit einer späteren Version.
+
+- **Eine Zeile je Verknüpfung**, als Satz: der andere Partner und was die Verknüpfung tut, etwa
+  „→ Licht Flur · Schalter ein / aus“ oder „Treppenhauslicht, 3 min“. Die Worte sind die der CCU-Oberfläche, aus
+  denselben Profilen.
+- **Gruppiert** nach Sender, nach Empfänger oder nach Raum; die **Suche** findet Namen, Räume, Adressen und Profile.
+  Suche und Gruppierung stehen in der Adresse der Seite, ein Neuladen behält sie.
+- **Hinweise** an einer Zeile, je einer in fester Breite:
+  - **⚠ Programm** - ein Logic-Programm schaltet denselben Kanal. Oft ist das gewollt (ein Programm schaltet nachts
+    aus, was eine Taste eingeschaltet hat); gut zu wissen ist es trotzdem.
+  - **wartet auf Gerät** - ein batteriebetriebenes Gerät hat seine Konfiguration noch nicht übernommen. Eine Taste am
+    Gerät drücken, damit es aufwacht.
+  - **Experte** - die Werte passen zu keinem Profil („eigene Einstellung“); die Verknüpfung tut, was ihre Werte sagen.
+  - **A**, **B**, **C** mit einer Rolle - der Empfänger ist ein virtueller Kanal eines Ausgangs
+    ([Ausgänge](#outputs)).
+- **Interne Verknüpfungen** - die eigenen Tasten eines Geräts auf seinen Ausgang - sind ausgeblendet; das Häkchen
+  *interne Verknüpfungen* zeigt sie.
+- **Neu laden** liest die Verknüpfungen aller Schnittstellen neu. Sonst liest das Addon sie beim Start und immer
+  dann, wenn eine Schnittstelle meldet, dass sich die Verknüpfungen eines Geräts geändert haben.
+
+Ein Klick auf eine Zeile öffnet die Verknüpfung: Sender und Empfänger, das **Profil** mit seinen Werten, wie die
+Geräteverwaltung sie zeigt, und unter *Alle Werte des Empfängers* jeden Wert der Verknüpfung. Ist der Empfänger ein
+virtueller Kanal, führt *Was steuert diesen Ausgang?* zum Ausgang.
+
+Die Geräteseite der Geräteverwaltung springt mit der Adresse `#/links?device=<Schnittstelle>/<Adresse>` direkt in
+die Verknüpfungen eines Geräts; dort stehen auch seine internen.
+
+Auf der Seite eines Programms steht unter einer Aktivität, deren Kanal auch per Direktverknüpfung geschaltet wird,
+„Wird auch per Direktverknüpfung gesteuert“ mit den Verknüpfungen.
+
+### <a id="outputs"></a>Ausgänge und virtuelle Kanäle: Was steuert diesen Ausgang?
+
+Die Aktoren von Homematic IP haben je Ausgang **drei virtuelle Kanäle**, A, B und C. Verknüpfungen, Programme und das
+Wochenprogramm des Geräts schreiben in diese drei Kanäle; der Ausgang selbst verknüpft ihre Pegel nach einer
+**Regel** je Kanal, in dieser Reihenfolge: `((0 Regel_A A) Regel_B B) Regel_C C`. Was am Ausgang ankommt, meldet der
+Kanal davor (der *Transmitter*-Kanal) - wenige Sekunden später.
+
+Die Ansicht eines Ausgangs zeigt je Kanal:
+
+- den **Pegel**, den das System zuletzt gehört hat,
+- die **Regel** mit den Worten der CCU-Oberfläche (OR, AND, AND_INVERS …; bei Jalousien auch die der Lamellen),
+- was ihn **speist**: Verknüpfungen mit ihrem Satz, die eigenen Tasten des Geräts, Einträge des Wochenprogramms, deren
+  Zielmaske diesen Kanal trifft, und Logic-Programme, die ihn schalten,
+- eine **Rolle**, wo der Aufbau eine nahelegt:
+
+| Rolle | Aufbau |
+| --- | --- |
+| Normal | Kanal A, das übliche Ziel von Tasten, Wochenprogramm und Programmen |
+| Mindestposition | B oder C mit OR, gespeist von einem Kontakt, Griff oder Wind-/Regenwächter (Rollladen, Jalousie) |
+| Grundlicht | B oder C mit OR, gespeist vom Wochenprogramm, einem Schwellwert oder einem Programm (Licht, Schalter) |
+| Höchstwert | B oder C mit AND, gespeist vom Wochenprogramm oder einem festen Pegel |
+| Freigabe | B mit AND, gespeist von einem Ein/Aus-Sender |
+| Sperre | B oder C mit AND_INVERS |
+| Bereich | B oder C mit MULTI und einem festen Pegel |
+| Vorrang Taster | C mit OR, gespeist von den Tasten des Geräts |
+| Programm-Vorgabe | B oder C mit OR, nur von einem Logic-Programm gespeist |
+
+Eine Rolle ist ein Hinweis, keine Einstellung; ohne passenden Aufbau steht keine da.
+
+Darunter stehen das **Ergebnis** - die Formel mit den Regeln und, wo alle Pegel bekannt sind, was sie ergibt - und
+die **Aktion bei Spannungszufuhr** je Kanal. Die Aktion bei Spannungszufuhr ist eine Einstellung im Gerät und wird in
+der Geräteverwaltung geändert.
+
+Eine geänderte Regel wirkt erst ab der nächsten Pegeländerung eines der drei Kanäle.
+
 ## <a id="time"></a>Zeitmodule
 Ein Zeitmodul ist eine Bedingungszeile, die von der Uhr abhängt: *täglich um 06:30*, *am Wochenende von 20:00 bis
 10:00*, *alle 15 Minuten*, *von Sonnenuntergang bis Sonnenaufgang*. Zeitmodule kommen mit dem Import von der Zentrale
@@ -1800,7 +1874,7 @@ ihrem **Wert**.
   Ein Programm, das sie auf der Zentrale verwendet hat, liest nach dem Import den Systemwert.
 
 **Nicht übernommen** werden Räume, Gewerke und Gerätenamen (die übernimmt das System selbst), Servicemeldungen,
-Benutzer, Favoriten und Direktverknüpfungen.
+Benutzer, Favoriten und Direktverknüpfungen (die stecken in den Geräten, siehe [Verknüpfungen](#links)).
 
 ### <a id="import-report"></a>Der Bericht
 Der Bericht nennt

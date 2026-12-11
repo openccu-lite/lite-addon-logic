@@ -13,7 +13,7 @@ ioBroker are the better tools.
 
 Whoever comes from a CCU starts with [Coming from a CCU](#from-ccu).
 
-The page has seven tabs: **Programs**, **System variables**, **Schedule**, **Triggers**, **History**, **Import** and
+The page has eight tabs: **Programs**, **[Direct links](#links)**, **System variables**, **Schedule**, **Triggers**, **History**, **Import** and
 **Settings**. The page's address names the tab that is open, and the program that is open on the Programs tab or
 chosen on the History tab (`…/addons/logic/#/programs/<program>`): a reload stays where it was, a bookmark or a link
 opens that place again, and the browser's back and forward walk through what was shown.
@@ -87,8 +87,9 @@ second time ([Importing again](#import-again)).
 - **What a script did with `system.Exec`** comes along only when the script is nothing but that one call: it becomes
   a webhook, a Wake-on-LAN or a [command](#command) ([What is imported](#import-what)). A command runs with the
   addon's rights, not as root: what needed root on the CCU does not work.
-- **Rooms, functions and device names:** the system took them over itself at the switch. **Users, favourites and
-  direct links** are not this addon's business.
+- **Rooms, functions and device names:** the system took them over itself at the switch. **Users and favourites** are not
+  this addon's business. **Direct links** are kept in the devices and come along with them; the
+  [Direct links](#links) tab shows them.
 - **The CCU's hidden counter programs** for energy, gas, water, rain and sunshine: they are scripts. Their variables
   come in with their readings, and a built-in [device helper](#helpers) counts them on - without a jump at the
   device's first report.
@@ -1010,6 +1011,76 @@ what this section says.
   tasks Node-RED (RedMatic), Home Assistant or ioBroker are the right tools. (A script that only runs one command is
   taken over as a [command](#command).)
 
+## <a id="links"></a>Direct links
+
+A **direct link** connects two devices directly: a key and a light, a window contact and a shutter, a motion
+detector and a plug. It works without the system - the devices talk to each other, even while the system restarts.
+The links are kept in the devices themselves; after a switch from a CCU they are therefore already there.
+
+The **Direct links** tab beside the programs shows all of them, in this version **read-only**: creating, changing
+and deleting come with a later version.
+
+- **One line per link**, as a sentence: the other partner and what the link does, for example
+  "→ Hallway light · Switch - on / off" or "Staircase light, 3 min". The words are those of the CCU's interface, from
+  the same profiles.
+- **Grouped** by sender, by receiver or by room; the **search** finds names, rooms, addresses and profiles. Search
+  and grouping are in the page's address, a reload keeps them.
+- **Marks** on a line, each of a fixed width:
+  - **⚠ Program** - a Logic program switches the same channel. Often that is meant (a program switches off at night
+    what a key switched on); it is worth knowing all the same.
+  - **waits for device** - a battery-powered device has not taken its configuration yet. Press a key on the device
+    to wake it.
+  - **Expert** - the values match no profile ("own setting"); the link does what its values say.
+  - **A**, **B**, **C** with a role - the receiver is a virtual channel of an output ([Outputs](#outputs)).
+- **Internal links** - a device's own keys to its output - are hidden; the *internal links* checkbox shows them.
+- **Reload** reads the links of every interface again. Otherwise the addon reads them at its start and whenever an
+  interface reports that a device's links changed.
+
+A click on a line opens the link: sender and receiver, the **profile** with its values as the device management shows
+them, and under *All values of the receiver* every value of the link. Where the receiver is a virtual channel, *What
+drives this output?* leads to the output.
+
+The device page of the device management jumps straight into a device's links with the address
+`#/links?device=<interface>/<address>`; its internal ones are listed there too.
+
+On a program's page, an activity whose channel is also switched by a direct link says "Also controlled by a direct
+link" with the links.
+
+### <a id="outputs"></a>Outputs and virtual channels: what drives this output?
+
+Homematic IP actuators have **three virtual channels** per output, A, B and C. Links, programs and the device's
+week program write into these three channels; the output itself combines their levels by one **rule** per channel,
+in this order: `((0 rule_A A) rule_B B) rule_C C`. What reaches the output is reported by the channel before them
+(the *transmitter* channel) - a few seconds later.
+
+The view of an output shows for each channel:
+
+- the **level** the system heard last,
+- the **rule** in the words of the CCU's interface (OR, AND, AND_INVERS …; on blinds also the slats' rule),
+- what **feeds** it: links with their sentence, the device's own keys, week program entries whose target mask hits
+  this channel, and Logic programs that switch it,
+- a **role**, where the setup suggests one:
+
+| Role | Setup |
+| --- | --- |
+| Normal | channel A, the usual target of keys, the week program and programs |
+| Minimum position | B or C with OR, fed by a contact, a handle or a wind or rain guard (shutter, blind) |
+| Base level | B or C with OR, fed by the week program, a threshold or a program (light, switch) |
+| Cap | B or C with AND, fed by the week program or a fixed level |
+| Enable | B with AND, fed by an on/off sender |
+| Block | B or C with AND_INVERS |
+| Range | B or C with MULTI and a fixed level |
+| Keys first | C with OR, fed by the device's keys |
+| Program override | B or C with OR, fed only by a Logic program |
+
+A role is a hint, not a setting; without a matching setup none is shown.
+
+Below are the **result** - the formula with the rules and, where every level is known, what it gives - and the
+**action when the device gets power** for each channel. That action is a setting in the device and is changed in the
+device management.
+
+A changed rule takes effect only at the next level change of one of the three channels.
+
 ## <a id="time"></a>Time modules
 A time module is a condition line that depends on the clock: *daily at 06:30*, *at the weekend from 20:00 to 10:00*,
 *every 15 minutes*, *from sunset to sunrise*. Time modules come in with the import from the CCU and behave here as
@@ -1674,7 +1745,7 @@ description, the properties *visible*, *logged*, *internal*, the channel they ar
   itself. A program that used them on the CCU reads the system value after the import.
 
 **Not imported** are rooms, functions and device names (the system takes those itself), service messages, users,
-favourites and direct links.
+favourites and direct links (those are kept in the devices, see [Direct links](#links)).
 
 ### <a id="import-report"></a>The report
 The report names

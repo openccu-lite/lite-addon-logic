@@ -55,6 +55,8 @@ The system variables, with their values and a computed dew point; the schedule w
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en/07-schedule-dark.png"><img alt="The schedule" src="docs/screenshots/en/07-schedule.png"></picture>
 
+The devices' direct links in the [Direct links](docs/en/guide.md#links) tab: each one as a sentence, grouped by sender, receiver or room, and for a channel with virtual channels the [output view](docs/en/guide.md#outputs), which shows what controls it and how its value comes about. Read-only for now.
+
 ## What is imported
 
 | Comes along | How |
