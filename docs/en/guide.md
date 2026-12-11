@@ -1164,6 +1164,37 @@ device management.
 
 A changed rule takes effect only at the next level change of one of the three channels.
 
+### <a id="bridges"></a>Bridges between interfaces
+
+A key on one interface cannot be linked directly to an actuator on another: an HmIP wall button and a BidCos-Wired
+dimmer, a BidCos-RF remote and an HmIP blind actuator. A **bridge** closes the gap. Logic links two of the **virtual
+keys** of the actuator's interface (each interface has 50) to the actuator, one for *up* (on, brighter, open) and one
+for *down* (off, darker, close), and presses them while the real key is pressed: a short press switches, a held key
+dims or moves step by step, at most one step every 300 ms - surplus presses are dropped, never queued, so the light
+stops when the key is let go.
+
+*Direct links → Bridges → New bridge*:
+
+- **Actuator**: a dimmer or a blind actuator of any interface.
+- **Mode**: *two keys* - one sender switches on and dims up, another switches off and dims down; or *one key* - a short
+  press switches on and off, a held key dims up and down in turns (at the ends the actuator's level decides).
+- **Senders**: keys on *another* interface than the actuator (on the same one, link them directly). Without a sender
+  the virtual keys are pressed from outside - by a program, another system or a script.
+- **Step per press** (dimmers): 5 % unless you set another.
+
+Logic picks two free keys from 50 downwards (no link, no name, no other marker), shows what it will do, and after
+*Apply* names them after the actuator (*Flurlicht ▲*, *Flurlicht ▼*) and marks them as the bridge's. The bridge is a
+file of Logic's tree (`bridges/<id>.yaml`, with versions like the programs); its links are named `logic-bridge:<id>`.
+An HmIP sender is told to the system as used, so its presses arrive. A bridge opened shows its state (*active*,
+*waits for the device*, *changed elsewhere*, *a link is missing*), its keys, *Test* buttons for both keys and
+*Write again* for links changed elsewhere; *Remove* removes both links and frees the keys. Changing bridges needs the
+level *configure*, as the direct links do.
+
+**From ccu-addon-longpressdim:** Logic took over this addon's function. *Import from longpressdim* reads its bindings
+(longpressdim must still run for this) and takes each over **inactive**: the links stay as they are and are only
+renamed. Remove longpressdim on the system's Addons page - its links and names stay - and then *Activate* each bridge.
+Logic refuses to activate while longpressdim still answers: two relays would double every step.
+
 ## <a id="time"></a>Time modules
 A time module is a condition line that depends on the clock: *daily at 06:30*, *at the weekend from 20:00 to 10:00*,
 *every 15 minutes*, *from sunset to sunrise*. Time modules come in with the import from the CCU and behave here as

@@ -17,6 +17,7 @@ import (
 
 	"github.com/openccu-lite/lite-addon-logic/docs"
 	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
+	bservice "github.com/openccu-lite/lite-addon-logic/internal/bridge/service"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
 )
@@ -48,6 +49,8 @@ type Options struct {
 	Journal Journal
 	// Prefs keeps the account's settings of the addon (prefs.Client, prefs.Memory; nil: 503).
 	Prefs Prefs
+	// Bridges are the bridges across interfaces (nil: their routes are not served).
+	Bridges *bservice.Service
 }
 
 // Routes lists every "METHOD /path" the API serves.
@@ -107,6 +110,9 @@ func New(o Options) http.Handler {
 		}
 		if o.Links != nil {
 			(&linksAPI{l: o.Links, journal: o.Journal}).routes(api)
+		}
+		if o.Bridges != nil {
+			(&bridgesAPI{b: o.Bridges, links: o.Links, journal: o.Journal}).routes(api)
 		}
 		handleOpen(api, "GET /api/v1/preferences", s.prefsGet)
 		handleOpen(api, "PUT /api/v1/preferences", s.prefsPut)

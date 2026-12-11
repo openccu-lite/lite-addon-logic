@@ -20,6 +20,11 @@
 - **Several senders with several receivers in one go**: senders of one kind ticked together, every sender linked with
   every receiver, each link checked, set up and - when it fails - undone on its own; the whole set can be removed
   again and that undone.
+- **Bridges between interfaces** (*Direct links → Bridges*): a key on one interface controls a dimmer or blind actuator
+  on another - an HmIP button a BidCos-Wired dimmer, say. Logic links two virtual keys of the actuator's interface to
+  it and presses them while the key is pressed: short switches, held dims or moves; two keys (up and down) or one key
+  that turns. Each bridge shows its state, has test presses and is removed with its links. Bridges of
+  ccu-addon-longpressdim are taken over when the page is opened and stay inactive until longpressdim is removed.
 - **A journal of link changes** (*Changes*): who changed which link through Logic, when, and what it was before and
   after; a link's page shows its own entries.
 - **An expert view** (*Settings → Direct links*), kept with the user account: a device's internal links, the central

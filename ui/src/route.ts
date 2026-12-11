@@ -19,7 +19,9 @@ const WITH_ITEM = ['programs', 'history'];
 // `outputs/<interface>/<output>`. Their items have several parts, each encoded on its own.
 // `#/links/new?sender=<iface/address>&receiver=…&profile=<id>` is the editor on a new link (task
 // 91: lite-addon-devices' "make a link" and the assistant's "open in the editor" come here, so its
-// query is part of the item), `#/links/journal` the record of the changes.
+// query is part of the item), `#/links/journal` the record of the changes. `#/bridges` lists the
+// bridges across interfaces, `#/bridges/new` makes one, `#/bridges/<id>` is one - also in the
+// links tab, item `bridges`, `bridges/new`, `bridges/<id>`.
 
 function decode(part: string): string {
     try {
@@ -36,6 +38,10 @@ export function parseRoute(hash: string, tabs: readonly string[]): Route | null 
     if (tab === 'outputs' && tabs.includes('links')) {
         const parts = [item, ...more].map(decode);
         return {tab: 'links', item: parts.length === 2 && parts.every(Boolean) ? ['outputs', ...parts].join('/') : ''};
+    }
+    if (tab === 'bridges' && tabs.includes('links')) {
+        const id = decode(item);
+        return {tab: 'links', item: more.length === 0 && (id || !item) ? (id ? 'bridges/' + id : 'bridges') : ''};
     }
     if (!tabs.includes(tab)) return null;
     if (tab === 'links') {
@@ -54,6 +60,8 @@ export function routeHash(route: Route): string {
         // (an address's colon stays as it is: `#/links/HmIP-RF/0001…:1/0002…:3`)
         const enc = (p: string) => encodeURIComponent(p).replace(/%3A/g, ':');
         const parts = route.item.split('/');
+        if (route.item === 'bridges') return '#/bridges';
+        if (parts[0] === 'bridges') return '#/bridges/' + enc(route.item.slice('bridges/'.length));
         if (parts[0] === 'outputs') return '#/outputs/' + parts.slice(1).map(enc).join('/');
         return '#/links/' + parts.map(enc).join('/');
     }

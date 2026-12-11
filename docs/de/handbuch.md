@@ -1246,6 +1246,41 @@ der Geräteverwaltung geändert.
 
 Eine geänderte Regel wirkt erst ab der nächsten Pegeländerung eines der drei Kanäle.
 
+### <a id="bridges"></a>Brücken zwischen Schnittstellen
+
+Eine Taste der einen Schnittstelle lässt sich nicht direkt mit einem Aktor einer anderen verknüpfen: ein HmIP-Wandtaster
+und ein BidCos-Wired-Dimmer, eine BidCos-RF-Fernbedienung und ein HmIP-Rollladenaktor. Eine **Brücke** schließt die
+Lücke. Logic verknüpft zwei der **virtuellen Tasten** der Schnittstelle des Aktors (jede Schnittstelle hat 50) mit dem
+Aktor, eine für *hoch* (ein, heller, auf) und eine für *runter* (aus, dunkler, zu), und drückt sie, solange die echte
+Taste gedrückt wird: Ein kurzer Druck schaltet, eine gehaltene Taste dimmt oder fährt Schritt für Schritt, höchstens
+ein Schritt alle 300 ms - überzählige Drücke werden verworfen, nie gesammelt, so hält das Licht an, sobald die Taste
+losgelassen wird.
+
+*Verknüpfungen → Brücken → Neue Brücke*:
+
+- **Aktor**: ein Dimmer oder ein Rollladenaktor einer beliebigen Schnittstelle.
+- **Modus**: *zwei Tasten* - ein Sender schaltet ein und dimmt hoch, ein anderer schaltet aus und dimmt runter; oder
+  *eine Taste* - kurz schaltet ein und aus, gehalten dimmt abwechselnd hoch und runter (an den Enden entscheidet der
+  Pegel des Aktors).
+- **Sender**: Tasten einer *anderen* Schnittstelle als der des Aktors (auf derselben verknüpfen Sie direkt). Ohne
+  Sender werden die virtuellen Tasten von außen gedrückt - von einem Programm, einem anderen System oder einem Script.
+- **Schritt je Druck** (Dimmer): 5 %, wenn Sie nichts anderes einstellen.
+
+Logic wählt zwei freie Tasten von 50 abwärts (keine Verknüpfung, kein Name, keine andere Markierung), zeigt, was es tun
+wird, und benennt sie nach *Übernehmen* nach dem Aktor (*Flurlicht ▲*, *Flurlicht ▼*) und markiert sie als Tasten der
+Brücke. Die Brücke ist eine Datei in Logics Baum (`bridges/<id>.yaml`, mit Versionen wie die Programme); ihre
+Verknüpfungen heißen `logic-bridge:<id>`. Ein HmIP-Sender wird dem System als verwendet gemeldet, damit seine Drücke
+ankommen. Eine geöffnete Brücke zeigt ihren Zustand (*aktiv*, *wartet auf Gerät*, *anderweitig geändert*,
+*Verknüpfung fehlt*), ihre Tasten, *Test*-Knöpfe für beide Tasten und *Neu schreiben* für anderweitig geänderte
+Verknüpfungen; *Entfernen* entfernt beide Verknüpfungen und gibt die Tasten frei. Brücken ändern kann, wie bei den
+Verknüpfungen, die Stufe *konfigurieren*.
+
+**Aus ccu-addon-longpressdim:** Logic hat die Aufgabe dieses Addons übernommen. *Aus longpressdim übernehmen* liest
+dessen Zuordnungen (longpressdim muss dafür noch laufen) und übernimmt jede **inaktiv**: Die Verknüpfungen bleiben, wie
+sie sind, und werden nur umbenannt. Entfernen Sie longpressdim auf der Addon-Seite des Systems - seine Verknüpfungen und
+Namen bleiben - und *aktivieren* Sie dann jede Brücke. Solange longpressdim noch antwortet, aktiviert Logic nichts: Zwei
+Weiterleitungen würden jeden Schritt verdoppeln.
+
 ## <a id="time"></a>Zeitmodule
 Ein Zeitmodul ist eine Bedingungszeile, die von der Uhr abhängt: *täglich um 06:30*, *am Wochenende von 20:00 bis
 10:00*, *alle 15 Minuten*, *von Sonnenuntergang bis Sonnenaufgang*. Zeitmodule kommen mit dem Import von der Zentrale

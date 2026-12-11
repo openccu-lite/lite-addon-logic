@@ -150,7 +150,7 @@ export function resultText(res: PlanResult): string {
 export interface JournalEntry {
     at: string;
     user?: string;
-    action: 'create' | 'change' | 'delete' | 'rule' | 'completed' | 'failed';
+    action: 'create' | 'change' | 'delete' | 'rule' | 'completed' | 'failed' | 'bridge-create' | 'bridge' | 'bridge-delete' | 'bridge-import';
     interface: string;
     sender?: string;
     receiver?: string;
@@ -187,6 +187,14 @@ export function journalAction(e: JournalEntry): string {
             return t('taken by the device');
         case 'failed':
             return t('given up');
+        case 'bridge-create':
+            return failed ? t('bridge: creating failed') : t('bridge: created');
+        case 'bridge':
+            return failed ? t('bridge: writing failed') : t('bridge: written');
+        case 'bridge-delete':
+            return failed ? t('bridge: removing failed') : t('bridge: removed');
+        case 'bridge-import':
+            return t('bridge: taken over from longpressdim');
     }
     return e.action;
 }

@@ -93,7 +93,7 @@ func TestManifest(t *testing.T) {
 	if len(m.Runtime.Capabilities) != 0 || len(m.Runtime.Ports) != 0 {
 		t.Errorf("the addon needs no capability and no port: %+v", m.Runtime)
 	}
-	if strings.Join(scopes, ",") != "rpc:configure,meta:read,meta:interface,regadom:read" {
+	if strings.Join(scopes, ",") != "rpc:configure,meta:read,meta:write,meta:interface,regadom:read" {
 		t.Errorf("scopes %v", scopes)
 	}
 	if !ifaceName.MatchString(ri.Name) || ri.Name != "Logic" {

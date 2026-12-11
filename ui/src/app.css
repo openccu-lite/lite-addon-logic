@@ -3893,3 +3893,103 @@ button.lgc-ed-convert {
 .lgc-picktable .hmm-tr.lgc-picked .hmm-td {
     background: color-mix(in srgb, var(--hmm-accent, #3b82f6) 16%, transparent);
 }
+
+/* the bridges across interfaces: senders → actuator, mode and keys, the state (a pill of fixed width) */
+.lgc-bridge-row {
+    grid-template-columns: minmax(8rem, 2fr) minmax(8rem, 3fr) 9rem;
+}
+
+.lgc-bridge-row .lgc-pill {
+    width: 9rem;
+    justify-self: end;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lgc-plan {
+    margin: 0 0 12px;
+    padding-left: 1.5rem;
+}
+
+.lgc-plan li {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+    .lgc-bridge-row {
+        grid-template-columns: 1fr auto;
+    }
+
+    .lgc-bridge-row > .lgc-muted {
+        grid-row: 2;
+        grid-column: 1 / -1;
+    }
+}
+
+/* the new bridge: one field under the other, the label above its control */
+.lgc-bridge-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 40rem;
+    margin: 8px 0 12px;
+}
+
+.lgc-bridge-form .lgc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.lgc-bridge-form fieldset.lgc-field {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.lgc-bridge-form fieldset.lgc-field > legend {
+    padding: 0;
+    margin-bottom: 4px;
+}
+
+.lgc-bridge-form .lgc-radio {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.lgc-bridge-form select,
+.lgc-bridge-form input[type='number'] {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.lgc-bridge-form > label > select {
+    width: 100%;
+}
+
+.lgc-bridge-form input[type='number'] {
+    width: 8rem;
+}
+
+.lgc-bridge-form .lgc-row {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+.lgc-bridge-form .lgc-row > .lgc-cut {
+    flex: 1;
+    min-width: 0;
+}
+
+.lgc-bridge-form .lgc-row > select {
+    flex: 1;
+    min-width: 0;
+}
+
+/* the bridge's actions wrap on a narrow screen instead of running off it */
+.lgc-bridge-actions {
+    flex-wrap: wrap;
+}

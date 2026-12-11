@@ -22,11 +22,15 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/litesource"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/assistant"
+	bservice "github.com/openccu-lite/lite-addon-logic/internal/bridge/service"
+	bstore "github.com/openccu-lite/lite-addon-logic/internal/bridge/store"
+	bsystem "github.com/openccu-lite/lite-addon-logic/internal/bridge/system"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/hdc"
 	"github.com/openccu-lite/lite-addon-logic/internal/httpapi"
 	"github.com/openccu-lite/lite-addon-logic/internal/importer"
 	"github.com/openccu-lite/lite-addon-logic/internal/links"
+	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/outbound"
 	"github.com/openccu-lite/lite-addon-logic/internal/prefs"
 	"github.com/openccu-lite/lite-addon-logic/internal/regadom"
@@ -159,7 +163,6 @@ func run(o options) error {
 	// are reported only then (on a CCU ReGa does it)
 	usage := &system.Usage{Lite: lite, Sink: svc.Engine(), Log: logf}
 	svc.OnChange(usage.Kick)
-	go usage.Run(ctx)
 	// the number of service messages and the duty cycle (the system values service-messages and
 	// duty-cycle), asked from the interface processes every minute
 	status := &system.Status{Lite: lite, Sink: svc.Engine(), Own: rpciface.Interface, Every: o.statusEvery, Log: logf}
@@ -171,6 +174,20 @@ func run(o options) error {
 	linkReader := &links.Reader{Lite: lite, Own: rpciface.Interface, Data: &hdc.Data{FS: httpapi.DeviceDataFS(o.www)}, Log: logf,
 		Writers: func() map[string][]links.ProgramRef { return programWriters(svc) }, Journal: journal}
 	go linkReader.Run(ctx)
+	// the bridges across interfaces (ccu-addon-longpressdim's function): bridges/<id>.yaml in the
+	// tree, the relay on an event stream and a writer of its own; their HmIP senders are told as
+	// used together with the programs' keys
+	bridgeStore, err := bstore.Open(svc.Tree().Dir, svc.Record)
+	if err != nil {
+		return err
+	}
+	for path, why := range bridgeStore.Bad {
+		logf("the file %s is not used: %s", path, why)
+	}
+	bridges := bservice.New(bservice.Options{System: bsystem.NewLite(lite), Store: bridgeStore, Settings: bstore.OpenSettings(filepath.Join(o.confDir, "state")), Log: logf, UsageKick: usage.Kick})
+	usage.Sink = usageSink{svc.Engine(), bridges}
+	go usage.Run(ctx)
+	go bridges.Run(ctx)
 	boot := bootID()
 	first := svc.SystemStart(boot)
 	if first {
@@ -244,7 +261,7 @@ func run(o options) error {
 		wrap = c.Handler
 	}
 	ho := httpapi.Options{Service: svc, System: page{client: lite, http: systemClient(o), base: o.base}, BasePath: o.basePath, WWW: o.www, Wrap: wrap, Version: version, Started: time.Now(), DevClock: devClock, Links: linkReader,
-		Journal: journal, Prefs: userPrefs}
+		Journal: journal, Prefs: userPrefs, Bridges: bridges}
 	// the AI assistant: off (no request, nothing allocated) until a provider is set up
 	backend := httpapi.NewAssistantBackend(ho)
 	ho.Assistant = assistant.New(assistant.Options{Settings: assistant.OpenSettings(o.confDir, logf), Backend: backend, Installation: httpapi.Installation(backend),
@@ -401,4 +418,22 @@ func devTier(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// usageSink adds the bridges' senders to the keys the programs' conditions name: the interface
+// process keeps one count per datapoint, whoever uses it.
+type usageSink struct {
+	programs system.UsageSink
+	bridges  interface{ UsedKeys() map[[3]string]int }
+}
+
+func (u usageSink) LineUses() map[model.Ref]int {
+	out := map[model.Ref]int{}
+	for r, n := range u.programs.LineUses() {
+		out[r] = n
+	}
+	for k, n := range u.bridges.UsedKeys() {
+		out[model.Ref{Interface: k[0], Address: k[1], Param: k[2]}] += n
+	}
+	return out
 }

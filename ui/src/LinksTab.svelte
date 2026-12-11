@@ -7,6 +7,7 @@
     // keys are shown in the expert view (Settings).
     import {i18n, t} from 'occulite-ui/i18n';
 
+    import BridgesView from './BridgesView.svelte';
     import HelpLink from './HelpLink.svelte';
     import LinkSummary from 'homematic-device-config/svelte/LinkSummary';
     import LinkDetailView from './LinkDetail.svelte';
@@ -102,7 +103,9 @@
     });
 </script>
 
-{#if item === 'journal'}
+{#if item === 'bridges' || item.startsWith('bridges/')}
+    <BridgesView bind:item {canChange} />
+{:else if item === 'journal'}
     <section class="lgc-section lgc-section-wide" data-testid="links-journal">
         <div class="lgc-section-head">
             <button class="hmm-button" onclick={() => (item = '')} data-testid="link-back">← {t('Direct links')}</button>
@@ -133,6 +136,7 @@
             <input class="hmm-input lgc-search" type="search" placeholder={t('Search device, room, profile…')} aria-label={t('Search device, room, profile…')} bind:value={query.q} data-testid="links-search" />
             <button class="hmm-button" onclick={reload} disabled={busy} title={t('Read the links from the devices\' interfaces again.')} data-testid="links-reload">{t('Reload')}</button>
             <button class="hmm-button" onclick={() => (item = 'journal')} title={t('Every change made to a direct link through Logic')} data-testid="links-journal-open">{t('Changes')}</button>
+            <button class="hmm-button" onclick={() => (item = 'bridges')} title={t('A key on one interface switches and dims an actuator on another')} data-testid="links-bridges">{t('Bridges')}</button>
             {#if canChange}<button class="hmm-button lgc-primary" onclick={() => (item = 'new')} data-testid="links-new">{t('New link')}</button>{/if}
         </div>
         {#if removed.snapshot || undoText}

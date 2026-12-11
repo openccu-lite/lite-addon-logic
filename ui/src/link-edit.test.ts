@@ -88,6 +88,9 @@ describe('the journal', () => {
         const words = acts.flatMap((a) => [journalAction(e({action: a})), journalAction(e({action: a, status: 'failed'}))]);
         expect(new Set(words).size).toBe(10);
         expect(journalAction(e({action: 'other' as never}))).toBe('other');
+        const bridges: JournalEntry['action'][] = ['bridge-create', 'bridge', 'bridge-delete', 'bridge-import'];
+        const bw = bridges.flatMap((a) => [journalAction(e({action: a})), journalAction(e({action: a, status: 'failed'}))]);
+        expect(new Set(bw).size).toBe(7);
     });
     it('names the subject', () => {
         expect(journalSubject(e({sender_name: 'Taster', receiver_name: 'Licht'}))).toBe('Taster → Licht');

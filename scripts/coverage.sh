@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 GO=${GO:-go}
 OUT=${COVER_OUT:-build/cover.out}
 mkdir -p "$(dirname "$OUT")"
-PKGS=$($GO list ./... | grep -v -e '/cmd/' -e '/internal/fakesys$' -e '/internal/fakellm$')
+PKGS=$($GO list ./... | grep -v -e '/cmd/' -e '/internal/fakesys$' -e '/internal/fakellm$' -e '/internal/bridge/bridgefake$')
 $GO test -count=1 -covermode=atomic -coverprofile="$OUT" $PKGS
 TOTAL=$($GO tool cover -func="$OUT" | awk '/^total:/ {sub("%","",$3); print $3}')
 FLOOR=$(cat scripts/coverage-floor)

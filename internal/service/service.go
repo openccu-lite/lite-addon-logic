@@ -338,6 +338,12 @@ func (s *Service) Settings() model.Settings {
 	return *s.settings
 }
 
+// Record commits files of the tree another part of Logic wrote itself (the bridges,
+// bridges/<id>.yaml) to the tree's history, as Logic.
+func (s *Service) Record(paths []string, message string) {
+	s.queue.Enqueue(paths, repo.Author{Name: "Logic"}, message)
+}
+
 // SetSettings stores the settings; they apply at once: the astro time modules follow a new
 // location, the loop guard and the pause between write commands their new figures.
 func (s *Service) SetSettings(st model.Settings, author repo.Author) error {
