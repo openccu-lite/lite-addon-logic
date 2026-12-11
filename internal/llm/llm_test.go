@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -328,13 +330,22 @@ func TestRedirectNotFollowed(t *testing.T) {
 	}
 }
 
+// refusingClient is the providers' client with a dialer that is always refused: a closed test
+// server's port can be taken again by another process under load and answer (B-31).
+func refusingClient() *http.Client {
+	c := llm.NewHTTPClient()
+	tr := c.Transport.(*http.Transport).Clone()
+	tr.DialContext = func(_ context.Context, network, addr string) (net.Conn, error) {
+		return nil, &net.OpError{Op: "dial", Net: network, Err: syscall.ECONNREFUSED}
+	}
+	c.Transport = tr
+	return c
+}
+
 func TestNetworkError(t *testing.T) {
-	ts := httptest.NewServer(http.NotFoundHandler())
-	url := ts.URL
-	ts.Close()
 	for _, kind := range kinds {
-		b := url + "/v1"
-		p, _ := llm.New(llm.Config{Kind: kind, BaseURL: b, Model: "m"})
+		b := "http://127.0.0.1:9/v1"
+		p, _ := llm.New(llm.Config{Kind: kind, BaseURL: b, Model: "m", HTTP: refusingClient()})
 		s := p.NewSession(llm.System{Static: "s"}, nil)
 		s.User("x")
 		if _, err := s.Step(context.Background(), nil); llm.CodeOf(err) != llm.CodeNetwork {
