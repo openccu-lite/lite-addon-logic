@@ -63,6 +63,12 @@ test.describe('a desktop window', () => {
                 expect(v).toEqual(expect.arrayContaining(['name', 'value', 'actions']));
                 await fits(page, variables);
                 await expect(page.getByTestId('variable-lange-zahl').getByTestId('variable-delete')).toBeInViewport({ratio: 1});
+
+                // the schedule (a fixed table of its own) leaves out what can be missed
+                await page.goto('./#/schedule');
+                await expect(page.getByTestId('page-schedule')).toBeVisible();
+                const wrap = page.locator('.lgc-tablewrap:has([data-testid="schedule-list"])');
+                if (await wrap.count()) expect(await wrap.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
             });
         });
     }

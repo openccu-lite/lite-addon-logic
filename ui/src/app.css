@@ -1152,6 +1152,27 @@ a.hmm-button {
     overflow-x: auto;
 }
 
+/* In a box narrower than a fixed table's 62 rem (1024 px beside the navigation, task 100) the
+   schedule and the alarm messages leave out what can be missed - the schedule its "That is" and
+   "Last time", the alarms their description and first time - instead of scrolling sideways. */
+.lgc-tablewrap {
+    container-type: inline-size;
+}
+
+@container (max-width: 62rem) {
+    .lgc-fixed.lgc-schedule,
+    .lgc-fixed.lgc-alarms {
+        min-width: 40rem;
+    }
+
+    .lgc-schedule tr > :nth-child(5),
+    .lgc-schedule tr > :nth-child(6),
+    .lgc-alarms tr > :nth-child(2),
+    .lgc-alarms tr > :nth-child(3) {
+        display: none;
+    }
+}
+
 /* the settings: label, field, hint - and one message line that is always there */
 .lgc-settings-form {
     display: grid;
@@ -1828,7 +1849,7 @@ select.lgc-invalid {
 .lgc-w-rel { width: 9rem; }
 .lgc-w-sprog { width: 24%; }
 .lgc-w-slast { width: 12rem; }
-.lgc-w-sdelay { width: 6.5rem; }
+.lgc-w-sdelay { width: 9rem; }
 
 /* the text on the row's line like every other cell's; the bar hangs below it, out of the flow */
 .lgc-rel {

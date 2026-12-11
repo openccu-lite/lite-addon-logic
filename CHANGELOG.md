@@ -8,7 +8,8 @@
   (the description first, then the last run or the last write, the marks, …); on a phone every row is a card of two
   lines - a program's name with its switch, then what triggers it and its next run; a variable's name and value, then
   its type and its buttons. The column filters are behind a button beside the search, and a click anywhere on a row
-  opens the program or the variable.
+  opens the program or the variable. The schedule and the alarm messages leave out *That is*, *Last time*, the
+  description and the first time when the window is narrow.
 - **A system variable assigned to a channel**, as on the CCU: *Assigned channel* in the variable's dialog, a column
   **Channel** in the list; a device helper's variables count as assigned to its channel. The import takes the CCU's
   assignment over (also when only the channel's list holds it) and says so in the report. Other software reads it as
