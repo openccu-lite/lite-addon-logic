@@ -31,8 +31,11 @@ import (
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/inbox"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/metawrite"
 	dmodel "github.com/openccu-lite/lite-addon-logic/internal/devices/model"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/removal"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/settings"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/sysapi"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/taxonomy"
+	"github.com/openccu-lite/lite-addon-logic/internal/devices/teachin"
 	"github.com/openccu-lite/lite-addon-logic/internal/devices/undo"
 	"github.com/openccu-lite/lite-addon-logic/internal/engine"
 	"github.com/openccu-lite/lite-addon-logic/internal/hdc"
@@ -335,7 +338,8 @@ func run(o options) error {
 // startDevices starts the devices area (decision D-129, ported from lite-addon-devices): the
 // device model of every interface with the system's names, rooms and functions and the
 // catalogue's pictures, kept in devices-cache.json across a restart; the metadata's writes with
-// their undo; the settings and the function test through the addon's pacer. stop ends the
+// their undo; the settings, the function test, the delete and the exchange through the addon's
+// pacer; the teach-in with the system's pairing explanations. stop ends the
 // model and writes its cache.
 func startDevices(o options, lite *litesource.Client, token addonkit.TokenSource, pacer *pace.Pacer, refs devapi.Refs, logf func(string, ...any)) (*devapi.Server, func()) {
 	catalog := &devdb.Catalog{Base: o.web}
@@ -361,6 +365,8 @@ func startDevices(o options, lite *litesource.Client, token addonkit.TokenSource
 		Tester:   functest.Bound{Tester: &functest.Tester{C: lite, W: model, Pace: pacer}, D: model},
 		Taxonomy: &taxonomy.Editor{W: writer, S: model, U: undos},
 		Settings: &settings.Service{C: lite, Pace: pacer},
+		TeachIn:  &teachin.Session{C: lite, P: sysapi.New(o.base, token), D: model},
+		Removal:  &removal.Service{C: lite, D: model, Pace: pacer},
 	}), stop
 }
 

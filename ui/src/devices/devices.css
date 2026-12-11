@@ -1094,14 +1094,6 @@
 .dev-facts .dev-select {
     max-width: 100%;
 }
-.dev-more {
-    flex: none;
-    width: 2.4em;
-    padding-left: 0;
-    padding-right: 0;
-    font-weight: 700;
-    line-height: 1;
-}
 .dev-deferred {
     border-left-color: var(--hmm-warn, #d4a017);
 }

@@ -101,7 +101,14 @@
     {:else if route.taxonomy}
         <TaxonomyPage {view} backHref={listHash(route)} />
     {:else if route.device}
-        <DevicePage {view} id={route.device} backHref={listHash(route)} expert={userPrefs.expert} {refs} />
+        <DevicePage
+            {view}
+            id={route.device}
+            backHref={listHash(route)}
+            expert={userPrefs.expert}
+            {refs}
+            onleave={(n) => (listNotice = n)}
+        />
     {:else}
         <DeviceList {view} {route} {navigate} expert={userPrefs.expert} {refs} bind:notice={listNotice} />
     {/if}

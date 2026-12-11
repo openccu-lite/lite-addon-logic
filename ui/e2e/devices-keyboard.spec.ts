@@ -105,6 +105,16 @@ test('"/" leaves a field alone', async ({page}) => {
     await expect(field).toBeFocused();
 });
 
+test('an open dialog keeps "/" from the search; Esc closes the dialog', async ({page}) => {
+    await page.goto('./#/devices/teach-in');
+    await expect(page.getByTestId('teach-in')).toBeVisible();
+    await page.keyboard.press('/');
+    await expect(page.getByTestId('device-search')).not.toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('teach-in')).toHaveCount(0);
+    await expect(page).toHaveURL(/#\/devices$/);
+});
+
 test("a channel's address opens its device (occulited's Status page, Logic)", async ({page}) => {
     await page.goto(DIMMER + ':3');
     await expect(page.getByTestId('device-title')).toContainText('Dimmer Esstisch');

@@ -6,8 +6,8 @@
     // Everything it shows is in the address. A part of the system that is down is a notice, its
     // devices stay listed from the last reading, greyed. A row marks what Logic keeps for the
     // device: a device helper (named in the tooltip, a link to it) and the system variables
-    // assigned to its channels (their number). (The teach-in and the groups come with their own
-    // pages beside "Rooms and functions".)
+    // assigned to its channels (their number). "Teach-in devices" opens the teach-in dialog over
+    // the list (`#/devices/teach-in`).
     import {onMount, tick} from 'svelte';
     import {i18n, t} from 'occulite-ui/i18n';
 
@@ -30,7 +30,8 @@
         type View,
     } from './model.js';
     import {byDevice, helperTitle, refsOf, variableHash, type Refs} from './refs.js';
-    import {deviceHash, TAXONOMY_HASH, type Route} from './route.js';
+    import TeachInDialog from './TeachInDialog.svelte';
+    import {deviceHash, listHash, TAXONOMY_HASH, teachInHash, type Route} from './route.js';
     import {message, post} from '../api.js';
     import {inboxOf} from './inbox.js';
     import {isSearchKey} from './keys.js';
@@ -271,6 +272,9 @@
         <a class="hmm-button dev-taxonomy-link" href={TAXONOMY_HASH} data-testid="taxonomy-link"
             >{t('Rooms and functions')}</a
         >
+        <a class="hmm-button hmm-button-primary dev-teach-in" href={teachInHash(route)} data-testid="teach-in-open"
+            >{t('Teach-in devices')}</a
+        >
         <input
             class="hmm-input dev-search"
             type="search"
@@ -413,3 +417,6 @@
         {@render table(shown, 'device-table')}
     {/if}
 </section>
+{#if route.teachIn}
+    <TeachInDialog {view} {expert} onclose={() => (location.hash = listHash(route))} />
+{/if}

@@ -87,6 +87,9 @@ export const TOPICS = [
     'device-states',
     'device-inbox',
     'device-rooms',
+    'device-teach-in',
+    'device-delete',
+    'device-exchange',
 ] as const;
 export type Topic = (typeof TOPICS)[number];
 

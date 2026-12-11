@@ -12,7 +12,8 @@
 </script>
 
 <script lang="ts">
-    // A button that opens a short menu under it (the program page's "Run ▾" and "More ▾"): the
+    // A button that opens a short menu under it (the program page's "Run ▾" and "More ▾", a
+    // device page's "⋯" with icon="⋯" - the label then is its name and tooltip only): the
     // entries keep their own test ids and titles, a disabled one says why in its title, a danger
     // one is red text. Escape, a click outside or a choice closes it; the arrow keys move.
     let {
@@ -22,6 +23,7 @@
         testId,
         title = '',
         align = 'start',
+        icon = '',
     }: {
         label: string;
         entries: MenuEntry[];
@@ -30,6 +32,8 @@
         title?: string;
         /** Which edge of the button the menu lines up with. */
         align?: 'start' | 'end';
+        /** A sign that stands for the label on the button ("⋯"), without "▾". */
+        icon?: string;
     } = $props();
 
     let open = $state(false);
@@ -64,7 +68,11 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <span class="lgc-menu" bind:this={root} onkeydown={keys}>
-    <button class="hmm-button lgc-menu-button" aria-haspopup="menu" aria-expanded={open} {title} onclick={toggle} data-testid={testId}>{label} <span aria-hidden="true">▾</span></button>
+    {#if icon}
+        <button class="hmm-button lgc-menu-button lgc-menu-icon" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={title || label} onclick={toggle} data-testid={testId}>{icon}</button>
+    {:else}
+        <button class="hmm-button lgc-menu-button" aria-haspopup="menu" aria-expanded={open} {title} onclick={toggle} data-testid={testId}>{label} <span aria-hidden="true">▾</span></button>
+    {/if}
     {#if open}
         <div class="lgc-menu-list" class:lgc-menu-end={align === 'end'} role="menu" aria-label={label} data-testid="{testId}-list">
             {#each entries as e (e.id)}
@@ -82,6 +90,13 @@
     }
     .lgc-menu-button {
         white-space: nowrap;
+    }
+    .lgc-menu-icon {
+        width: 2.4em;
+        padding-left: 0;
+        padding-right: 0;
+        font-weight: 700;
+        line-height: 1;
     }
     .lgc-menu-list {
         position: absolute;

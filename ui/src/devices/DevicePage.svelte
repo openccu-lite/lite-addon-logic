@@ -7,12 +7,16 @@
     // left. The name ("✎"), the room and the function are changed here, the channels taking them
     // over; the notice that confirms a change undoes it. Below the facts: Logic's device helpers of
     // the device and the system variables assigned to its channels (LogicRefs), the programs that
-    // use it (DevicePrograms), then the settings and the device's direct links. (The actions on the device - exchange, delete - come with the
-    // teach-in in the "⋯" menu beside the name.)
+    // use it (DevicePrograms), then the settings and the device's direct links. The "⋯" menu beside
+    // the name holds the actions on the device: "Tauschen" (Homematic) and "Löschen"; a delete that
+    // waits until the device is reachable again is said at the top, with the way to cancel it.
     import {tick} from 'svelte';
     import {i18n, t} from 'occulite-ui/i18n';
 
-    import {get, message, post} from '../api.js';
+    import {del, get, message, post} from '../api.js';
+    import MenuButton, {type MenuEntry} from '../MenuButton.svelte';
+    import DeleteDialog from './DeleteDialog.svelte';
+    import ReplaceDialog from './ReplaceDialog.svelte';
     import PendingNotice from '../PendingNotice.svelte';
     import DevicePicture from './DevicePicture.svelte';
     import DeviceLinks from './DeviceLinks.svelte';
@@ -25,6 +29,7 @@
     import {descriptionOf, displayName, nodeName, type View} from './model.js';
     import {configPending} from './pending.js';
     import type {Radio, Refs} from './refs.js';
+    import {devicePath, replaceable} from './removal.js';
 
     let {
         view,
@@ -32,7 +37,15 @@
         backHref,
         expert = false,
         refs = null,
-    }: {view: View; id: string; backHref: string; expert?: boolean; refs?: Refs | null} = $props();
+        onleave = () => {},
+    }: {
+        view: View;
+        id: string;
+        backHref: string;
+        expert?: boolean;
+        refs?: Refs | null;
+        onleave?: (notice: Notice) => void;
+    } = $props();
 
     const lang = $derived(i18n.language === 'de' ? 'de' : 'en');
     const device = $derived(view.devices.find((d) => d.id === id));
@@ -64,8 +77,22 @@
         const dbm = (v: number | null) => (v === null ? '–' : `${v} dBm`);
         return t('device {device} · system {peer}', {device: dbm(r.rssi_device), peer: dbm(r.rssi_peer)});
     }
-    // groups and a foreign interface's devices are not renamed or assigned here
+    let deleting = $state(false);
+    let replacing = $state(false);
+    let aborting = $state(false);
+    // groups and a foreign interface's devices are not renamed, assigned, deleted or exchanged
+    // here (the groups page deletes a group)
     const actions = $derived(device && !device.group && !device.foreign);
+    const items = $derived<MenuEntry[]>([
+        ...(device && replaceable(device) ? [{id: 'replace', label: t('Exchange'), testId: 'device-action-replace'}] : []),
+        {
+            id: 'delete',
+            label: t('Delete'),
+            danger: true,
+            separator: !!device && replaceable(device),
+            testId: 'device-action-delete',
+        },
+    ]);
 
     // the name, the room and the function: written like the Posteingang's and the list's, the
     // channels following, each undoable from its notice
@@ -141,6 +168,34 @@
         }
     }
 
+    function choose(what: string) {
+        if (what === 'delete') deleting = true;
+        if (what === 'replace') replacing = true;
+    }
+
+    function deleted(deferred: boolean) {
+        if (!device) return;
+        const name = displayName(device);
+        if (deferred) {
+            notice = {text: t('"{name}" is deleted as soon as it can be reached again.', {name})};
+            return;
+        }
+        onleave({text: t('"{name}" has been deleted.', {name})});
+        location.hash = backHref;
+    }
+
+    async function abort() {
+        if (!device || aborting) return;
+        aborting = true;
+        try {
+            await del(devicePath(device, 'delete'));
+            notice = {text: t('Deleting "{name}" has been cancelled.', {name: displayName(device)})};
+        } catch (e) {
+            notice = {text: t('Deleting could not be cancelled: {error}', {error: message(e)}), error: true};
+        } finally {
+            aborting = false;
+        }
+    }
 </script>
 
 <section class="dev-section" data-testid="device-page">
@@ -152,6 +207,17 @@
         <p class="dev-notice" data-testid="no-device">{t('The system has no such device (any more).')}</p>
     {:else}
         <NoticeBar bind:notice />
+        {#if device.delete_deferred}
+            <p class="dev-notice dev-notice-row dev-deferred" role="status" data-testid="delete-deferred">
+                <span
+                    ><strong>{t('Delete automatically later')}.</strong>
+                    {t('The device is deleted as soon as it can be reached again.')}</span
+                >
+                <button type="button" class="hmm-button" disabled={aborting} onclick={abort} data-testid="delete-abort"
+                    >{t('Cancel deleting')}</button
+                >
+            </p>
+        {/if}
         <PendingNotice
             iface={device.interface}
             devices={[device.address]}
@@ -201,6 +267,16 @@
                                 >{/if}
                             <HelpLink topic="devices" />
                         </h1>
+                    {/if}
+                    {#if actions}
+                        <MenuButton
+                            icon="⋯"
+                            entries={items}
+                            label={t('Actions')}
+                            onselect={choose}
+                            testId="device-menu"
+                            align="end"
+                        />
                     {/if}
                 </div>
                 <p class="dev-muted" data-testid="device-type">
@@ -290,5 +366,23 @@
             <DeviceSettings {device} {expert} {lang} />
             {#if actions}<DeviceLinks {device} {expert} />{/if}
         {/key}
+        {#if actions}
+            {#if deleting}<DeleteDialog {view} {device} {expert} {refs} bind:open={deleting} ondone={deleted} />{/if}
+            {#if replacing && replaceable(device)}
+                <ReplaceDialog
+                    {view}
+                    {device}
+                    {expert}
+                    bind:open={replacing}
+                    ondone={(old) =>
+                        (notice = {
+                            text: t('The devices have been exchanged: "{new}" replaces "{old}".', {
+                                new: displayName(device),
+                                old,
+                            }),
+                        })}
+                />
+            {/if}
+        {/if}
     {/if}
 </section>

@@ -1157,6 +1157,75 @@ selects every device shown), choose the room and the function and "Assign". "Unc
 room" and "No function" remove it. With "Also the channels" the assignment applies to the devices' channels too, as
 the WebUI knows it. The notice undoes this as well.
 
+### <a id="device-teach-in"></a>Teach-in devices
+
+"Teach-in devices" above the list (on a phone the round button at the bottom right) opens the teach-in dialog. Like
+the WebUI it has a section per radio type - Homematic IP, Homematic and, when the system has a wired interface,
+Homematic Wired. Each section starts its teach-in mode on its own: "Teach-in HmIP device" or "Teach-in HM device"
+starts it for 60 seconds, and the time runs down beside it; "Extend" starts it anew, "End" ends the mode. Within that
+time activate the teach-in mode of the device - usually with its system button or by inserting its batteries; the
+device's manual says how. Closing the dialog ends every teach-in mode it started.
+
+**Homematic IP with a code.** When the system has no internet access, or does not find a device's key by itself,
+enter the code from the device's sticker: SGTIN and KEY as printed, and "Add". Pasting the whole text of the QR code
+into either field works as well. Several devices one after the other are possible; the teach-in mode then admits
+exactly those devices. Each code says what became of it: "Code recorded - waiting for the device", "Taught in", or
+why the device was not taught in - because the KEY does not match it, for instance; the reason is the system's own
+explanation. A device turned down without a code is named with the reason too, instead of nothing happening. When
+the system teaches Homematic IP devices in without the key server (local key mode), the dialog says so: a device whose
+key the system does not have yet then needs its code.
+
+**Scan the code.** Quicker than typing: "Take a photo of the code" opens the phone's camera (or the picture picker),
+and the dialog reads the QR code from the photo and adds it to the list. That always works, also when you open the
+system over HTTP. Over HTTPS there is "Scan the code" as well: the camera stays open and you hold one sticker after
+another in front of it; each new code joins the list, and the phone vibrates briefly. Over HTTP the dialog offers the
+link "Open the HTTPS address for the live scanner" for it. A QR code that is not a Homematic IP code is not taken.
+
+**Homematic.** When a device still belongs to another security key, from an earlier central unit for instance, the
+dialog asks for that key with the WebUI's "confirmation prompt"; "Set security key and try again" starts the teach-in
+with it once more. In the [expert view](#links-expert), "Teach-in device with serial number" teaches a device in by
+its serial number - not every device can do that.
+
+**Homematic Wired.** Many wired devices announce themselves when you activate their teach-in mode. "Search HM Wired
+devices" finds the others.
+
+The devices taught in appear in the dialog under "Found", with the same fields as in the [inbox](#device-inbox):
+name, room, function, "Test" and "Done". Devices you do not name there stay in the inbox.
+
+The dialog has an address of its own, `#/devices/teach-in`: a bookmark opens it directly.
+
+### <a id="device-delete"></a>Deleting a device
+
+"⋯" beside the name on a device's page opens its actions; "Delete" opens "Delete and reset device". Before the click
+the dialog names what goes with the device: the direct links it is used in, and what of Logic names it - the
+[programs that use it](#program-list-device) (they have to be adapted afterwards), the system variables that name it
+or are [assigned to one of its channels](#var-channel), and the [device helpers](#helpers) that use it. Each of them
+is a link. Then it offers the WebUI's delete options:
+
+- **Restore the factory settings of the device** (preselected): the device is deleted from the system and its factory
+  settings are restored; it can be taught in again afterwards, also to another central unit.
+- **Teach-out device** (Homematic and Homematic Wired only): the device is deleted from the system; it keeps its
+  settings, and direct links stay in the other devices.
+
+When the device cannot be reached at the moment ("Device communication disturbed"), the dialog offers the two ways out
+at once, for which the WebUI needs a failed attempt first: **Delete automatically later** deletes the device as soon
+as it can be reached again - until then the device's page says so, and "Cancel deleting" takes it back; **Delete
+from Homematic CCU** deletes it from the system at once without resetting it (for a broken or lost device). When the
+system refuses the delete, the dialog offers the same ways out, and "Repeat". In the expert view the dialog shows the
+call it sends, such as `deleteDevice("…", 1)`.
+
+The device's names, rooms and functions leave the system with it; taught in again, it starts in the inbox. Deleting
+cannot be undone.
+
+### <a id="device-exchange"></a>Exchanging a device
+
+When a new Homematic device replaces an old one of the same type that can no longer be reached (a broken one, say),
+teach the new one in and choose "⋯" → "Exchange" on its page. The dialog shows the devices whose place it can take;
+after "Exchange" the new device takes over the old one's settings and direct links, the system moves the names, rooms
+and functions, and the old device is deleted. Homematic IP has no device exchange, as in the WebUI. The exchange
+cannot be undone either. The new device has its own address: programs and variables that name the old one are moved
+to it with [Replace a device](#replace-device).
+
 ## <a id="links"></a>Direct links
 
 A **direct link** connects two devices directly: a key and a light, a window contact and a shutter, a motion

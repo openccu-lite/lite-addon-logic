@@ -7,8 +7,9 @@
 //
 // The routes: everything about devices under /api/v1/devices/ - the list is
 // /api/v1/devices/view, because GET /api/v1/devices is the program editor's device picker -
-// and the editor of the rooms and functions under /api/v1/taxonomy/ (beside, not below, a
-// device's /api/v1/devices/{iface}/{address}/…, so that neither shadows the other).
+// and the editor of the rooms and functions under /api/v1/taxonomy/ and the teach-in under
+// /api/v1/teach-in/ (beside, not below, a device's /api/v1/devices/{iface}/{address}/…, so that
+// neither shadows the other).
 package api
 
 import (
@@ -41,6 +42,10 @@ type Options struct {
 	Undos    Undos
 	// Settings reads and writes the devices' MASTER paramsets (settings.Service); nil: 503.
 	Settings Settings
+	// TeachIn is the teach-in dialog's session (teachin.Session), Removal deletes and exchanges
+	// devices (removal.Service); nil: their routes answer 503.
+	TeachIn TeachIn
+	Removal Removal
 	// Refs answers what Logic itself keeps about the devices - its device helpers and the
 	// system variables assigned to a channel - from its own stores (httpapi.DeviceRefs); nil:
 	// the route answers empty lists.
@@ -110,6 +115,19 @@ func (s *Server) Mount(mux *http.ServeMux, handle func(mux *http.ServeMux, patte
 	h("GET /api/v1/devices/{iface}/{address}/radio", s.radio)
 	h("GET /api/v1/devices/{iface}/{address}/channels/{index}/calibration", s.calibrationResult)
 	h("POST /api/v1/devices/{iface}/{address}/channels/{index}/calibration", s.calibrate)
+	h("GET /api/v1/devices/{iface}/{address}/delete", s.deleteImpact)
+	h("POST /api/v1/devices/{iface}/{address}/delete", s.deleteDevice)
+	h("DELETE /api/v1/devices/{iface}/{address}/delete", s.deleteAbort)
+	h("GET /api/v1/devices/{iface}/{address}/replace", s.replaceable)
+	h("POST /api/v1/devices/{iface}/{address}/replace", s.replace)
+	h("GET /api/v1/teach-in", s.teachInStatus)
+	h("DELETE /api/v1/teach-in", s.teachInClose)
+	h("POST /api/v1/teach-in/{section}/{action}", s.teachInSection)
+	h("POST /api/v1/teach-in/codes", s.teachInCode)
+	h("DELETE /api/v1/teach-in/codes/{sgtin}", s.teachInCodeRemove)
+	h("POST /api/v1/teach-in/temp-key", s.teachInTempKey)
+	h("POST /api/v1/teach-in/serial", s.teachInSerial)
+	h("POST /api/v1/teach-in/search", s.teachInSearch)
 	h("POST /api/v1/taxonomy/{enum}", s.nodeCreate)
 	h("PATCH /api/v1/taxonomy/{enum}/{path...}", s.nodeRename)
 	h("DELETE /api/v1/taxonomy/{enum}/{path...}", s.nodeDelete)

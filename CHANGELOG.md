@@ -24,6 +24,14 @@
   test; the system's rooms and functions are edited there too, and assigned to many devices at once. The expert view
   of Settings shows the technical side here as well. A device's row marks a device helper and the system variables
   assigned to its channels; its page lists them with their values, and the programs that use the device.
+- **Teach-in, delete and exchange devices** in the Devices area: *Teach-in devices* opens the WebUI's dialog with a
+  section per radio type and its own teach-in mode each; Homematic IP takes the codes from the stickers - typed,
+  pasted, from a photo of the QR code or, over HTTPS, scanned live one after the other - and says with the system's
+  explanation why a device was not taught in; a Homematic device with another security key asks for it; the wired
+  search. The devices found are named in the dialog, like in the inbox. *⋯* on a device's page deletes it with the
+  WebUI's options, or, when it cannot be reached, later automatically (cancellable on its page) or from the system
+  only; before the click the dialog names its direct links and the programs, system variables and device helpers of
+  Logic that use it. A Homematic device takes the place of a broken one of its type with *Exchange*.
 - **One pause between the radio's write commands for everything**: direct links, device settings and the function
   test take turns per interface, and a program's write keeps the same pause after them.
 - The package carries `THIRD_PARTY_NOTICES`: every Go module and npm package in it, with its licence.
@@ -34,7 +42,7 @@
 - **Which programs use a device**: `#/programs?device=<interface>/<address>` narrows the program list to the programs
   that name the device or one of its channels (with `:<channel>` to one channel), with the device's name on top and
   **✕** for all programs again. Other software asks the interface: `listProgramsUsing(address)` answers the programs
-  with what each names of the device - Devices, the device addon, lists them before it deletes a device.
+  with what each names of the device.
 - **The navigation is a panel on the left** instead of a bar of eight tabs on top: five places - *Programs*, *System
   variables*, *Direct links*, *Activity* (with the tabs *History*, *Schedule* and *Triggers*) and *Settings* (with the
   tab *Import*) - each with an icon. It folds to a rail of icons, and the browser keeps the choice; in a narrow window

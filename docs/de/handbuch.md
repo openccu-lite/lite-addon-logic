@@ -1243,6 +1243,80 @@ Kopf der Tabelle wählt alle angezeigten), wählen Sie Raum und Gewerk und „Zu
 bisherige Zuordnung, „Kein Raum“ und „Kein Gewerk“ nehmen sie weg. Mit „Auch die Kanäle“ gilt die Zuordnung auch für
 die Kanäle der Geräte, wie es die WebUI kennt. Auch das macht die Meldung rückgängig.
 
+### <a id="device-teach-in"></a>Geräte anlernen
+
+„Geräte anlernen“ über der Liste (am Telefon der runde Knopf unten rechts) öffnet den Dialog zum Anlernen. Er hat wie
+die WebUI einen Abschnitt je Funkart - Homematic IP, Homematic und, wenn das System eine Wired-Schnittstelle hat,
+Homematic Wired. Jeder Abschnitt startet seinen Anlernmodus für sich: „HmIP Gerät anlernen“ oder „HM Gerät anlernen“
+startet ihn für 60 Sekunden, die Zeit läuft daneben ab; „Verlängern“ startet sie neu, „Beenden“ beendet den Modus.
+Aktivieren Sie in dieser Zeit den Anlernmodus des Geräts - meist mit seiner Systemtaste oder durch Einlegen der
+Batterien; die Bedienungsanleitung des Geräts sagt, wie. Schließen Sie den Dialog, endet jeder Anlernmodus, den er
+gestartet hat.
+
+**Homematic IP mit Code.** Hat das System keinen Internetzugang, oder findet es den Schlüssel eines Geräts nicht von
+selbst, geben Sie den Code vom Aufkleber des Geräts ein: SGTIN und KEY, so wie sie gedruckt sind, und
+„Hinzufügen“. Den ganzen Text des QR-Codes in eines der Felder einzufügen genügt ebenfalls. Mehrere Geräte
+nacheinander sind möglich; der Anlernmodus nimmt dann genau diese Geräte an. Zu jedem Code steht, was aus ihm wurde:
+„Code erfasst – wartet auf Gerät“, „Angelernt“, oder warum das Gerät nicht angelernt wurde - etwa weil der KEY nicht
+zu ihm passt; der Grund ist die Erklärung des Systems. Auch ein Gerät, das ohne Code abgewiesen wurde, nennt der
+Dialog mit dem Grund, statt einfach nichts anzuzeigen. Lernt das System Homematic-IP-Geräte ohne Schlüsselserver an
+(lokaler Schlüsselmodus), sagt der Dialog das: Ein Gerät, dessen Schlüssel das System noch nicht hat, braucht dann
+seinen Code.
+
+**Code scannen.** Schneller als Abtippen: „Foto des Codes aufnehmen“ öffnet auf dem Smartphone die Kamera (oder die
+Bildauswahl), der Dialog liest den QR-Code aus dem Foto und nimmt ihn in die Liste auf. Das geht immer, auch wenn Sie
+das System über HTTP aufrufen. Über HTTPS gibt es zusätzlich „Code scannen“: Die Kamera bleibt offen, und Sie halten
+einen Aufkleber nach dem anderen davor; jeder neue Code kommt in die Liste, das Smartphone vibriert kurz. Über HTTP
+bietet der Dialog dafür den Link „Für den Live-Scanner die HTTPS-Adresse öffnen“ an. Ein QR-Code, der kein Homematic
+IP Code ist, wird nicht übernommen.
+
+**Homematic.** Gehört ein Gerät noch zu einem anderen Sicherheitsschlüssel, etwa von einer früheren Zentrale, fragt
+der Dialog wie die WebUI mit der „Sicherheitsabfrage“ nach diesem Schlüssel; „Schlüssel setzen und erneut versuchen“
+startet das Anlernen damit neu. In der [Expertenansicht](#links-expert) lernen Sie unter „Gerät mit Seriennummer
+anlernen“ ein Gerät über seine Seriennummer an - nicht jedes Gerät kann das.
+
+**Homematic Wired.** Viele Wired-Geräte melden sich von selbst, wenn Sie ihren Anlernmodus aktivieren. Die übrigen
+findet „HM Wired Geräte suchen“.
+
+Die angelernten Geräte erscheinen im Dialog unter „Gefunden“, mit denselben Feldern wie im
+[Posteingang](#device-inbox): Name, Raum, Gewerk, „Test“ und „Fertig“. Geräte, die Sie dort nicht benennen, bleiben im
+Posteingang.
+
+Der Dialog hat eine eigene Adresse, `#/devices/teach-in`: Ein Lesezeichen öffnet ihn direkt.
+
+### <a id="device-delete"></a>Gerät löschen
+
+„⋯“ neben dem Namen auf der Seite eines Geräts öffnet seine Aktionen; „Löschen“ öffnet „Gerät löschen und
+zurücksetzen“. Vor dem Klick nennt der Dialog, was mit dem Gerät zusammenhängt: die direkten Verknüpfungen, in denen
+es verwendet wird, und was in Logic es nennt - die [Programme, die es verwenden](#program-list-device) (sie müssen
+danach angepasst werden), die Systemvariablen, die es nennen oder [einem seiner Kanäle zugeordnet](#var-channel)
+sind, und die [Gerätehelfer](#helpers), die es verwenden. Jeder Eintrag ist ein Link. Dann bietet er die
+Löschoptionen der WebUI an:
+
+- **Gerät in den Werkszustand zurücksetzen** (vorgewählt): Das Gerät wird aus dem System gelöscht und in den
+  Werkszustand zurückversetzt; es lässt sich danach wieder anlernen, auch an einer anderen Zentrale.
+- **Gerät ablernen** (nur Homematic und Homematic Wired): Das Gerät wird aus dem System gelöscht; es behält seine
+  Einstellungen, und direkte Verknüpfungen bleiben in den anderen Geräten bestehen.
+
+Ist das Gerät gerade nicht erreichbar („Gerätekommunikation gestört“), bietet der Dialog sofort die beiden Auswege an,
+für die die WebUI erst einen fehlgeschlagenen Versuch braucht: **Später automatisch löschen** löscht das Gerät, sobald
+es wieder erreichbar ist - bis dahin sagt es die Seite des Geräts, und „Löschen abbrechen“ nimmt es zurück; **Aus
+Homematic Zentrale löschen** löscht es sofort aus dem System, ohne es zurückzusetzen (für ein defektes oder verlorenes
+Gerät). Lehnt das System das Löschen ab, bietet der Dialog dieselben Auswege an, dazu „Wiederholen“. In der
+Expertenansicht zeigt der Dialog den Aufruf, den er sendet, etwa `deleteDevice("…", 1)`.
+
+Mit dem Gerät verschwinden seine Namen, Räume und Gewerke aus dem System; angelernt beginnt es wieder im Posteingang.
+Löschen lässt sich nicht rückgängig machen.
+
+### <a id="device-exchange"></a>Gerät tauschen
+
+Ersetzt ein neues Homematic-Gerät ein altes desselben Typs, das nicht mehr erreichbar ist (etwa ein defektes), lernen
+Sie das neue an und wählen auf seiner Seite „⋯“ → „Tauschen“. Der Dialog zeigt die Geräte, deren Platz es einnehmen
+kann; nach „Tauschen“ übernimmt das neue Gerät Einstellungen und direkte Verknüpfungen des alten, das System
+überträgt Namen, Räume und Gewerke, und das alte Gerät wird gelöscht. Homematic IP kennt keinen Gerätetausch, wie in
+der WebUI. Auch der Tausch lässt sich nicht rückgängig machen. Das neue Gerät hat eine eigene Adresse: Programme und
+Variablen, die das alte nennen, ziehen Sie mit [Gerät ersetzen](#replace-device) um.
+
 ## <a id="links"></a>Verknüpfungen
 
 Eine **Direktverknüpfung** verbindet zwei Geräte unmittelbar: eine Taste mit einem Licht, einen Fensterkontakt mit
