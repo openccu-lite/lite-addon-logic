@@ -170,6 +170,7 @@
         result = null;
         results = null;
         removedSet = null;
+        present = null;
         setText = '';
         try {
             if (pairs.length === 1) {
@@ -188,14 +189,18 @@
     const senderNames = $derived(Object.fromEntries(chosenSenders.map((c) => [c.address, endName(c)])));
     const summary = $derived(results ? pairsSummary(results) : null);
 
-    // the whole set removed again, and that removal undone
+    // the whole set removed again, and that removal undone - as often as wanted: after an undo the
+    // pairs made again can be removed once more
     let removedSet = $state<Snapshot[] | null>(null);
+    let present = $state<{sender: string; receiver: string}[] | null>(null);
     let setText = $state('');
+    const standing = $derived(present ?? (results ? madePairs(results) : []));
     async function removeSet() {
         if (!results) return;
         busy = true;
-        const out = await removePairs((p) => del<Snapshot>(`api/v1/links/${encodeURIComponent(asked.iface)}/${encodeURIComponent(p.sender)}/${encodeURIComponent(p.receiver)}`), madePairs(results));
+        const out = await removePairs((p) => del<Snapshot>(`api/v1/links/${encodeURIComponent(asked.iface)}/${encodeURIComponent(p.sender)}/${encodeURIComponent(p.receiver)}`), standing);
         removedSet = out.removed;
+        present = standing.filter((p) => !out.removed.some((r) => r.sender === p.sender && r.receiver === p.receiver));
         setText = out.errors.length ? t('Not every link could be removed: {errors}', {errors: out.errors.join('; ')}) : t('{n} links removed.', {n: out.removed.length}, out.removed.length);
         busy = false;
     }
@@ -204,6 +209,7 @@
         busy = true;
         const out = await undoRemoved((plan: Plan) => post<PlanResult>('api/v1/links/apply', plan), removedSet);
         setText = out.errors.length ? t('Undo failed: {error}', {error: out.errors.join('; ')}) : t('{n} links are there again.', {n: out.done}, out.done);
+        present = [...(present ?? []), ...out.remade];
         removedSet = null;
         busy = false;
     }
@@ -231,7 +237,7 @@
         <div class="lgc-actions">
             {#if removedSet}
                 <button class="hmm-button" onclick={undoSet} disabled={busy} data-testid="link-new-undo-set">{t('Undo')}</button>
-            {:else if !setText && madePairs(results).length > 0}
+            {:else if standing.length > 0}
                 <button class="hmm-button" onclick={removeSet} disabled={busy} title={t('Removes the links just made again; Undo makes them again.')} data-testid="link-new-remove-set">{t('Remove these links again')}</button>
             {/if}
             <button class="hmm-button lgc-primary" onclick={onback} data-testid="link-new-done">{t('To the list')}</button>

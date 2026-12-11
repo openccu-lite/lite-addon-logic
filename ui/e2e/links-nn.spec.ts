@@ -138,9 +138,21 @@ test('the whole set removed again, and made again with Undo', async ({page}) => 
     await page.getByTestId('link-new-undo-set').click();
     await expect(page.getByTestId('link-new-set-message')).toHaveText('4 links are there again.');
     expect(await ours()).toBe(4);
+    // after the undo the set can be removed once more, and that undone again
+    await expect(page.getByTestId('link-new-undo-set')).toHaveCount(0);
+    await page.getByTestId('link-new-remove-set').click();
+    await expect(page.getByTestId('link-new-set-message')).toHaveText('4 links removed.');
+    expect(await ours()).toBe(0);
+    await expect(page.getByTestId('link-new-remove-set')).toHaveCount(0);
+    await page.getByTestId('link-new-undo-set').click();
+    await expect(page.getByTestId('link-new-set-message')).toHaveText('4 links are there again.');
+    expect(await ours()).toBe(4);
+    await expect(page.getByTestId('link-new-remove-set')).toBeVisible();
     await page.getByTestId('link-new-done').click();
     await expect(row(page, LEFT, THIRD).getByTestId('link-summary')).toContainText('Switch - on / off');
-    // the journal has it all: four made, four removed, four made again
+    // the journal has it all: four made, removed, made again, removed, made again
     await page.getByTestId('links-journal-open').click();
-    await expect.poll(() => page.getByTestId('journal-entry').evaluateAll((es) => es.slice(0, 12).map((e) => e.getAttribute('data-action')).join(','))).toBe('create,create,create,create,delete,delete,delete,delete,create,create,create,create');
+    await expect.poll(() => page.getByTestId('journal-entry').evaluateAll((es) => es.slice(0, 20).map((e) => e.getAttribute('data-action')).join(','))).toBe(
+        'create,create,create,create,delete,delete,delete,delete,create,create,create,create,delete,delete,delete,delete,create,create,create,create',
+    );
 });

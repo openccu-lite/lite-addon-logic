@@ -99,11 +99,12 @@ describe('removing a set and undoing it', () => {
         };
         const out = await undoRemoved(apply, [snap('a', 'r1'), snap('b', 'r2'), snap('c', 'r3')]);
         expect(revs).toEqual(['r3', 'u1', 'u2']);
-        expect(out).toEqual({done: 1, errors: ['b → R:1: nope', 'c → R:1: gone']});
-        expect(await undoRemoved(apply, [])).toEqual({done: 0, errors: []});
+        expect(out).toEqual({done: 1, remade: [{sender: 'a', receiver: 'R:1'}], errors: ['b → R:1: nope', 'c → R:1: gone']});
+        expect(await undoRemoved(apply, [])).toEqual({done: 0, remade: [], errors: []});
         const plain = await undoRemoved(async () => Promise.reject('p'), [snap('a', 'r')]);
         expect(plain.errors).toEqual(['a → R:1: p']);
         const noRev = await undoRemoved(async () => ({interface: 'x', status: 'done', revision: '', steps: []}), [snap('a', 'r'), snap('b', 'r2')]);
         expect(noRev.done).toBe(2);
+        expect(noRev.remade).toEqual([{sender: 'a', receiver: 'R:1'}, {sender: 'b', receiver: 'R:1'}]);
     });
 });

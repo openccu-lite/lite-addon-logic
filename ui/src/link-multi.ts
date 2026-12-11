@@ -122,10 +122,11 @@ export async function removePairs(remove: (p: {sender: string; receiver: string}
 /**
  * Makes removed links again, one after the other. The first plan carries the revision the last
  * removal answered (the list as it is after all of them), each next one the revision the one
- * before answered.
+ * before answered. Answers which pairs are there again, so they can be removed once more.
  */
-export async function undoRemoved(apply: (plan: Plan) => Promise<PlanResult>, removed: Snapshot[]): Promise<{done: number; errors: string[]}> {
+export async function undoRemoved(apply: (plan: Plan) => Promise<PlanResult>, removed: Snapshot[]): Promise<{done: number; remade: {sender: string; receiver: string}[]; errors: string[]}> {
     const errors: string[] = [];
+    const remade: {sender: string; receiver: string}[] = [];
     let done = 0;
     let rev = removed[removed.length - 1]?.undo.revision ?? '';
     for (const s of removed) {
@@ -133,10 +134,13 @@ export async function undoRemoved(apply: (plan: Plan) => Promise<PlanResult>, re
             const res = await apply({...s.undo, revision: rev});
             if (res.revision) rev = res.revision;
             if (res.status === 'failed') errors.push(`${s.sender} → ${s.receiver}: ${res.steps.find((x) => x.status === 'failed')?.error ?? ''}`);
-            else done++;
+            else {
+                done++;
+                remade.push({sender: s.sender, receiver: s.receiver});
+            }
         } catch (e) {
             errors.push(`${s.sender} → ${s.receiver}: ${e instanceof Error ? e.message : String(e)}`);
         }
     }
-    return {done, errors};
+    return {done, remade, errors};
 }
