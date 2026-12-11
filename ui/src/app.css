@@ -3699,7 +3699,7 @@ button.lgc-ed-convert {
     border-top: 1px dashed var(--hmm-warn, #c80);
 }
 
-.lgc-link-new {
+.lgc-link-new > :not(.lgc-picktable) {
     max-width: 48rem;
 }
 
@@ -3861,4 +3861,35 @@ button.lgc-ed-convert {
         content: attr(data-label);
         color: var(--hmm-fg-muted, inherit);
     }
+}
+
+/* the new link's pickers: the kit's table at a height of its own (up to twelve rows), the name
+   cell with its pills; a chosen receiver's row is marked */
+.lgc-picktable {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 6px 0;
+}
+
+.lgc-picktable > .hmm-table {
+    flex: 1;
+    min-height: 0;
+}
+
+.lgc-pick-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.lgc-pick-name .lgc-pill {
+    flex: none;
+    width: auto;
+    min-width: 2em;
+}
+
+.lgc-picktable .hmm-tr.lgc-picked .hmm-td {
+    background: color-mix(in srgb, var(--hmm-accent, #3b82f6) 16%, transparent);
 }

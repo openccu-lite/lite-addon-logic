@@ -262,6 +262,7 @@ export const MESSAGES: Catalogue = {
     "{n} programs": {de: {one: "{n} Programm", other: "{n} Programme"}, en: {one: "{n} program", other: "{n} programs"}},
     "{n} variables": {de: {one: "{n} Variable", other: "{n} Variablen"}, en: {one: "{n} variable", other: "{n} variables"}},
     "{shown} of {n} programs": {de: {one: "{shown} von {n} Programm", other: "{shown} von {n} Programmen"}, en: {one: "{shown} of {n} program", other: "{shown} of {n} programs"}},
+    "{shown} of {n} channels": {de: {one: "{shown} von {n} Kanal", other: "{shown} von {n} Kanälen"}, en: {one: "{shown} of {n} channel", other: "{shown} of {n} channels"}},
     "{shown} of {n} variables": {de: {one: "{shown} von {n} Variable", other: "{shown} von {n} Variablen"}, en: {one: "{shown} of {n} variable", other: "{shown} of {n} variables"}},
     "Set": {de: "Setzen", en: "Set"},
     "Edit": {de: "Bearbeiten", en: "Edit"},

@@ -4,8 +4,12 @@
     // from the device-configuration engine), a name, Apply - and per receiver what became of it.
     // The central unit's virtual keys are senders in the expert view only. A virtual channel is
     // offered with its letter: A for the normal case, B and C for limits and precedence (see the
-    // output).
+    // output). Both pickers are tables (name, address, device type, channel type; each column
+    // filtered and sorted) and collapse to a list under the search on a phone.
+    import {DataTable} from 'occulite-ui';
     import {i18n, t} from 'occulite-ui/i18n';
+    import type {DataTableColumn, SortState} from 'occulite-ui/table';
+    import {MediaQuery} from 'svelte/reactivity';
 
     import HelpLink from './HelpLink.svelte';
     import LinkResults from './LinkResults.svelte';
@@ -51,14 +55,30 @@
         );
     });
     const senderKey = (c: Pick<Candidate, 'interface' | 'address'>) => `${c.interface}/${c.address}`;
+    // the central unit's virtual keys are the expert view's
+    const offeredSenders = $derived((senders ?? []).filter((c) => !c.central || expert || senderKey(c) === `${asked.iface}/${asked.sender}`));
     const shownSenders = $derived.by(() => {
         const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
-        return (senders ?? []).filter((c) => {
-            if (c.central && !expert && senderKey(c) !== `${asked.iface}/${asked.sender}`) return false;
+        return offeredSenders.filter((c) => {
             const h = [c.name, c.device_name, c.address, c.type, c.device_type, ...(c.rooms ?? [])].filter(Boolean).join('\n').toLowerCase();
             return words.every((w) => h.includes(w));
         });
     });
+
+    // a table on a wide screen, a list under the search on a phone
+    const phone = new MediaQuery('(max-width: 40rem)');
+    const roomsOf = (c: Candidate) => (c.rooms ?? []).join(', ');
+    // the name filters by the device's name and the rooms too
+    const nameColumn = {key: 'name', label: t('Name'), width: 300, minWidth: 160, value: (c: Candidate) => endName(c), filterValue: (c: Candidate) => [endName(c), c.device_name, roomsOf(c)].filter(Boolean).join(' ')};
+    const endColumns: DataTableColumn<Candidate>[] = [
+        {key: 'address', label: t('Address'), width: 170, minWidth: 120, mono: true, value: (c) => c.address},
+        {key: 'device_type', label: t('Device type'), width: 150, minWidth: 100, value: (c) => c.device_type ?? '', emptyLast: true},
+        {key: 'type', label: t('Channel type'), width: 210, minWidth: 120, value: (c) => c.type},
+    ];
+    const senderColumns = $derived<DataTableColumn<Candidate>[]>([nameColumn, ...endColumns]);
+    let senderSort = $state<SortState | undefined>(undefined);
+    let senderFilters = $state<Record<string, string>>({});
+    const tableHeight = (n: number) => Math.min(12, Math.max(n, 3)) * 34 + 72;
     const sender = $derived((senders ?? []).find((c) => c.interface === asked.iface && c.address === asked.sender));
 
     // the receivers that fit the sender
@@ -74,6 +94,13 @@
     });
     const chosen = $derived(asked.receivers.map((a) => (candidates ?? []).find((c) => c.address === a)).filter((c): c is Candidate => !!c));
     const first = $derived(chosen[0]);
+    const receiverColumns = $derived<DataTableColumn<Candidate>[]>([
+        {key: 'pick', label: '', width: 40, fixed: true, sortable: false, filterable: false},
+        nameColumn,
+        ...endColumns,
+    ]);
+    let receiverSort = $state<SortState | undefined>(undefined);
+    let receiverFilters = $state<Record<string, string>>({});
     // a virtual channel's group first (A, then B and C), each output together
     const offered = $derived.by(() => {
         const list = [...(candidates ?? [])];
@@ -158,6 +185,23 @@
                 <input class="hmm-input lgc-search" type="search" placeholder={t('Search device, room, type…')} aria-label={t('Search device, room, type…')} bind:value={filter} data-testid="link-new-sender-search" />
                 {#if !senders}
                     <p class="lgc-muted">{t('Loading…')}</p>
+                {:else if !phone.current}
+                    <div class="lgc-picktable" style:height="{tableHeight(offeredSenders.length)}px" data-testid="link-new-senders">
+                        <DataTable rows={offeredSenders} columns={senderColumns} overscan={offeredSenders.length} getId={senderKey} {filter} bind:sort={senderSort} bind:columnFilters={senderFilters}
+                            caption={t('Sender')} countText={t('{n} channels', {n: offeredSenders.length}, offeredSenders.length)} showingText={(shown, n) => t('{shown} of {n} channels', {shown, n}, n)}
+                            emptyText={t('Nothing matches.')} noMatchText={t('Nothing matches.')} locale={i18n.language} testId="link-new-sender-table">
+                            {#snippet cell(c, column)}
+                                {#if column.key === 'name'}
+                                    <span class="lgc-pick-name">
+                                        <button class="lgc-linklike lgc-cut" onclick={() => pick(c)} title={[endName(c), roomsOf(c)].filter(Boolean).join(' - ')} data-testid="link-new-sender-option" data-address={senderKey(c)}>{endName(c)}</button>
+                                        {#if c.central}<span class="lgc-pill lgc-pill-expert">{t('central')}</span>{/if}
+                                    </span>
+                                {:else}
+                                    <span class="lgc-cut" class:lgc-mono={column.key === 'address'} title={String(column.value?.(c) ?? '')}>{column.value?.(c) ?? ''}</span>
+                                {/if}
+                            {/snippet}
+                        </DataTable>
+                    </div>
                 {:else}
                     <ul class="lgc-pick-list" data-testid="link-new-senders">
                         {#each shownSenders as c (senderKey(c))}
@@ -180,6 +224,29 @@
                     <p class="lgc-muted">{t('Loading…')}</p>
                 {:else if candidates.length === 0}
                     <p class="lgc-muted" data-testid="link-new-no-receivers">{t('No channel fits this sender that is not linked with it yet.')}</p>
+                {:else if !phone.current}
+                    <div class="lgc-picktable" style:height="{tableHeight(offered.length)}px" data-testid="link-new-receivers">
+                        <DataTable rows={offered} columns={receiverColumns} overscan={offered.length} getId={(c) => c.address} bind:sort={receiverSort} bind:columnFilters={receiverFilters}
+                            caption={t('Receivers')} countText={t('{n} channels', {n: offered.length}, offered.length)} showingText={(shown, n) => t('{shown} of {n} channels', {shown, n}, n)}
+                            emptyText={t('Nothing matches.')} noMatchText={t('Nothing matches.')} locale={i18n.language} rowClass={(c) => (asked.receivers.includes(c.address) ? 'lgc-picked' : undefined)}
+                            testId="link-new-receiver-table">
+                            {#snippet cell(c, column)}
+                                {@const on = asked.receivers.includes(c.address)}
+                                {#if column.key === 'pick'}
+                                    <input type="checkbox" checked={on} disabled={busy || (!on && !fits(c))} onchange={(e) => choose(c, e.currentTarget.checked)} aria-label={endName(c)}
+                                        title={fits(c) ? c.address : t('Of another type than the first receiver: make it a link of its own.')} data-testid="link-new-receiver" data-address={c.address} />
+                                {:else if column.key === 'name'}
+                                    <span class="lgc-pick-name" title={[endName(c), roomsOf(c)].filter(Boolean).join(' - ')}>
+                                        <span class="lgc-cut">{endName(c)}</span>
+                                        {#if c.letter && !c.single}<span class="lgc-pill" title={c.letter === 'A' ? t('normal') : t('for limits and precedence - see the output')}>{letterText(c, expert)}</span>{/if}
+                                        {#if !c.profiles}<span class="lgc-pill lgc-pill-expert" title={t('No profile for this pair: its values are set in the expert view.')}>{t('Expert')}</span>{/if}
+                                    </span>
+                                {:else}
+                                    <span class="lgc-cut" class:lgc-mono={column.key === 'address'} title={String(column.value?.(c) ?? '')}>{column.value?.(c) ?? ''}</span>
+                                {/if}
+                            {/snippet}
+                        </DataTable>
+                    </div>
                 {:else}
                     <ul class="lgc-pick-list" data-testid="link-new-receivers">
                         {#each offered as c (c.address)}

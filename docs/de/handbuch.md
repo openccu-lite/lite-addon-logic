@@ -1135,6 +1135,12 @@ Auf der Seite eines Programms steht unter einer Aktivität, deren Kanal auch per
    mit ihm verknüpft sind; ist der Empfänger ein virtueller Kanal, steht A, B oder C mit seiner Rolle dabei. Mehrere
    Empfänger müssen vom selben Typ sein wie der erste (eine Taste auf drei gleiche Schaltaktoren); für einen anderen
    Typ wird eine eigene Verknüpfung angelegt.
+
+Beide sind eine Tabelle mit den Spalten **Name**, **Adresse**, **Gerätetyp** und **Kanaltyp**: Jede Spalte sortiert per
+Klick auf ihre Überschrift und hat ein eigenes Filterfeld (*Name* findet auch den Gerätenamen und die Räume); die Zeile
+eines angekreuzten Empfängers ist hervorgehoben. Auf dem Telefon wird die Tabelle zur Liste unter der Suche. Die
+virtuellen Tasten der Zentrale stehen nur in der [Expertenansicht](#links-expert) zur Wahl.
+
 3. **Was soll passieren?** - ein **Profil** wählen (*Schalter ein / aus*, *Treppenhauslicht* …) und seine Werte
    einstellen, wie es die Geräteverwaltung tut. Die Profile und ihre Worte sind die der CCU-Oberfläche. Gibt es für
    ein Paar kein Profil, stellt die Expertenansicht die Werte ein.

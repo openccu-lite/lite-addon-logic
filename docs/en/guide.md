@@ -1058,6 +1058,12 @@ link" with the links.
    offered; where the receiver is a virtual channel, A, B or C stands beside it with its role. Several receivers must
    be of the same type as the first (one key on three equal switch actuators); a receiver of another type gets a link
    of its own.
+
+Both are a table with the columns **Name**, **Address**, **Device type** and **Channel type**: each column sorts by a
+click on its label and has a filter field of its own (*Name* finds the device's name and the rooms too); a ticked
+receiver's row is marked. On a phone the table becomes a list under the search. The central unit's virtual keys are
+offered in the [expert view](#links-expert) only.
+
 3. **What should happen?** - choose a **profile** (*Switch - on / off*, *Staircase light* …) and set its values as the
    device management does. The profiles and their words are those of the CCU's interface. Where a pair has no
    profile, the expert view sets the values.
