@@ -13,7 +13,7 @@ ioBroker are the better tools.
 
 Whoever comes from a CCU starts with [Coming from a CCU](#from-ccu).
 
-The navigation on the left has five places: **Programs**, **System variables**, **[Direct links](#links)**,
+The navigation on the left has six places: **Programs**, **System variables**, **[Devices](#devices)**, **[Direct links](#links)**,
 **Activity** - with the tabs **History**, **Schedule** and **Triggers** - and **Settings**, with the tab **Import**. Its
 foot holds the guide, the version, the assistant once it is set up, and the theme. A click on the button at its top
 folds it to a rail of icons (the browser keeps the choice); in a narrow window the rail is all it takes, and the button
@@ -1026,6 +1026,121 @@ what this section says.
   tasks Node-RED (RedMatic), Home Assistant or ioBroker are the right tools. (A script that only runs one command is
   taken over as a [command](#command).)
 
+## <a id="devices"></a>Devices
+
+The area **Devices** lists every device taught in to the system: Homematic, Homematic IP and Homematic Wired in one
+list, and the heating groups. It uses the words of the CCU's WebUI. Each row shows the device's picture, its name with
+its description below, the type description, room, function and state. A device without a name is shown as the WebUI
+shows it, by type description and serial number, such as "HmIP-RFUSB 00000000000007". Names, rooms and functions come
+from the system; when they change there, the list shows it at once, without a reload. A room assigned to a channel is
+shown with its device.
+
+A row also says what Logic itself keeps for the device: **Helper** when a [device helper](#helpers) counts one of its
+channels (the tooltip names it, the mark leads to its variable), and the number of
+[system variables assigned](#variables) to its channels. The device's page lists them under their channel, with their
+current value and a link to each. It also lists the [programs that use the device](#program-list-device); "Show in the programs" opens the
+program list narrowed to it.
+
+The search field finds devices by name, type description, serial number, description, room and function; several
+words must all match. "Room: all" and "Function: all" narrow the list to one room or one function. "By room" groups
+the devices by room, a device in each of its rooms, devices without a room last; "List" switches back.
+
+What you choose is in the page's address: a bookmark or a reload shows the same selection. "Set" (on a phone, the
+name) opens the device's page with its picture, room, function, state and its settings (see
+[Set a device](#device-settings)). There "✎" next to the name renames the device (Enter applies, Esc cancels), and the
+room and the function are chosen right there; the channels follow (a channel with a name of its own keeps it). The
+notice that confirms such a change, like the one after "Done" in the inbox or an assignment in the list, has "Undo".
+Below the settings the page lists the device's [direct links](#links), each leading into the link editor;
+"Show in the links" opens the link list with the device's links.
+
+The keyboard: "/" puts the cursor into the search field. Enter in it opens the device when exactly one matches, and
+otherwise moves to the first one found; Enter on a name opens it. Esc empties the search field. Ctrl+S is "Apply" on
+a device's page.
+
+Other pages of the system link a device below `/addons/logic/` as `#/devices/<interface>/<serial number>`, for
+example `#/devices/HmIP-RF/00000000000006`; the address of one of its channels (`…/00000000000006:3`) opens the device.
+
+When part of the system cannot be reached right now, Homematic IP for example, the page says so above the list. Its
+devices stay in the list from the last reading, grey and with the state "Unknown", until it answers again.
+
+The [expert view](#links-expert) (*Settings*) holds for the devices too: the list then shows the columns serial
+number, interface and transmission mode (Secured or Standard) and the devices of other interfaces; a device's page
+names its serial number, interface, transmission mode and the reception strength (RSSI) of the device and of the
+system, and its settings show every parameter of the device and its channels - those the WebUI's forms do not offer
+too - with its technical name, the allowed range and the default. Everything only the expert view shows carries the
+mark "Expert". It checks every value before it is transmitted all the same.
+
+### <a id="device-settings"></a>Set a device
+
+A device's page shows its settings one below the other: under "Device" those of the device itself, below them each
+channel ("Channel 1", "Channel 2" …) with its name. These are the WebUI's forms, with its words and choices; a
+thermostat's week programme has an editor of its own. An actuator's week program (switch, dimmer and blind actuators)
+is edited in the [output view](#outputs): here the page only says how many switching times it has, with "Edit the
+week program" as the way there. Where a device has nothing to set, it says "No parameters to set".
+
+What you change is not transmitted at once. The bar at the bottom names every change with its old and new value;
+"Apply" (or Ctrl+S) transmits them all at once, "Discard" takes them back. Only the changed values are transmitted,
+and each is checked first - a value outside the allowed range is not sent. The channels go out one after another with
+the [pause between write commands](#pacing), so the radio is not overloaded; meanwhile the bar shows how far the
+transmission is, and it waits while another change (a direct link, say) is being transmitted to the same interface.
+Afterwards the bar says "Transmitted" or, when the device has not fetched the data yet, "Configuration data ready for
+transmission"; an error names the channel whose values were not transmitted, and its changes stay.
+
+"Set like channel 1" appears at a channel whose settings are exactly those of a channel before it, such as the second
+button of a remote: it takes that channel's values (your changes not yet applied included) as changes of this one.
+
+When configuration data waits for the device, the top of the page says so, and what to do for this kind of device
+(the same notice as on the [direct links](#links-pending)). In the list the device's state says "waiting for device"
+meanwhile, with what to do in its tooltip.
+
+A blind or shutter actuator shows its running times under "Blind calibration". Where it has the automatic calibration
+(the detection of the end positions is switched on and transmitted), "Start calibration" starts a calibration run: the
+blind travels to both end positions, and the device measures the running times and stores them. The run can be
+stopped at any time; afterwards the page reads the measured running times from the device.
+
+### <a id="device-states"></a>State and filters
+
+The state names the device's most important service message in the WebUI's words, such as "Device communication
+disturbed", "Battery status low" or "Configuration data ready for transmission"; when a newer firmware is ready,
+"Update available"; otherwise "OK". When a device has several messages, the tooltip shows them all.
+
+The filters above the list count along:
+
+- **All** - every device;
+- **Inbox** - devices that have no name yet, mostly ones just taught in;
+- **Service messages** - devices with at least one service message;
+- **Update available** - devices with a newer firmware ready for them.
+
+### <a id="device-inbox"></a>Inbox
+
+Devices without a name - mostly ones just taught in - are in the inbox above the list. For each, enter a name there
+and choose its room and function. If you leave the name empty, the device keeps the WebUI's name of type description
+and serial number.
+
+The channels take over the device's name, room and function: a channel is then called like the device with its
+number, such as "Hall light:3", and is in the same room and function. Under "Channels" you can turn that off or give a
+channel a name, room or function of its own; "As the device" takes the device's value. A channel that already has a
+name of its own keeps it.
+
+"Test" checks the device before you name it: a switch or dimmer actuator is switched briefly and set back; the test
+passes when the device reports the new state. For another device, such as a push-button or a window contact, the page
+waits up to a minute for a message - operate it in that time. A blind actuator is not moved. The test is optional.
+
+"Done" writes name, room and function to the system; the device leaves the inbox. "All done" does that for every
+device in the inbox at once. The notice that confirms it offers "Undo" while the page is open.
+
+### <a id="device-rooms"></a>Rooms and functions
+
+"Rooms and functions" above the list opens the system's rooms and functions. A new room or function is made with a
+name and "Add"; "Rename" changes the name in the page's language (in both, when it was the same in both); "Delete" asks
+first and says how many devices the room is assigned to - that assignment goes, and what lies below it is deleted with
+it. Every change can be undone in the notice above while the page is open.
+
+You assign a room and a function to several devices at once in the list: tick the devices (the checkbox in the table's head
+selects every device shown), choose the room and the function and "Assign". "Unchanged" keeps the assignment, "No
+room" and "No function" remove it. With "Also the channels" the assignment applies to the devices' channels too, as
+the WebUI knows it. The notice undoes this as well.
+
 ## <a id="links"></a>Direct links
 
 A **direct link** connects two devices directly: a key and a light, a window contact and a shutter, a motion
@@ -1142,7 +1257,7 @@ The **expert view** (*Settings → Direct links*) shows what is in the way day t
 - on a link's page **every value** of receiver and sender, also those no profile knows, and the profile **Own setting
   (expert)**.
 
-It changes what is shown, never what is checked. The switch is kept with the user account and so follows it to every
+It holds for the [devices](#devices) too. It changes what is shown, never what is checked. The switch is kept with the user account and so follows it to every
 browser; a session without a user account (an API token, say) keeps it in this browser. While it is on, the tab shows
 **Expert**.
 
@@ -1460,6 +1575,10 @@ answer of the one before, with a **pause between two** - 300 milliseconds unless
 `pacing_ms` in the file). A program that switches twenty shutters, or the start of the system, therefore does not
 become a burst on the radio that uses up the duty cycle. Wired and virtual devices are not paced. A command the system
 refuses is counted on the program and not repeated.
+
+The same pause holds for everything the addon writes to devices: the steps of a direct link, a device's settings and
+its function test. Such changes take their turns one after the other per interface; the programs' commands do not wait
+for one to end, but they keep the pause to its commands.
 
 ### <a id="loop-guard"></a>Loop guard
 A program that writes what it triggers on would run forever. A program that runs **more than 20 times within 10

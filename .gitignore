@@ -9,5 +9,6 @@
 /addon/logic/app/
 /addon/logic/bin/
 /addon/logic/versions
+/addon/logic/THIRD_PARTY_NOTICES
 /addon/logic/var/
 /ui/coverage/

@@ -2,7 +2,7 @@ import {expect, test, type Page} from '@playwright/test';
 
 import {footEntry, goTo, place, subTab} from './nav';
 
-// The navigation is occulite-ui's Sidebar (tasks 104 and 109): five places with an icon each -
+// The navigation is occulite-ui's Sidebar (tasks 104 and 109): six places with an icon each -
 // Programs, System variables, Direct links, Activity (History, Schedule, Triggers) and Settings
 // (with the Import) - and at its foot the guide, the version, the assistant and the theme. It
 // folds to a rail of icons (the browser keeps the choice); below 48rem the rail is all that takes
@@ -32,25 +32,25 @@ async function boxes(page: Page) {
 }
 
 for (const [locale, w] of [
-    ['en-GB', {places: ['Programs', 'System variables', 'Direct links', 'Activity', 'Settings'], activity: 'Activity', history: 'History', schedule: 'Schedule', triggers: 'Triggers', settings: 'Settings', fold: 'Collapse navigation', unfold: 'Expand navigation'}],
-    ['de-DE', {places: ['Programme', 'Systemvariablen', 'Verknüpfungen', 'Abläufe', 'Einstellungen'], activity: 'Abläufe', history: 'Verlauf', schedule: 'Zeitplan', triggers: 'Auslöser', settings: 'Einstellungen', fold: 'Navigation einklappen', unfold: 'Navigation ausklappen'}],
+    ['en-GB', {places: ['Programs', 'System variables', 'Devices', 'Direct links', 'Activity', 'Settings'], activity: 'Activity', history: 'History', schedule: 'Schedule', triggers: 'Triggers', settings: 'Settings', fold: 'Collapse navigation', unfold: 'Expand navigation'}],
+    ['de-DE', {places: ['Programme', 'Systemvariablen', 'Geräte', 'Verknüpfungen', 'Abläufe', 'Einstellungen'], activity: 'Abläufe', history: 'Verlauf', schedule: 'Zeitplan', triggers: 'Auslöser', settings: 'Einstellungen', fold: 'Navigation einklappen', unfold: 'Navigation ausklappen'}],
 ] as const) {
     test.describe(locale, () => {
         test.use({locale});
 
         for (const width of [1400, 768, 390]) {
-            test(`at ${width} px: five places beside the page, nothing scrolls sideways, nothing moves between places`, async ({page}) => {
+            test(`at ${width} px: six places beside the page, nothing scrolls sideways, nothing moves between places`, async ({page}) => {
                 await page.setViewportSize({width, height: 900});
                 await page.goto('./');
                 await expect(page.getByTestId('page-programs')).toBeVisible();
                 const nav = page.getByTestId('sidebar-nav');
                 for (const name of w.places) await expect(place(page, name)).toHaveCount(1);
-                await expect(nav.locator('[data-nav]')).toHaveCount(5);
-                // what Logic decides first, then what the devices do among themselves (a place for the
-                // devices will stand between them), then what happened and the settings
-                expect(await nav.locator('[data-nav]').evaluateAll((es) => es.map((e) => e.getAttribute('data-nav')))).toEqual(['programs', 'variables', 'links', 'activity', 'settings']);
+                await expect(nav.locator('[data-nav]')).toHaveCount(6);
+                // what Logic decides first, the devices, then what the devices do among themselves,
+                // then what happened and the settings
+                expect(await nav.locator('[data-nav]').evaluateAll((es) => es.map((e) => e.getAttribute('data-nav')))).toEqual(['programs', 'variables', 'devices', 'links', 'activity', 'settings']);
                 // every place has an icon: the rail shows nothing else
-                await expect(nav.locator('[data-nav] svg')).toHaveCount(5);
+                await expect(nav.locator('[data-nav] svg')).toHaveCount(6);
                 await expect(footEntry(page, 'help')).toBeVisible();
                 const before = await boxes(page);
                 expect(before.pageWidth).toBe(before.windowWidth);

@@ -21,9 +21,10 @@
     import SettingsTab from './SettingsTab.svelte';
     import TriggersTab from './TriggersTab.svelte';
     import VariablesTab from './VariablesTab.svelte';
+    import DevicesArea from './devices/DevicesArea.svelte';
     import {ApiError, del, get, post, put, upload} from './api.js';
     import {docUrl} from './help.js';
-    import {iconActivity, iconAssistant, iconLinks, iconPrograms, iconSettings, iconVariables} from './nav-icons.js';
+    import {iconActivity, iconAssistant, iconDevices, iconLinks, iconPrograms, iconSettings, iconVariables} from './nav-icons.js';
     import {OWN_HASH, parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {linksQueryString, parseLinksQuery, sameLinksQuery} from './links.js';
     import {loadPrefs} from './prefs.svelte.js';
@@ -34,7 +35,7 @@
     const notices = new NoticesStore();
     // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
     // the import; #/programs/<key>: a program); an address the page does not know is the start
-    const TAB_IDS = ['programs', 'links', 'variables', 'schedule', 'triggers', 'history', 'import', 'settings'];
+    const TAB_IDS = ['programs', 'links', 'variables', 'devices', 'schedule', 'triggers', 'history', 'import', 'settings'];
     const START: Route = {tab: 'programs', item: ''};
     const first = parseRoute(location.hash, TAB_IDS) ?? START;
     let tab = $state(first.tab);
@@ -225,6 +226,11 @@
         if (to !== tab) show({tab: to, item: to === 'history' ? historyProgram : ''});
         // (the links tab's button shows its list, also from a link or an output)
         else if (to === 'links' && linkOpen) show({tab: to, item: ''});
+        // (an area's place shows its start again: the area follows the address)
+        else if (OWN_HASH.includes(to) && location.hash !== '#/' + to) {
+            history.pushState(history.state, '', '#/' + to);
+            hash = location.hash;
+        }
     }
     // shows what a route names: a tab, and the program it has open (the Programs tab shows its
     // list again when it is come back to; the History keeps its program)
@@ -373,8 +379,9 @@
             : [
                   {id: 'programs', label: t('Programs'), icon: iconPrograms, href: '#/programs'},
                   {id: 'variables', label: t('System variables'), icon: iconVariables, href: '#/variables', ...(alarms > 0 ? {badge: alarms, badgeTone: 'danger' as const} : {})},
-                  // the place for the devices (device management moves into Logic, D-129) goes
-                  // here, between what Logic decides and what the devices do among themselves
+                  // the devices (device management moved into Logic, D-129): between what Logic
+                  // decides and what the devices do among themselves
+                  {id: 'devices', label: t('Devices'), icon: iconDevices, href: '#/devices'},
                   {id: 'links', label: t('Direct links'), icon: iconLinks, href: '#/links'},
                   {id: 'activity', label: t('Activity'), icon: iconActivity, href: '#/' + lastActivity},
                   {id: 'settings', label: t('Settings'), icon: iconSettings, href: '#/' + lastSettings},
@@ -486,6 +493,8 @@
             <TriggersTab {overview} bind:query={triggerQuery} onopen={openIn} />
         {:else if tab === 'history'}
             <HistoryTab {overview} bind:program={historyProgram} bind:query={historyQuery} onopen={openIn} />
+        {:else if tab === 'devices'}
+            <DevicesArea bind:hash />
         {:else if tab === 'settings'}
             <SettingsTab {overview} onsave={saveSettings} onchanged={refresh} onassistant={assistantChanged} />
         {:else}

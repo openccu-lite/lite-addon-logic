@@ -81,6 +81,12 @@ export const TOPICS = [
     'import-what',
     'import-report',
     'file-rules',
+    // the devices area (D-129)
+    'devices',
+    'device-settings',
+    'device-states',
+    'device-inbox',
+    'device-rooms',
 ] as const;
 export type Topic = (typeof TOPICS)[number];
 

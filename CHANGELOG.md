@@ -8,6 +8,17 @@
   `LOGIC_CHANNEL` on the variable's device; for the system's Control it is written into the metadata
   (`meta.logic.channel`). On the first start of this version the interface sends one `updateDevice` per assigned
   variable.
+- **Devices** (de: *Geräte*), a new area: every device of every interface in one list with its picture, room,
+  function and state in the WebUI's words, a search, filters (inbox, service messages, update available) and the
+  grouping by room; a device's page with its settings in the WebUI's forms - every value checked before it is
+  transmitted, the channels one after the other with the progress shown -, the blind calibration, its name, room and
+  function with *Undo*, and its direct links. New devices wait in the inbox to be named, with an optional function
+  test; the system's rooms and functions are edited there too, and assigned to many devices at once. The expert view
+  of Settings shows the technical side here as well. A device's row marks a device helper and the system variables
+  assigned to its channels; its page lists them with their values, and the programs that use the device.
+- **One pause between the radio's write commands for everything**: direct links, device settings and the function
+  test take turns per interface, and a program's write keeps the same pause after them.
+- The package carries `THIRD_PARTY_NOTICES`: every Go module and npm package in it, with its licence.
 - **A daemon that hangs is restarted**: the addon asks the system for a watchdog of a minute and says it is alive
   every half minute, each time only after its programs' engine answered (openccu-lite 2.1.0-dev.0 and later).
 - **The daemon reaches the system's API at its own address** (`http://127.0.0.1:8183`, as openccu-lite documents it

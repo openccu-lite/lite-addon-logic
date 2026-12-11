@@ -1,0 +1,7 @@
+name: Fenster Küche offen
+type: bool
+labels:
+  "false": zu
+  "true": offen
+channel: BidCos-RF/LAB0000003:1
+start_value: true

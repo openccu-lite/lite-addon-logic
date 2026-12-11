@@ -8,6 +8,12 @@ export const iconPrograms: IconData = {
     mode: 'stroke',
 };
 
+/** Devices: a device with its antenna. */
+export const iconDevices: IconData = {
+    paths: ['M7 9h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z', 'M12 9V3', 'M9 15h.01', 'M15 15h.01'],
+    mode: 'stroke',
+};
+
 /** Direct links: two chain links. */
 export const iconLinks: IconData = {
     paths: ['M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7', 'M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'],

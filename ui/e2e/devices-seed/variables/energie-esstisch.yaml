@@ -1,0 +1,7 @@
+name: Energie Esstisch
+type: number
+unit: Wh
+helper:
+  kind: energy
+  channel: HmIP-RF/00000000000006:6
+  role: total

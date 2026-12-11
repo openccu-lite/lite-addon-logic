@@ -12,7 +12,7 @@ describe('help links', () => {
     it('use only topics the list names, and the guide has each in both languages', () => {
         const dir = process.cwd() + '/src/';
         const used = new Set<string>();
-        for (const f of readdirSync(dir).filter((f) => f.endsWith('.svelte'))) {
+        for (const f of (readdirSync(dir, {recursive: true}) as string[]).filter((f) => f.endsWith('.svelte'))) {
             for (const m of readFileSync(dir + f, 'utf8').matchAll(/<HelpLink topic="([^"]+)"/g)) used.add(m[1]!);
         }
         for (const u of used) expect(TOPICS as readonly string[]).toContain(u);

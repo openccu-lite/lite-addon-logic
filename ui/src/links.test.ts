@@ -275,6 +275,7 @@ describe('FetchDataSource', () => {
             calls.push(u.slice(u.indexOf('hdc/')));
             if (u.endsWith('manifest.json')) return new Response('{"version":1}');
             if (u.endsWith('easymode-time-selectors.json')) return new Response('{"types":{"T":[]}}');
+            if (u.endsWith('master-forms.json')) return new Response('{"byParamsetId":{"x":{"form":"f"}}}');
             if (u.endsWith('broken.json')) throw new Error('offline');
             return new Response('', {status: 404});
         }) as unknown as typeof fetch;
@@ -289,7 +290,7 @@ describe('FetchDataSource', () => {
         expect(await d.translations('de')).toBeUndefined();
         expect(await d.deviceIcons()).toEqual({});
         expect(await d.timeSelectors()).toEqual({T: []});
-        expect(await d.masterForms()).toEqual({});
+        expect(await d.masterForms()).toEqual({x: {form: 'f'}});
         expect(await d.overrides()).toEqual({});
         expect(await d.file('broken.json')).toBeUndefined();
         expect(calls.filter((c) => c === 'hdc/manifest.json')).toHaveLength(1);

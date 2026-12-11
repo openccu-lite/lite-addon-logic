@@ -14,7 +14,7 @@ Assistant oder ioBroker die besseren Werkzeuge.
 
 Wer von einer CCU kommt, beginnt mit [Umstieg von einer CCU](#from-ccu).
 
-Die Navigation links hat fünf Bereiche: **Programme**, **Systemvariablen**, **[Verknüpfungen](#links)**, **Abläufe** -
+Die Navigation links hat sechs Bereiche: **Programme**, **Systemvariablen**, **[Geräte](#devices)**, **[Verknüpfungen](#links)**, **Abläufe** -
 mit den Reitern **Verlauf**, **Zeitplan** und **Auslöser** - und **Einstellungen** mit dem Reiter **Import**. Unten in
 ihr stehen das Handbuch, die Version, der Assistent, sobald er eingerichtet ist, und das Design. Ein Klick auf den Knopf
 oben in ihr klappt sie zu einer Leiste aus Symbolen ein (der Browser merkt sich die Wahl); in einem schmalen Fenster
@@ -1102,6 +1102,130 @@ Addons ausführen und schreiben kann, ist das, was dieser Abschnitt sagt.
   aufbewahrt. Für solche Aufgaben sind Node-RED (RedMatic), Home Assistant oder ioBroker die richtigen Werkzeuge.
   (Ein Script, das nur einen Befehl ausführt, wird als [Befehl](#command) übernommen.)
 
+## <a id="devices"></a>Geräte
+
+Der Bereich **Geräte** enthält jedes angelernte Gerät des Systems: Homematic, Homematic IP und Homematic Wired in einer
+Liste, dazu die Heizungsgruppen. Er verwendet die Begriffe der WebUI der CCU. Jede Zeile zeigt das Bild des Geräts,
+seinen Namen mit der Bezeichnung darunter, die Typenbezeichnung, Raum, Gewerk und den Zustand. Ein Gerät ohne Namen
+erscheint wie in der WebUI mit Typenbezeichnung und Seriennummer, etwa „HmIP-RFUSB 00000000000007“. Die Namen, Räume
+und Gewerke kommen aus dem System; ändern sie sich dort, zeigt die Liste das sofort, ohne dass Sie die Seite neu laden.
+Ist ein Raum einem Kanal zugeordnet, steht er beim Gerät.
+
+Eine Zeile zeigt auch, was Logic selbst zum Gerät führt: **Helfer**, wenn ein [Gerätehelfer](#helpers) einen seiner
+Kanäle zählt (der Hinweis beim Darüberfahren nennt ihn, das Zeichen führt zu ihm), und die Zahl der
+[Systemvariablen](#variables), die seinen Kanälen zugeordnet sind. Die Seite des Geräts führt sie unter ihrem Kanal
+auf, mit ihrem aktuellen Wert und je einem Verweis. Sie nennt auch die [Programme, die das Gerät verwenden](#program-list-device); „In den Programmen
+zeigen“ öffnet die Programmliste, auf das Gerät eingegrenzt.
+
+Das Suchfeld findet Geräte nach Name, Typenbezeichnung, Seriennummer, Bezeichnung, Raum und Gewerk; mehrere Wörter
+müssen alle passen. Mit „Raum: alle“ und „Gewerk: alle“ grenzen Sie die Liste auf einen Raum oder ein Gewerk ein.
+„Nach Raum“ zeigt die Geräte nach Räumen gruppiert, ein Gerät in jedem seiner Räume, Geräte ohne Raum zuletzt;
+„Liste“ wechselt zurück.
+
+Was Sie einstellen, steht in der Adresse der Seite: Ein Lesezeichen oder ein Neuladen zeigt dieselbe Auswahl.
+„Einstellen“ (am Telefon der Name) öffnet die Seite des Geräts mit Bild, Raum, Gewerk, Zustand und seinen
+Einstellungen (siehe [Gerät einstellen](#device-settings)). Dort benennt „✎“ neben dem Namen das Gerät um (Enter
+übernimmt, Esc bricht ab), und Raum und Gewerk wählen Sie direkt dort; die Kanäle folgen (ein Kanal mit eigenem Namen
+behält ihn). Die Meldung, die eine solche Änderung bestätigt, hat wie die nach „Fertig“ im Posteingang oder nach einer
+Zuordnung in der Liste „Rückgängig“. Unter den Einstellungen führt die Seite die [direkten Verknüpfungen](#links) des
+Geräts auf, jede mit dem Weg in den Verknüpfungseditor; „In den Verknüpfungen zeigen“ öffnet die Liste der
+Verknüpfungen mit denen des Geräts.
+
+Die Tastatur: „/“ setzt den Cursor ins Suchfeld. Enter darin öffnet das Gerät, wenn genau eines passt, und springt
+sonst zum ersten gefundenen; Enter auf einem Namen öffnet es. Esc leert das Suchfeld. Strg+S ist auf der Seite eines
+Geräts „Übernehmen“.
+
+Andere Seiten des Systems verweisen auf ein Gerät unter `/addons/logic/` als `#/devices/<Schnittstelle>/<Seriennummer>`,
+etwa `#/devices/HmIP-RF/00000000000006`; die Adresse eines seiner Kanäle (`…/00000000000006:3`) öffnet das Gerät.
+
+Ist ein Teil des Systems gerade nicht erreichbar, etwa Homematic IP, nennt die Seite das über der Liste. Seine
+Geräte bleiben aus der letzten Abfrage in der Liste, grau und mit dem Zustand „Unbekannt“, bis er wieder antwortet.
+
+Die [Expertenansicht](#links-expert) (*Einstellungen*) gilt auch hier: Die Liste zeigt dann zusätzlich die Spalten
+Seriennummer, Schnittstelle und Übertragungsmodus (Gesichert oder Standard) und führt auch die Geräte anderer
+Schnittstellen; die Seite eines Geräts nennt Seriennummer, Schnittstelle, Übertragungsmodus und die Empfangsstärke
+(RSSI) des Geräts und des Systems, und ihre Einstellungen zeigen jeden Parameter des Geräts und seiner Kanäle - auch
+die, die die Formulare der WebUI nicht anbieten - mit seiner technischen Bezeichnung, dem erlaubten Bereich und dem
+Standardwert. Alles, was nur die Expertenansicht zeigt, trägt das Zeichen „Experte“. Auch dann wird jeder Wert vor dem
+Übertragen geprüft.
+
+### <a id="device-settings"></a>Gerät einstellen
+
+Die Seite eines Geräts zeigt seine Einstellungen untereinander: unter „Gerät“ die des Geräts selbst, darunter jeden
+Kanal („Kanal 1“, „Kanal 2“ …) mit seinem Namen. Es sind die Formulare der WebUI, mit ihren Begriffen und
+Auswahllisten; das Wochenprogramm eines Thermostats hat seinen eigenen Editor. Das Wochenprogramm eines Aktors
+(Schalt-, Dimm- und Rollladenaktoren) bearbeiten Sie in der [Ausgangsansicht](#outputs): hier steht nur, wie viele
+Schaltzeiten es hat, mit „Wochenprogramm bearbeiten“ als Weg dorthin. Hat ein Gerät nichts einzustellen, steht dort
+„Keine Parameter einstellbar“.
+
+Was Sie ändern, wird nicht sofort übertragen. Die Leiste am unteren Rand nennt jede Änderung mit altem und neuem
+Wert; „Übernehmen“ (oder Strg+S) überträgt sie alle auf einmal, „Verwerfen“ nimmt sie zurück. Übertragen werden nur
+die geänderten Werte, und jeder wird vorher geprüft - ein Wert außerhalb des erlaubten Bereichs wird nicht gesendet.
+Die Kanäle gehen nacheinander mit der [Pause zwischen Schreibbefehlen](#pacing) hinaus, damit der Funk nicht
+überlastet wird; die Leiste zeigt währenddessen, wie weit die Übertragung ist, und wartet, wenn gerade eine andere
+Änderung (etwa eine direkte Verknüpfung) an dieselbe Schnittstelle übertragen wird. Danach steht in der Leiste
+„Übertragen“ oder, wenn das Gerät die Daten noch nicht abgeholt hat, „Konfigurationsdaten stehen zur Übertragung an“;
+ein Fehler nennt den Kanal, dessen Werte nicht übertragen wurden, und seine Änderungen bleiben stehen.
+
+„Wie Kanal 1 einstellen“ erscheint bei einem Kanal, der genau dieselben Einstellungen hat wie ein Kanal davor, etwa
+die zweite Taste eines Tasters: Es übernimmt dessen Werte (auch Ihre noch nicht übernommenen Änderungen) als
+Änderungen dieses Kanals.
+
+Warten Konfigurationsdaten auf das Gerät, sagt es der Kopf der Seite, und was für diese Art Gerät zu tun ist (derselbe
+Hinweis wie bei den [direkten Verknüpfungen](#links-pending)). In der Liste steht beim Gerät solange „wartet auf
+Gerät“, was zu tun ist im Hinweis beim Darüberfahren.
+
+Ein Rollladen- oder Jalousieaktor zeigt seine Fahrzeiten unter „Jalousie-Kalibrierung“. Hat er die automatische
+Kalibrierung (die Erkennung der Endlagen ist eingeschaltet und übertragen), startet „Kalibrierfahrt starten“ eine
+Kalibrierfahrt: Der Behang fährt in beide Endlagen, das Gerät misst die Fahrzeiten und speichert sie. Die Fahrt lässt
+sich jederzeit anhalten; danach liest die Seite die gemessenen Fahrzeiten vom Gerät.
+
+### <a id="device-states"></a>Zustand und Filter
+
+Der Zustand nennt die wichtigste Servicemeldung des Geräts mit den Worten der WebUI, etwa
+„Gerätekommunikation gestört“, „Batterieladezustand gering“ oder „Konfigurationsdaten stehen zur Übertragung an“;
+steht eine neue Firmware bereit, „Update verfügbar“; sonst „In Ordnung“. Hat ein Gerät mehrere Meldungen, zeigt der
+Hinweis beim Darüberfahren alle.
+
+Die Filter über der Liste zählen mit:
+
+- **Alle** - jedes Gerät;
+- **Posteingang** - Geräte, die noch keinen Namen haben, meist gerade angelernte;
+- **Servicemeldungen** - Geräte mit mindestens einer Servicemeldung;
+- **Update verfügbar** - Geräte, für die eine neuere Firmware bereitsteht.
+
+### <a id="device-inbox"></a>Posteingang
+
+Geräte ohne Namen - meist gerade angelernte - stehen im Posteingang über der Liste. Für jedes tragen Sie dort einen
+Namen ein und wählen Raum und Gewerk. Lassen Sie den Namen leer, behält das Gerät den Namen der WebUI aus
+Typenbezeichnung und Seriennummer.
+
+Die Kanäle übernehmen Name, Raum und Gewerk des Geräts: Ein Kanal heißt danach wie das Gerät mit seiner Nummer, etwa
+„Licht Flur:3“, und liegt im selben Raum und Gewerk. Unter „Kanäle“ können Sie das abschalten oder einem Kanal einen
+eigenen Namen, Raum oder ein eigenes Gewerk geben; „Wie Gerät“ übernimmt den Wert des Geräts. Hat ein Kanal schon
+einen eigenen Namen, bleibt er.
+
+„Test“ prüft das Gerät, bevor Sie es benennen: Ein Schalt- oder Dimmaktor wird kurz geschaltet und wieder
+zurückgestellt; der Test ist bestanden, wenn das Gerät den neuen Zustand meldet. Bei einem anderen Gerät, etwa einem
+Taster oder Fensterkontakt, wartet die Seite bis zu einer Minute auf eine Meldung - bedienen Sie es in dieser Zeit.
+Ein Rollladenaktor wird dabei nicht bewegt. Der Test ist freiwillig.
+
+„Fertig“ schreibt Namen, Raum und Gewerk ins System; das Gerät verlässt den Posteingang. „Alle fertig“ tut das für
+alle Geräte im Posteingang auf einmal. Die Meldung darüber bietet „Rückgängig“ an, solange die Seite offen ist.
+
+### <a id="device-rooms"></a>Räume und Gewerke
+
+„Räume und Gewerke“ über der Liste öffnet die Räume und Gewerke des Systems. Ein neuer Raum oder ein neues Gewerk
+entsteht mit einem Namen und „Hinzufügen“; „Umbenennen“ ändert den Namen in der Sprache der Seite (war er in beiden
+Sprachen gleich, in beiden); „Löschen“ fragt nach und nennt, wie vielen Geräten der Raum zugeordnet ist - diese
+Zuordnung entfällt, und was darunter liegt, wird mit gelöscht. Jede Änderung lässt sich in der Meldung darüber
+rückgängig machen, solange die Seite offen ist.
+
+Mehreren Geräten auf einmal weisen Sie Raum und Gewerk in der Liste zu: Kreuzen Sie die Geräte an (das Kästchen im
+Kopf der Tabelle wählt alle angezeigten), wählen Sie Raum und Gewerk und „Zuweisen“. „Unverändert“ lässt die
+bisherige Zuordnung, „Kein Raum“ und „Kein Gewerk“ nehmen sie weg. Mit „Auch die Kanäle“ gilt die Zuordnung auch für
+die Kanäle der Geräte, wie es die WebUI kennt. Auch das macht die Meldung rückgängig.
+
 ## <a id="links"></a>Verknüpfungen
 
 Eine **Direktverknüpfung** verbindet zwei Geräte unmittelbar: eine Taste mit einem Licht, einen Fensterkontakt mit
@@ -1226,7 +1350,7 @@ Die **Expertenansicht** (*Einstellungen → Verknüpfungen*) zeigt, was im Allta
 - auf der Seite einer Verknüpfung **alle Werte** von Empfänger und Sender, auch die, die kein Profil kennt, und als
   Profil **Eigene Einstellung (Experte)**.
 
-Sie ändert, was angezeigt wird, nie, was geprüft wird. Die Einstellung gilt für das Benutzerkonto und damit in jedem
+Sie gilt auch für die [Geräte](#devices). Sie ändert, was angezeigt wird, nie, was geprüft wird. Die Einstellung gilt für das Benutzerkonto und damit in jedem
 Browser; eine Sitzung ohne Benutzerkonto (etwa ein API-Token) behält sie in diesem Browser. Ist sie an, steht im
 Reiter **Experte**.
 
@@ -1563,6 +1687,10 @@ vorigen, mit einer **Pause zwischen zweien** – 300 Millisekunden, wenn nichts 
 `pacing_ms` in der Datei). Ein Programm, das zwanzig Rollläden schaltet, oder der Start des Systems wird so nicht zu
 einem Schwall auf dem Funk, der den Duty Cycle aufbraucht. Drahtgebundene und virtuelle Geräte werden nicht gebremst.
 Ein Befehl, den das System ablehnt, wird am Programm gezählt und nicht wiederholt.
+
+Dieselbe Pause gilt für alles, was das Addon an Geräte schreibt: die Schritte einer direkten Verknüpfung, die
+Einstellungen und der Funktionstest eines Geräts. Eine solche Änderung kommt pro Schnittstelle nur eine nach der
+anderen an die Reihe; die Befehle der Programme warten nicht auf ihr Ende, halten aber die Pause zu ihren Befehlen ein.
 
 ### <a id="loop-guard"></a>Schleifenschutz
 Ein Programm, das schreibt, worauf es selbst auslöst, liefe endlos. Ein Programm, das **öfter als 20-mal in 10

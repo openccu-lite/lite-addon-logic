@@ -40,6 +40,8 @@ export class FetchDataSource implements DataSource {
     translations = (language: string) => this.file<Awaited<ReturnType<DataSource['translations']>>>(`translations/${language}.json`);
     deviceIcons = () => this.#or('device-icons.json', {} as Awaited<ReturnType<DataSource['deviceIcons']>>);
     timeSelectors = async () => (await this.file<{types?: Awaited<ReturnType<DataSource['timeSelectors']>>}>('easymode-time-selectors.json'))?.types ?? {};
-    masterForms = () => this.#or('master-forms.json', {});
+    // (the forms are keyed by paramset id below byParamsetId)
+    masterForms = async () =>
+        (await this.file<{byParamsetId?: Awaited<ReturnType<DataSource['masterForms']>>}>('master-forms.json'))?.byParamsetId ?? {};
     overrides = () => this.#or('overrides.json', {});
 }

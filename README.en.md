@@ -57,6 +57,8 @@ The system variables, with their values and a computed dew point; the schedule w
 
 The devices' direct links in the [Direct links](docs/en/guide.md#links) tab: each one as a sentence, grouped by sender, receiver or room, and for a channel with virtual channels the [output view](docs/en/guide.md#outputs), which shows what controls it and how its value comes about. Links can be [made, changed, tested and deleted](docs/en/guide.md#links-editor) - one or several senders to one or several receivers, with the profiles of the CCU's interface; when a step fails, everything is undone. Every change is recorded with who, when, before and after in the [changes](docs/en/guide.md#links-journal). A key on another interface than the actuator (an HmIP button and a BidCos-Wired dimmer) controls it through a [bridge](docs/en/guide.md#bridges): short switches, held dims or moves.
 
+The devices themselves in the [Devices](docs/en/guide.md#devices) area: every device of every interface in one list with picture, room, function and state, with a search and filters; a device's [settings](docs/en/guide.md#device-settings) in the WebUI's forms, checked before they are transmitted; names, rooms and functions with undo, the [inbox](docs/en/guide.md#device-inbox) for new devices and the system's [rooms and functions](docs/en/guide.md#device-rooms). A device's page also names what Logic keeps for it: its device helpers, the system variables assigned to its channels and the programs that use it.
+
 ## What is imported
 
 | Comes along | How |

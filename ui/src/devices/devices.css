@@ -1,0 +1,1257 @@
+/* The devices area's own rules on top of occulite-ui's tokens (ported with lite-addon-devices,
+   every class prefixed dev-): the chrome - the controls, the colours light and dark - is the kit's. Nothing changes its box with its state: a cell keeps its
+   width and cuts a long text with an ellipsis (the whole in its tooltip). */
+
+.dev-page {
+    flex: 1;
+    padding: 12px 14px 24px;
+    max-width: 1100px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.dev-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dev-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.dev-title {
+    margin: 0;
+    font-size: 1.15em;
+    font-weight: 600;
+}
+
+.dev-search {
+    width: 16em;
+    max-width: 100%;
+}
+
+.dev-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.dev-table th,
+.dev-table td {
+    padding: 4px 8px;
+    border-bottom: 1px solid var(--hmm-border-muted);
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.dev-table th {
+    background: var(--hmm-header-bg);
+    font-weight: 600;
+}
+
+.dev-table tbody tr:hover {
+    background: var(--hmm-row-hover);
+}
+
+.dev-col-pic {
+    width: 44px;
+}
+.dev-col-type {
+    width: 15%;
+    color: var(--hmm-fg-muted);
+}
+.dev-col-room,
+.dev-col-func {
+    width: 13%;
+}
+.dev-col-state {
+    width: 15.5rem;
+}
+.dev-col-action {
+    width: 7.5rem;
+}
+
+.dev-name {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--hmm-fg);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.dev-name:hover {
+    text-decoration: underline;
+}
+
+.dev-desc {
+    display: block;
+    min-height: 1.2em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.85em;
+    color: var(--hmm-fg-muted);
+}
+
+/* a phone's second line under the name: room and type (the columns are left out there) */
+.dev-phone-sub {
+    display: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.85em;
+    color: var(--hmm-fg-muted);
+}
+
+.dev-set {
+    display: inline-block;
+    text-decoration: none;
+}
+
+/* a device of a part of the system that is down: listed from the last reading, greyed */
+.dev-stale {
+    opacity: 0.55;
+}
+
+.dev-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* the picture: one box whether the system has a picture or not */
+.dev-pic {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: var(--hmm-fg-muted);
+}
+.dev-pic img,
+.dev-pic svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+.dev-pic-large {
+    width: 120px;
+    height: 120px;
+    flex: 0 0 auto;
+}
+
+/* the state: one width for every text, cut with an ellipsis (the whole in the tooltip) */
+.dev-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    width: 14.5rem;
+    max-width: 100%;
+    padding: 2px 10px;
+    border: 1px solid var(--hmm-border-muted);
+    border-radius: 999px;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+.dev-pill-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dev-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--hmm-fg-muted);
+}
+.dev-pill-ok .dev-dot {
+    background: var(--hmm-success, #2e8b57);
+}
+.dev-pill-info .dev-dot {
+    background: var(--hmm-accent, #3b82f6);
+}
+.dev-pill-warn .dev-dot {
+    background: var(--hmm-warning, #d4a017);
+}
+.dev-pill-error .dev-dot {
+    background: var(--hmm-error, #c33);
+}
+
+/* the chips and the selects under the search */
+.dev-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.dev-chips,
+.dev-selects,
+.dev-switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.dev-switch {
+    flex-wrap: nowrap;
+}
+.dev-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--hmm-border);
+    border-radius: 999px;
+    background: var(--hmm-control-bg, transparent);
+    color: var(--hmm-fg);
+    font: inherit;
+    font-size: 0.9em;
+    cursor: pointer;
+}
+.dev-chip-on {
+    border-color: var(--hmm-accent);
+    background: var(--hmm-accent-bg);
+}
+/* a chip's count keeps its width as it changes */
+.dev-count {
+    display: inline-block;
+    min-width: 3ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--hmm-fg-muted);
+}
+.dev-select {
+    max-width: 12em;
+}
+
+.dev-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.dev-group-title {
+    margin: 8px 0 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+/* a device's page */
+.dev-crumbs a {
+    color: var(--hmm-link);
+}
+.dev-head {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+.dev-head-text {
+    min-width: 0;
+}
+.dev-head-text p {
+    margin: 4px 0 8px;
+}
+.dev-facts {
+    display: grid;
+    /* the label column wraps rather than push a phone's page wider (the expert facts' badges) */
+    grid-template-columns: fit-content(50%) minmax(0, 1fr);
+    gap: 4px 12px;
+    margin: 0;
+}
+.dev-facts dt {
+    color: var(--hmm-fg-muted);
+}
+.dev-facts dd {
+    margin: 0;
+}
+
+.dev-banner {
+    margin: 0;
+    padding: 6px 10px;
+    border: 1px solid var(--hmm-error, #c33);
+    border-radius: var(--hmm-radius, 4px);
+}
+
+.dev-app > .dev-banner {
+    margin: 8px 14px 0;
+}
+
+.dev-notice {
+    margin: 0;
+    padding: 6px 10px;
+    border-left: 3px solid var(--hmm-accent);
+    background: var(--hmm-bg-sunken);
+}
+
+.dev-muted {
+    color: var(--hmm-fg-muted);
+}
+
+.dev-helplink {
+    display: inline-grid;
+    place-items: center;
+    width: 1.3em;
+    height: 1.3em;
+    border: 1px solid var(--hmm-border);
+    border-radius: 50%;
+    font-size: 0.75em;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--hmm-link);
+    text-decoration: none;
+    vertical-align: middle;
+}
+
+/* the Posteingang: a section on top of the list (plan §6 flow 2) */
+.dev-inbox {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--hmm-border);
+    border-left: 3px solid var(--hmm-accent);
+    border-radius: var(--hmm-radius, 4px);
+}
+.dev-inbox .dev-bar {
+    justify-content: space-between;
+}
+.dev-inbox-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.dev-inbox-item {
+    border-top: 1px solid var(--hmm-border);
+    padding-top: 8px;
+}
+.dev-inbox-item:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+.dev-inbox-row {
+    display: grid;
+    grid-template-columns: 50px minmax(7em, 10em) minmax(14em, 1fr) 10em 10em 14em auto;
+    grid-template-areas: 'pic type name room func test done';
+    align-items: center;
+    gap: 8px;
+}
+.dev-inbox-row > .dev-pic {
+    grid-area: pic;
+}
+.dev-inbox-type {
+    grid-area: type;
+}
+.dev-inbox-row > .dev-inbox-name {
+    grid-area: name;
+}
+.dev-inbox-row > [data-testid='inbox-room'] {
+    grid-area: room;
+}
+.dev-inbox-row > [data-testid='inbox-function'] {
+    grid-area: func;
+}
+.dev-inbox-test {
+    grid-area: test;
+}
+.dev-done {
+    grid-area: done;
+}
+.dev-inbox-type {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.dev-inbox-typename {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dev-inbox-name {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.dev-inbox-row .dev-select,
+.dev-channel-table .dev-select {
+    width: 100%;
+    max-width: none;
+}
+.dev-inbox-test {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+/* the button and the result keep their box whatever the test's state */
+.dev-test-button {
+    flex: none;
+    width: 7.5em;
+}
+.dev-test-result {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9em;
+}
+.dev-test-ok {
+    color: var(--hmm-ok, #2a7);
+}
+.dev-test-no-answer,
+.dev-test-failed {
+    color: var(--hmm-error, #c33);
+}
+.dev-done {
+    width: 7em;
+}
+.dev-inbox-channels {
+    margin: 6px 0 0 58px;
+}
+.dev-inbox-channels summary {
+    cursor: pointer;
+    color: var(--hmm-link);
+}
+.dev-inbox-inherit {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 6px 0;
+}
+.dev-channel-table td {
+    padding: 3px 6px 3px 0;
+}
+.dev-channel-no {
+    white-space: nowrap;
+    width: 6em;
+}
+.dev-notice-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.dev-notice-row > span {
+    flex: 1;
+    min-width: 0;
+}
+.dev-close {
+    border: 0;
+    background: none;
+    color: var(--hmm-fg);
+    font-size: 1.2em;
+    cursor: pointer;
+}
+/* the Posteingang's rows follow the width they have - the page's or the teach-in dialog's */
+.dev-inbox {
+    container-type: inline-size;
+}
+@container (max-width: 1060px) {
+    .dev-inbox-row {
+        grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) auto;
+        grid-template-areas: 'pic type name name' '. room func done' '. test test .';
+    }
+}
+@container (max-width: 500px) {
+    .dev-inbox-row {
+        grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas: 'pic type type' 'name name name' 'room room func' 'test test done';
+    }
+    .dev-inbox-row > [data-testid='inbox-room'] {
+        grid-column: 1 / 3;
+    }
+    .dev-inbox-channels {
+        margin-left: 0;
+    }
+    .dev-channel-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        padding: 4px 0;
+    }
+    .dev-channel-table td {
+        padding: 0;
+    }
+    .dev-channel-no,
+    .dev-channel-table td:nth-child(2) {
+        grid-column: 1 / -1;
+        width: auto;
+    }
+}
+
+/* the teach-in dialog (D-16): a section per radio type */
+.dev-teach-in.hmm-button {
+    background: var(--hmm-accent);
+    border-color: var(--hmm-accent);
+    color: var(--hmm-accent-fg);
+    text-decoration: none;
+}
+.dev-ti {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.dev-ti-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hmm-border-muted);
+}
+.dev-ti-title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+.dev-ti-mode {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+/* the countdown and the buttons keep their box whatever the mode's state */
+.dev-ti-count {
+    flex: 1;
+    min-width: 12em;
+    font-variant-numeric: tabular-nums;
+}
+.dev-ti-active {
+    color: var(--hmm-ok, #2a7);
+    font-weight: 600;
+}
+.dev-ti-start {
+    width: 13em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dev-ti-stop {
+    width: 7em;
+}
+.dev-ti-hint {
+    margin: 0;
+    font-size: 0.9em;
+}
+.dev-ti-code,
+.dev-ti-keyform {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+.dev-ti-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.9em;
+}
+.dev-ti-code .dev-ti-field:first-child input {
+    width: 17em;
+}
+.dev-ti-code .dev-ti-field:nth-child(2) input {
+    width: 19em;
+}
+.dev-ti-add {
+    width: 7em;
+}
+/* the scanner first: the way a phone teaches devices in; its note keeps one line, failed or not */
+.dev-ti-scan {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.dev-ti-scan-note {
+    margin: 0;
+    min-height: 1.4em;
+    font-size: 0.9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dev-ti-codes {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.dev-ti-coderow {
+    display: grid;
+    grid-template-columns: 15em minmax(0, 1fr) 7em;
+    align-items: center;
+    gap: 8px;
+}
+.dev-ti-sgtin {
+    font-family: var(--hmm-font-mono, monospace);
+    font-size: 0.9em;
+}
+.dev-ti-codestate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9em;
+}
+.dev-ti-paired {
+    color: var(--hmm-ok, #2a7);
+}
+.dev-ti-failed,
+.dev-ti-failure {
+    color: var(--hmm-error, #c33);
+}
+.dev-ti-mismatch {
+    padding: 8px 10px;
+    border-left: 3px solid var(--hmm-warn, #a60);
+    background: var(--hmm-bg-sunken);
+}
+.dev-ti-mismatch p {
+    margin: 4px 0 8px;
+}
+.dev-ti-subtitle {
+    margin: 8px 0 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+.dev-ti-expert .dev-ti-keyform {
+    margin-top: 6px;
+}
+.dev-ti-foot {
+    flex: 1;
+    font-size: 0.9em;
+}
+@media (max-width: 520px) {
+    .dev-ti-code .dev-ti-field,
+    .dev-ti-code .dev-ti-field input,
+    .dev-ti-keyform .dev-ti-field,
+    .dev-ti-keyform .dev-ti-field input {
+        width: 100% !important;
+        box-sizing: border-box;
+    }
+    .dev-ti-coderow {
+        grid-template-columns: minmax(0, 1fr) 7em;
+    }
+    /* on a phone the scanner's buttons are the main way: wide and easy to hit */
+    .dev-ti-scan .qr-buttons .hmm-button {
+        flex: 1 1 100%;
+        min-height: 44px;
+        align-content: center;
+    }
+    /* the countdown on a line of its own, the two buttons share the next */
+    .dev-ti-mode .dev-ti-count {
+        flex: 1 1 100%;
+    }
+    .dev-ti-add {
+        width: 100%;
+    }
+    .dev-ti-codestate {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        white-space: normal;
+    }
+    .dev-ti-start {
+        flex: 1;
+    }
+    .dev-ti-foot {
+        display: none;
+    }
+    /* "Geräte anlernen" floats at the bottom right (plan §5.4) */
+    .dev-teach-in.hmm-button {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        z-index: 5;
+        padding: 10px 16px;
+        border-radius: 22px;
+        box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+    }
+}
+
+/* the selection and the bulk assignment */
+.dev-col-check {
+    width: 28px;
+    text-align: center;
+}
+.dev-assign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--hmm-accent);
+    border-radius: var(--hmm-radius, 4px);
+}
+.dev-assign .dev-select {
+    max-width: none;
+}
+.dev-assign-count {
+    min-width: 7em;
+    font-weight: 600;
+}
+.dev-assign-channels {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+}
+.dev-taxonomy-link {
+    margin-left: auto;
+    margin-right: 8px;
+    text-decoration: none;
+}
+
+/* the rooms and functions */
+.dev-taxonomy {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+}
+.dev-taxonomy-list ul {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
+}
+.dev-node {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6.5em 8.5em 8.5em;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--hmm-border);
+}
+.dev-node-new {
+    grid-template-columns: minmax(0, 1fr) 8.5em;
+    border-bottom: 0;
+}
+.dev-node:has(.dev-node-input):not(.dev-node-new) {
+    grid-template-columns: minmax(0, 1fr) 8.5em 8.5em;
+}
+.dev-node-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.dev-node-count {
+    font-size: 0.9em;
+    white-space: nowrap;
+}
+.dev-node-input {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+.dev-node-button {
+    width: 100%;
+}
+.dev-notice-error {
+    border-left-color: var(--hmm-error, #c33);
+}
+
+/* a phone: the table becomes rows of picture, name, room and state (plan §5.4) */
+@media (max-width: 520px) {
+    .dev-page {
+        padding: 10px 8px 20px;
+    }
+    .dev-search {
+        width: 100%;
+    }
+    .dev-guide {
+        font-size: 0.9em;
+    }
+    .dev-table thead {
+        display: none;
+    }
+    .dev-col-type,
+    .dev-col-room,
+    .dev-col-func,
+    .dev-col-action,
+    .dev-desc {
+        display: none;
+    }
+    .dev-phone-sub {
+        display: block;
+    }
+    .dev-col-state {
+        width: 9.5rem;
+    }
+    .dev-col-state .dev-pill {
+        width: 100%;
+    }
+    .dev-head {
+        flex-direction: column;
+    }
+    .dev-head-text {
+        align-self: stretch;
+    }
+    .dev-node,
+    .dev-node:has(.dev-node-input):not(.dev-node-new) {
+        grid-template-columns: minmax(0, 1fr) 7.5em 7.5em;
+    }
+    .dev-node-new {
+        grid-template-columns: minmax(0, 1fr) 7.5em;
+    }
+    .dev-node-count {
+        display: none;
+    }
+    .dev-taxonomy-link {
+        margin: 0;
+    }
+    .dev-inbox {
+        padding: 8px;
+    }
+}
+
+/* the device firmware (mockup 4): the versions, the selection's button beside the chips */
+.dev-col-fw {
+    width: 7.5rem;
+    font-variant-numeric: tabular-nums;
+}
+.dev-fw-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+/* the count keeps its room, so the button does not move when the selection changes */
+.dev-fw-count {
+    min-width: 7em;
+    text-align: right;
+}
+.dev-fw-source a {
+    margin-left: 4px;
+}
+@media (max-width: 520px) {
+    .dev-fw-table .dev-col-fw {
+        display: none;
+    }
+    .dev-fw-table .dev-fw-hint {
+        display: block;
+    }
+}
+
+/* the heating groups */
+.dev-groups-link {
+    margin-right: 8px;
+    text-decoration: none;
+}
+.dev-group-new {
+    margin-left: auto;
+}
+.dev-col-gtype {
+    width: 30%;
+}
+.dev-col-gdevice {
+    width: 9rem;
+}
+.dev-col-gactions {
+    width: 15rem;
+}
+.dev-table td.dev-col-gactions {
+    overflow: visible;
+}
+.dev-group-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+.dev-group-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.dev-group-form .dev-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.dev-group-lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+}
+.dev-group-lists ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.dev-group-member {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--hmm-border-muted);
+}
+.dev-group-member > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (max-width: 520px) {
+    .dev-groups-link {
+        margin: 0;
+    }
+    .dev-col-gdevice,
+    .dev-col-gtype {
+        display: none;
+    }
+    .dev-col-gactions {
+        width: 12.5rem;
+    }
+}
+
+/* --- the expert mode's switch and mark (decision D-7) --- */
+
+.dev-expert-badge {
+    display: inline-block;
+    padding: 0 6px;
+    border: 1px solid var(--hmm-warn);
+    border-radius: 3px;
+    color: var(--hmm-warn);
+    font-size: 0.8em;
+    line-height: 1.5;
+}
+
+/* --- Gerät einstellen: blocks per paramset, and the save bar that is always there --- */
+.dev-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 18px;
+}
+.dev-set-section {
+    margin: 0;
+    font-size: 1.05rem;
+    border-bottom: 1px solid var(--hmm-border-muted);
+    padding-bottom: 4px;
+}
+.dev-set-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+.dev-set-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    border-bottom: 1px solid var(--hmm-border-muted);
+    padding-bottom: 4px;
+}
+.dev-set-title {
+    margin: 0;
+    font-size: 1rem;
+    min-width: 0;
+}
+.dev-set-name {
+    font-weight: normal;
+    color: var(--hmm-fg-muted);
+}
+.dev-set-tech {
+    color: var(--hmm-fg-muted);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+}
+.dev-set-copy {
+    margin-left: auto;
+}
+.dev-pending {
+    margin-bottom: 12px;
+}
+/* homematic-device-config's compact pill inside the state pill's box: the box is the state pill's,
+   so a row keeps its size when the data waits and when it has been taken */
+.dev-pill.dev-pill-pending .hdc-pending-pill {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+}
+.dev-savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--hmm-border);
+    background: var(--hmm-header-bg);
+}
+/* one line for every state: the changes, the answer, or nothing - cut, the whole in its tooltip */
+.dev-savebar-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.dev-savebar-dot {
+    color: var(--hmm-warn);
+}
+.dev-savebar-failed {
+    color: var(--hmm-error);
+}
+.dev-savebar .hmm-button {
+    flex: 0 0 auto;
+}
+/* an actuator's week program: a summary and the way into Logic (D-21) */
+.dev-weekprog {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-height: 36px;
+    padding: 8px 10px;
+    border: 1px solid var(--hmm-border-muted);
+    border-radius: 6px;
+}
+.dev-weekprog-title {
+    font-weight: 600;
+}
+.dev-weekprog-count {
+    flex: 1 1 auto;
+}
+.dev-weekprog-action {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+}
+/* how far a save is: a line along the bar's top edge, outside the flow, so nothing moves */
+.dev-savebar-meter {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 2px;
+    background: var(--hmm-accent);
+    transform-origin: left;
+    transition: transform 0.2s ease-out;
+    pointer-events: none;
+}
+
+@media (max-width: 520px) {
+    .dev-set-copy {
+        margin-left: 0;
+    }
+}
+
+/* a device's actions: the "⋯" menu, the delete and the exchange (plan §9.4) */
+.dev-head-text {
+    flex: 1;
+}
+.dev-head-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+.dev-head-row .dev-title {
+    flex: 1;
+    min-width: 0;
+}
+/* the name, changed in place: the field and its buttons in the heading's line */
+.dev-naming {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.dev-name-input {
+    flex: 1 1 12em;
+    min-width: 0;
+    font: inherit;
+}
+.dev-rename {
+    border: 0;
+    background: none;
+    color: var(--hmm-fg-muted);
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.9em;
+}
+.dev-rename:hover,
+.dev-rename:focus-visible {
+    color: var(--hmm-fg);
+}
+.dev-facts .dev-select {
+    max-width: 100%;
+}
+.dev-more {
+    flex: none;
+    width: 2.4em;
+    padding-left: 0;
+    padding-right: 0;
+    font-weight: 700;
+    line-height: 1;
+}
+.dev-deferred {
+    border-left-color: var(--hmm-warn, #d4a017);
+}
+.dev-rm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.dev-rm p {
+    margin: 0;
+}
+.dev-rm-device {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.dev-rm-list {
+    margin: 4px 0 0;
+    padding-left: 1.2em;
+    overflow-wrap: anywhere;
+}
+.dev-rm-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.dev-rm-options legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-weight: 600;
+}
+.dev-rm-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--hmm-border-muted);
+    border-radius: var(--hmm-radius, 4px);
+    cursor: pointer;
+}
+.dev-rm-option:has(input:checked) {
+    border-color: var(--hmm-accent);
+    background: var(--hmm-accent-bg);
+}
+.dev-rm-option > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.dev-rm-candidate {
+    align-items: center;
+}
+.dev-rm-call code {
+    overflow-wrap: anywhere;
+}
+/* the summary keeps its two lines while nothing is chosen, and never takes more */
+.dev-rm-confirm {
+    display: -webkit-box;
+    height: 2.8em;
+    overflow: hidden;
+    line-height: 1.4em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+/* "Löschen" and "Erneut löschen" in one box */
+.dev-rm-go {
+    min-width: 9.5em;
+}
+
+.dev-col-expert {
+    white-space: nowrap;
+}
+
+/* the settings' forms on a phone: the label column of homematic-device-config's rows takes at most
+   two fifths of the width, so a select or a number keeps room beside it */
+@media (max-width: 599px) {
+    .dev-settings {
+        --hmm-form-label-width: minmax(0, 40%);
+        --hmm-form-column-gap: 0.5rem;
+    }
+}
+
+/* a device's direct device connections (read-only; Logic edits them) */
+.dev-links {
+    margin-top: 20px;
+}
+.dev-links-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+.dev-links-action {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+}
+.dev-links-list {
+    margin: 6px 0;
+    padding-left: 1.2em;
+}
+.dev-links-list li {
+    overflow-wrap: anywhere;
+}
+
+/* Logic's own references in a device's row and on its page: a helper, the channels' variables */
+.dev-marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.dev-mark {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 6px;
+    border: 1px solid var(--hmm-border);
+    border-radius: 999px;
+    color: var(--hmm-fg-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-decoration: none;
+}
+
+.dev-mark:hover {
+    color: var(--hmm-fg);
+    border-color: var(--hmm-accent);
+}
+
+.dev-refs-list {
+    margin: 4px 0 8px;
+    padding-left: 1.2rem;
+}
+
+.dev-refs-channel {
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.dev-refs-value {
+    margin-left: 0.5rem;
+    color: var(--hmm-fg-muted);
+}

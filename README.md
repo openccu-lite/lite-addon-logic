@@ -56,6 +56,8 @@ Die Systemvariablen, mit ihren Werten und einem berechneten Taupunkt; der Zeitpl
 
 Die Direktverknüpfungen der Geräte im Reiter [Verknüpfungen](docs/de/handbuch.md#links): jede als Satz, nach Sender, Empfänger oder Raum gruppiert, und für einen Kanal mit virtuellen Kanälen die [Ausgangsansicht](docs/de/handbuch.md#outputs), die zeigt, was ihn steuert und wie sich sein Wert ergibt. Verknüpfungen lassen sich [anlegen, ändern, testen und löschen](docs/de/handbuch.md#links-editor) - ein oder mehrere Sender auf einen oder mehrere Empfänger, mit den Profilen der CCU-Oberfläche; schlägt ein Schritt fehl, wird alles zurückgenommen. Jede Änderung steht mit wer, wann, vorher und nachher in den [Änderungen](docs/de/handbuch.md#links-journal). Eine Taste an einer anderen Schnittstelle als der Aktor (ein HmIP-Taster und ein BidCos-Wired-Dimmer) steuert ihn über eine [Brücke](docs/de/handbuch.md#bridges): kurz schaltet, lang dimmt oder fährt.
 
+Die Geräte selbst im Bereich [Geräte](docs/de/handbuch.md#devices): alle Geräte aller Schnittstellen in einer Liste mit Bild, Raum, Gewerk und Zustand, mit Suche und Filtern; die [Einstellungen](docs/de/handbuch.md#device-settings) eines Geräts mit den Formularen der WebUI, vor dem Übertragen geprüft; Namen, Räume und Gewerke mit Rückgängig, der [Posteingang](docs/de/handbuch.md#device-inbox) für neue Geräte und die [Räume und Gewerke](docs/de/handbuch.md#device-rooms) des Systems. Die Seite eines Geräts nennt auch, was Logic dazu führt: seine Gerätehelfer, die seinen Kanälen zugeordneten Systemvariablen und die Programme, die es verwenden.
+
 ## Was übernommen wird
 
 | Kommt mit | Wie |
