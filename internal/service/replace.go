@@ -303,3 +303,45 @@ func (s *Service) Using(iface, address string) (programs, variables []Use) {
 	sort.Slice(variables, func(a, b int) bool { return variables[a].Key < variables[b].Key })
 	return programs, variables
 }
+
+// Assigned is a system variable assigned to a channel: its own assignment, or its device
+// helper's channel (model.Variable.BoundChannel).
+type Assigned struct {
+	Key  string        `json:"key"`
+	Name string        `json:"name"`
+	Type model.VarType `json:"type"`
+	// Channel is "Interface/ADDRESS:CHANNEL".
+	Channel string `json:"channel"`
+}
+
+// AssignedVariables answers the variables assigned to a channel of a device, sorted by channel,
+// then name: address is "ADDRESS" (any channel of the device) or "ADDRESS:CHANNEL"; iface ""
+// matches any interface, and address "" every assigned variable (one call for a list of devices).
+func (s *Service) AssignedVariables(iface, address string) []Assigned {
+	addr, channel, oneChannel := strings.Cut(address, ":")
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []Assigned{}
+	for key, v := range s.set.Variables {
+		bound := v.BoundChannel()
+		if bound == "" {
+			continue
+		}
+		i, rest, _ := strings.Cut(bound, "/")
+		a, ch, _ := strings.Cut(rest, ":")
+		if (iface != "" && i != iface) || (addr != "" && a != addr) || (oneChannel && ch != channel) {
+			continue
+		}
+		out = append(out, Assigned{Key: key, Name: v.Name, Type: v.Type, Channel: bound})
+	}
+	sort.Slice(out, func(a, b int) bool {
+		if out[a].Channel != out[b].Channel {
+			return out[a].Channel < out[b].Channel
+		}
+		if x, y := strings.ToLower(out[a].Name), strings.ToLower(out[b].Name); x != y {
+			return x < y
+		}
+		return out[a].Key < out[b].Key
+	})
+	return out
+}

@@ -127,6 +127,7 @@ func New(o Options) http.Handler {
 		handle(api, "GET /api/v1/datapoints", a.datapoints)
 		handle(api, "GET /api/v1/devices/used", a.usedDevices)
 		handle(api, "GET /api/v1/devices/using", a.using)
+		handle(api, "GET /api/v1/devices/assigned", a.assigned)
 		handle(api, "POST /api/v1/devices/replace", a.replaceDevice)
 		handle(api, "POST /api/v1/time/preview", a.timePreview)
 		handle(api, "POST /api/v1/programs/{key}/active", a.setActive)

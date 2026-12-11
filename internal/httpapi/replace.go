@@ -164,6 +164,33 @@ func (a *pageAPI) using(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"device": dev, "name": name, "programs": ps, "variables": vs})
 }
 
+// assigned answers the system variables assigned to a channel, with their values:
+// ?device=Interface/ADDRESS (any of its channels) or Interface/ADDRESS:CHANNEL, or without it
+// every assigned variable - for the device list's count per device in one call, and a device's
+// page under each channel.
+func (a *pageAPI) assigned(w http.ResponseWriter, r *http.Request) {
+	ref := r.URL.Query().Get("device")
+	iface, address := "", ""
+	if ref != "" {
+		if model.ParseChannel(ref) != nil && model.ParseChannel(ref+":0") != nil {
+			addonkit.WriteError(w, http.StatusBadRequest, "invalid", "device must be Interface/ADDRESS or Interface/ADDRESS:CHANNEL")
+			return
+		}
+		iface, address, _ = strings.Cut(ref, "/")
+	}
+	type item struct {
+		service.Assigned
+		Value any `json:"value"`
+	}
+	list := a.svc.AssignedVariables(iface, address)
+	out := make([]item, 0, len(list))
+	for _, v := range list {
+		value, _ := a.svc.Engine().Value(v.Key)
+		out = append(out, item{v, value})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"variables": out})
+}
+
 // usingObject is a program or a variable that names a device.
 type usingObject struct {
 	Key        string   `json:"key"`
