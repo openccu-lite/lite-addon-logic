@@ -115,6 +115,8 @@ describe('the assistant on the page', () => {
         expect(toolText({id: 'a', name: 'unknown_tool', done: true})).toBe('unknown_tool');
         i18n.language = 'de';
         expect(toolText({id: 'a', name: 'dry_run', done: true})).toBe('Probiert ein Programm aus');
+        // a proposal's line says it in words too
+        expect(toolText({id: 'a', name: 'propose_program', desc: 'Markise bei Wind', done: true})).toBe('Schlägt ein Programm vor: Markise bei Wind');
     });
 
     it('builds the conversation from its events, once each', () => {

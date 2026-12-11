@@ -368,6 +368,15 @@ const TOOL_WORDS: Record<string, string> = {
     get_versions: 'Reads the versions',
     read_handbook: 'Reads the guide',
     get_device_history: 'Reads the recorded values',
+    list_links: 'Lists the direct links',
+    get_link: 'Reads a direct link',
+    link_candidates: 'Looks for link profiles',
+    get_output_logic: "Reads an output's virtual channels",
+    propose_program: 'Proposes a program',
+    propose_variable: 'Proposes a system variable',
+    propose_links: 'Proposes direct links',
+    remember: 'Keeps a note',
+    forget: 'Forgets a note',
 };
 
 /** One item of the conversation as it is shown. */

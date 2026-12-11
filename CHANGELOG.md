@@ -77,6 +77,8 @@
   English on the German page. They are now shown in the page's language, older entries included; so are the history's
   entries of imports, device helpers and changes made outside the page.
 - The German guide addressed the reader as "du" in two places; it says "Sie" throughout now.
+- The assistant's line for a proposal, a link question or a note showed the tool's raw name ("propose_program: …");
+  every step is now said in words, as the reading steps were.
 
 ## [1.0.0-beta.10] - 2026-12-11
 
