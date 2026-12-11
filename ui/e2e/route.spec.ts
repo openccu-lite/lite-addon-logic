@@ -82,6 +82,27 @@ test('a program that is open is in the address: a link opens it, back is the lis
     await other.close();
 });
 
+test('a variable\'s dialog is in the address: a link opens it, closing it and back walk', async ({page}) => {
+    await page.goto('./#/variables/alarm');
+    const dialog = page.getByTestId('variable-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId('page-variables')).toBeVisible();
+    // closed, the address is the list's again - a step of the history
+    await dialog.getByRole('button', {name: 'Cancel'}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => hash(page.url())).toBe('#/variables');
+    await page.goBack();
+    await expect(dialog).toBeVisible();
+    await page.goForward();
+    await expect(dialog).toHaveCount(0);
+    // Edit in a row opens it and names it
+    await page.getByTestId('variable-alarm').getByTestId('variable-edit').click();
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => hash(page.url())).toBe('#/variables/alarm');
+    await page.reload();
+    await expect(dialog).toBeVisible();
+});
+
 test('the history of one program is in the address', async ({page}) => {
     await page.goto('./#/history');
     await page.getByTestId('run-program-filter').selectOption('kurz');
@@ -102,7 +123,7 @@ test('what the address does not know is the start page, put right in place', asy
         ['#/', 'programs', '#/programs'],
         ['#/programs/gibt-es-nicht', 'programs', '#/programs'],
         ['#/history/gibt-es-nicht', 'history', '#/history'],
-        ['#/variables/regen', 'variables', '#/variables'],
+        ['#/variables/gibt-es-nicht', 'variables', '#/variables'],
         ['#import', 'import', '#/import'],
     ] as const) {
         await page.goto('about:blank');

@@ -11,8 +11,15 @@ export interface Route {
     item: string;
 }
 
-/** The tabs that can name a program after them. */
-const WITH_ITEM = ['programs', 'history'];
+/** The tabs that can name a program (or, `#/variables/<key>`, a variable) after them. */
+const WITH_ITEM = ['programs', 'history', 'variables'];
+
+/**
+ * The areas that own what follows their name in the address: `#/devices/…` is the device area's
+ * to read and to write. Its item is that rest as it stands (path and query), and the page never
+ * puts it right - only the area knows its spelling.
+ */
+export const OWN_HASH: readonly string[] = ['devices'];
 
 // The direct links (task 90): `#/links/<interface>/<sender>/<receiver>` is one link,
 // `#/outputs/<interface>/<output>` the output view - shown in the links tab, so its item is
@@ -47,6 +54,7 @@ export function parseRoute(hash: string, tabs: readonly string[]): Route | null 
         return {tab: 'links', item: more.length === 0 && (id || !item) ? (id ? 'bridges/' + id : 'bridges') : ''};
     }
     if (!tabs.includes(tab)) return null;
+    if (OWN_HASH.includes(tab)) return {tab, item: hash.replace(/^#\/?/, '').slice(tab.length).replace(/^\//, '')};
     if (tab === 'links') {
         if (item === 'new' && more.length === 0) return {tab, item: 'new' + query};
         if (item === 'journal' && more.length === 0) return {tab, item: 'journal'};
@@ -58,6 +66,7 @@ export function parseRoute(hash: string, tabs: readonly string[]): Route | null 
 
 /** The hash for a route. */
 export function routeHash(route: Route): string {
+    if (OWN_HASH.includes(route.tab)) return `#/${route.tab}` + (route.item ? (route.item.startsWith('?') ? '' : '/') + route.item : '');
     if (route.tab === 'links' && (route.item === 'journal' || route.item === 'new' || route.item.startsWith('new?'))) return '#/links/' + route.item;
     if (route.tab === 'links' && route.item) {
         // (an address's colon stays as it is: `#/links/HmIP-RF/0001…:1/0002…:3`)

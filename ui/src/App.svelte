@@ -24,7 +24,7 @@
     import {ApiError, del, get, post, put, upload} from './api.js';
     import {docUrl} from './help.js';
     import {iconActivity, iconAssistant, iconLinks, iconPrograms, iconSettings, iconVariables} from './nav-icons.js';
-    import {parseRoute, routeHash, sameRoute, type Route} from './route.js';
+    import {OWN_HASH, parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {linksQueryString, parseLinksQuery, sameLinksQuery} from './links.js';
     import {loadPrefs} from './prefs.svelte.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
@@ -49,6 +49,11 @@
     // page's way in), and the link or output open (#/links/<iface>/<sender>/<receiver>, #/outputs/…)
     let linksQuery = $state(parseLinksQuery(first.tab === 'links' && !first.item ? location.hash : ''));
     let linkOpen = $state(first.tab === 'links' ? first.item : '');
+    // a variable's dialog open (#/variables/<key>: the device area's marks lead there)
+    let variableOpen = $state(first.tab === 'variables' ? first.item : '');
+    // the address as it stands, for an area that owns its part of it (route.ts OWN_HASH: the
+    // device area reads #/devices/… itself and writes it with history.pushState/replaceState)
+    let hash = $state(location.hash);
     let version = $state('');
     let loadError = $state('');
     // what this session may do (api/v1/session): administer sees every tab; configure and operate
@@ -94,6 +99,7 @@
         void loadPrefs();
         // back, forward, a link clicked in the same window, a hash typed into the address
         const onHash = () => {
+            hash = location.hash;
             const to = parseRoute(location.hash, TAB_IDS) ?? START;
             // (not while the editor asks whether its changes may go: the page stays where it is)
             if (show(to) && isTableTab(to.tab) && !to.item) {
@@ -233,6 +239,8 @@
         openProgram = to.tab === 'programs' ? to.item : '';
         if (to.tab === 'history') historyProgram = to.item;
         if (to.tab === 'links') linkOpen = to.item;
+        if (to.tab === 'variables') variableOpen = to.item;
+        if (OWN_HASH.includes(to.tab)) areaItem = to.item;
         tab = to.tab;
         return true;
     }
@@ -258,14 +266,27 @@
     // forward walk through them and a reload stays. A page opened without a hash keeps its clean
     // address until the first step; an address the page does not know, or a program that is not
     // there (any more), is put right in place.
-    const route = $derived<Route>({tab, item: tab === 'programs' ? openProgram : tab === 'history' ? historyProgram : tab === 'links' ? linkOpen : ''});
+    // (an area's item is what its part of the address was when the page came to it: it writes the
+    // rest itself, and the effect below leaves an address inside it alone)
+    let areaItem = $state(OWN_HASH.includes(first.tab) ? first.item : '');
+    const route = $derived<Route>({tab, item: tab === 'programs' ? openProgram : tab === 'history' ? historyProgram : tab === 'links' ? linkOpen : tab === 'variables' ? variableOpen : OWN_HASH.includes(tab) ? areaItem : ''});
     // the whole hash: the route, and behind it what the list of that tab shows
     const address = $derived(routeHash(route) + (isTableTab(route.tab) && !route.item ? tableQuery(tables[route.tab]) : route.tab === 'links' && !route.item ? linksQueryString(linksQuery) : ''));
     let inPlace = !!location.hash && parseRoute(location.hash, TAB_IDS) === null;
     $effect(() => {
-        if (overview && route.item && route.tab !== 'links' && !overview.programs.some((p) => p.program.key === route.item)) {
+        // the area keeps its own part of the address: only the way into it is the page's step
+        if (OWN_HASH.includes(route.tab) && parseRoute(location.hash, TAB_IDS)?.tab === route.tab) {
+            inPlace = false;
+            return;
+        }
+        const gone =
+            route.tab === 'variables'
+                ? !overview?.variables.some((v) => v.def.key === route.item)
+                : route.tab !== 'links' && !OWN_HASH.includes(route.tab) && !overview?.programs.some((p) => p.program.key === route.item);
+        if (overview && route.item && gone) {
             inPlace = true;
             if (tab === 'programs') openProgram = '';
+            else if (tab === 'variables') variableOpen = '';
             else historyProgram = '';
             return;
         }
@@ -468,7 +489,7 @@
         {:else if tab === 'settings'}
             <SettingsTab {overview} onsave={saveSettings} onchanged={refresh} onassistant={assistantChanged} />
         {:else}
-            <VariablesTab {overview} bind:table={tables.variables} onsettings={() => go('settings')} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
+            <VariablesTab {overview} bind:table={tables.variables} bind:open={variableOpen} onsettings={() => go('settings')} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
         {/if}
     </main>
     {#if assistantUI.ready}

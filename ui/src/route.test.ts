@@ -18,8 +18,9 @@ describe('parseRoute', () => {
         ['#/programs/t%C3%BCr%20auf', {tab: 'programs', item: 'tür auf'}],
         ['#/programs/%E0%A4%A', {tab: 'programs', item: ''}],
         ['#/history/markise', {tab: 'history', item: 'markise'}],
-        // only the tabs that show one program of many take a name
-        ['#/variables/regen', {tab: 'variables', item: ''}],
+        // a variable's dialog; only the tabs that show one thing of many take a name
+        ['#/variables/regen', {tab: 'variables', item: 'regen'}],
+        ['#/settings/regen', {tab: 'settings', item: ''}],
         ['#/nothing', null],
         ['#/nothing/licht-aus', null],
         ['#/', null],
@@ -93,5 +94,22 @@ describe('the direct links routes', () => {
     ])('%o -> %s', (route, hash) => {
         expect(routeHash(route)).toBe(hash);
         expect(parseRoute(hash, tabs)).toEqual(route);
+    });
+});
+
+describe('an area that owns its part of the address', () => {
+    const tabs = [...TABS, 'devices'];
+    it.each([
+        ['#/devices', ''],
+        ['#/devices/', ''],
+        ['#/devices/HmIP-RF/0001%20A', 'HmIP-RF/0001%20A'],
+        ['#/devices/HmIP-RF/0001?tab=links', 'HmIP-RF/0001?tab=links'],
+        ['#/devices?room=Flur', '?room=Flur'],
+    ])('%s is the area with its rest %s as it stands', (hash, item) => {
+        expect(parseRoute(hash, tabs)).toEqual({tab: 'devices', item});
+        expect(routeHash({tab: 'devices', item})).toBe(hash.replace(/\/$/, ''));
+    });
+    it('is nothing while the page has no such area', () => {
+        expect(parseRoute('#/devices/x', TABS)).toBeNull();
     });
 });

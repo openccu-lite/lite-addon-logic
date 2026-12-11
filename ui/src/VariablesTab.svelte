@@ -25,8 +25,11 @@
         ondeletehelper,
         onrefresh,
         onsettings,
+        open = $bindable(''),
     }: {
         overview: Overview;
+        /** The key of the variable whose dialog is open ('' for none): the address keeps it, `#/variables/<key>`. */
+        open?: string;
         /** The list's sorting, search and column filters: the address keeps them (task 64). */
         table?: TableState;
         onvalue: (key: string, value: Value) => Promise<boolean>;
@@ -43,7 +46,8 @@
     } = $props();
 
     let internal = $state(false);
-    let editing = $state<VariableView | null>(null);
+    // the dialog of the variable the address names (a key that is not there opens none)
+    const editing = $derived(open ? (overview.variables.find((v) => v.def.key === open) ?? null) : null);
     let creating = $state(false);
     let removing = $state<VariableView | null>(null);
     let versionsOf = $state<VariableView | null>(null);
@@ -194,7 +198,7 @@
                     <span class="lgc-cut">{dateTime(v.time, i18n.language)}</span>
                 {:else if !v.system}
                     <span class="lgc-cell-buttons">
-                        <button class="hmm-button" onclick={() => (editing = v)} data-testid="variable-edit">{t('Edit')}</button>
+                        <button class="hmm-button" onclick={() => (open = v.def.key)} data-testid="variable-edit">{t('Edit')}</button>
                         <button class="hmm-button" onclick={() => (removing = v)} disabled={v.users.length > 0} title={v.users.length > 0 ? t('Used by: {programs}', {programs: usersOf(v)}) : ''} data-testid="variable-delete">{t('Delete')}</button>
                     </span>
                 {/if}
@@ -214,11 +218,11 @@
     <VariableDialog
         view={editing}
         variables={overview.variables}
-        onclose={() => { creating = false; editing = null; }}
-        onversions={() => { versionsOf = editing; editing = null; }}
+        onclose={() => { creating = false; open = ''; }}
+        onversions={() => { versionsOf = editing; open = ''; }}
         onsave={async (body) => {
             const error = await onsave(editing?.def.key ?? '', body);
-            if (!error) { creating = false; editing = null; }
+            if (!error) { creating = false; open = ''; }
             return error;
         }}
     />
