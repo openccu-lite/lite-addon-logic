@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Which programs use a device**: `#/programs?device=<interface>/<address>` narrows the program list to the programs
+  that name the device or one of its channels (with `:<channel>` to one channel), with the device's name on top and
+  **✕** for all programs again. Other software asks the interface: `listProgramsUsing(address)` answers the programs
+  with what each names of the device - Devices, the device addon, lists them before it deletes a device.
 - **A Direct links tab** (de: *Verknüpfungen*): the devices' direct links, each as a sentence with its profile and
   times, grouped by sender, receiver or room, with a search and marks for links with errors, pending configuration,
   expert profiles and the virtual channel they act on. A link opens with all its values; `#/links?device=…` opens

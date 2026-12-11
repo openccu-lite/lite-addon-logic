@@ -83,3 +83,13 @@ func (b ServiceBackend) Run(key string, then bool) error {
 	}
 	return b.Svc.Engine().RunProgram(key, mode)
 }
+
+// ProgramsUsing answers the programs that name a device or one of its channels.
+func (b ServiceBackend) ProgramsUsing(iface, address string) []Use {
+	programs, _ := b.Svc.Using(iface, address)
+	out := make([]Use, 0, len(programs))
+	for _, u := range programs {
+		out = append(out, Use{Key: u.Key, Datapoints: u.Datapoints})
+	}
+	return out
+}

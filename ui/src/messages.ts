@@ -23,6 +23,9 @@ export const MESSAGES: Catalogue = {
     // the program list
     "There are no programs yet. Programs of a CCU come in through the import.": {de: "Es gibt noch keine Programme. Programme einer CCU kommen über den Import.", en: "There are no programs yet. Programs of a CCU come in through the import."},
     "State": {de: "Zustand", en: "State"},
+    "Device: {name}": {de: "Gerät: {name}", en: "Device: {name}"},
+    "Show all programs": {de: "Alle Programme zeigen", en: "Show all programs"},
+    "No program uses this device.": {de: "Kein Programm verwendet dieses Gerät.", en: "No program uses this device."},
     "Name": {de: "Name", en: "Name"},
     "Triggered by": {de: "Auslöser", en: "Triggered by"},
     "Last run": {de: "Letzte Ausführung", en: "Last run"},

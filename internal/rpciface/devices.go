@@ -104,6 +104,9 @@ type Backend interface {
 	// Run evaluates a program (then false), or runs its first DANN without looking at the
 	// conditions (then true: the CCU's "Start").
 	Run(key string, then bool) error
+	// ProgramsUsing answers the programs that name a device or one of its channels (address
+	// "ADDRESS" or "ADDRESS:CHANNEL"; iface "" for any interface), sorted by key.
+	ProgramsUsing(iface, address string) []Use
 }
 
 // param is one datapoint's description.

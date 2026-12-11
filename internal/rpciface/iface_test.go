@@ -34,6 +34,17 @@ type fake struct {
 	fail   error
 	// origins: what the imports' records say (none unless a test sets it)
 	origins importer.Origins
+	// uses: what ProgramsUsing answers (nothing unless a test sets it)
+	uses func(iface, address string) []Use
+}
+
+func (f *fake) ProgramsUsing(iface, address string) []Use {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.uses == nil {
+		return nil
+	}
+	return f.uses(iface, address)
 }
 
 func (f *fake) Origins() importer.Origins {

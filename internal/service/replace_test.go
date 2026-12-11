@@ -90,6 +90,36 @@ func TestReplaceDevice(t *testing.T) {
 		t.Errorf("the other device's use: %+v", u)
 	}
 
+	// which programs and variables use a device, or one of its channels (task 83)
+	keys := func(us []Use) []string {
+		out := []string{}
+		for _, u := range us {
+			out = append(out, u.Key)
+		}
+		return out
+	}
+	for _, c := range []struct {
+		iface, address string
+		programs, vars []string
+	}{
+		{"HmIP-RF", "000A1B2C3D4E03", []string{"alles"}, []string{"am-kanal", "mittel"}},
+		{"", "000A1B2C3D4E03", []string{"alles"}, []string{"am-kanal", "mittel"}},
+		{"HmIP-RF", "000A1B2C3D4E03:3", []string{"alles"}, []string{"am-kanal"}},
+		{"HmIP-RF", "000A1B2C3D4E03:1", []string{}, []string{"mittel"}},
+		{"HmIP-RF", "000A1B2C3D4E03:7", []string{}, []string{}},
+		{"BidCos-RF", "000A1B2C3D4E03", []string{}, []string{}},
+		{"", "000AAAAAAAAAAA", []string{"alles", "andere"}, []string{"mittel"}},
+		{"", "NOBODY", []string{}, []string{}},
+	} {
+		ps, vs := s.Using(c.iface, c.address)
+		if !reflect.DeepEqual(keys(ps), c.programs) || !reflect.DeepEqual(keys(vs), c.vars) {
+			t.Errorf("Using(%q, %q): %+v %+v", c.iface, c.address, ps, vs)
+		}
+	}
+	if ps, _ := s.Using("", "000A1B2C3D4E03:3"); !reflect.DeepEqual(ps[0].Datapoints, []string{"HmIP-RF/000A1B2C3D4E03:3", "HmIP-RF/000A1B2C3D4E03:3/STATE"}) {
+		t.Errorf("the datapoints: %v", ps[0].Datapoints)
+	}
+
 	// what is refused
 	for _, c := range []struct {
 		from, to Device

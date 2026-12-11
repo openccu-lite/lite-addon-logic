@@ -264,6 +264,18 @@ Every row of the list has the same height. A text that does not fit its column -
 cut with "…"; the whole text appears when the pointer rests on it. On a phone each program is a card with the same
 lines.
 
+### <a id="program-list-device"></a>The programs that use a device
+The program list can be narrowed to the programs that use **one device**: every program that names the device or one
+of its channels anywhere - a condition line, an activity, a computed value's input - and no other. The address of
+the page says which device, with the interface in front and, for one channel only, the channel after a colon:
+
+`/addons/logic/#/programs?device=HmIP-RF/0001D3C99C3C93` (the device) · `…?device=HmIP-RF/0001D3C99C3C93:1` (its channel 1)
+
+The line on top of the list then shows **Device:** with the device's name (its address while the system does not
+know it); **✕** shows all programs again. Search, filters and sorting work as ever, inside the device's programs.
+Devices, the device addon, opens the list this way from a device ("Programs"). Other software asks the same question
+through the interface: [`listProgramsUsing`](#interface-using).
+
 ### <a id="lists"></a>Sorting, searching and filtering the lists
 The lists of programs and of system variables are tables of the same kind as Homematic Manager's: the list's buttons,
 its search and the number of its rows in the line on top, the column labels, a line of filters, then the rows. The
@@ -2301,10 +2313,31 @@ trigger, a time module -, also when no block ran (a condition that does not hold
 datapoint is an event only: `getValue` refuses it, `getParamset` leaves it out. A run the [loop guard](#loop-guard) stops does not
 happen and reports nothing.
 
+### <a id="interface-using"></a>Which programs use a device
+Software that is about to delete a device - Devices, the device addon, before it deletes one - asks the interface which
+programs use it: `listProgramsUsing(address)`. The address is the device's (`0001D3C99C3C93`: the device with all its
+channels) or a channel's (`0001D3C99C3C93:1`), with the interface in front where the same address could be on another
+one (`HmIP-RF/0001D3C99C3C93`). The answer is a list, sorted by key, with one struct per program that names the device
+anywhere - a condition line, an activity, a computed value's input:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `ADDRESS` | string | the program's device on this interface, `prg-<key>` |
+| `KEY` | string | the program's key; the addon's page shows it at `/addons/logic/#/programs/<key>` |
+| `NAME` | string | its name |
+| `ACTIVE` | boolean | whether it is active |
+| `INTERNAL` | boolean | whether it is marked internal |
+| `DATAPOINTS` | array of strings | what it names of the device: `Interface/ADDRESS:CHANNEL/DATAPOINT`, or `Interface/ADDRESS:CHANNEL` for a whole channel |
+
+A device no program names answers an empty list, whether the system has the device or not; an argument that is no
+address is refused with the fault -32600. Through lite-rpc the call needs the right to administer devices
+(`rpc:admin`), as every method the system does not know by name. The page's list narrowed to the device is
+`/addons/logic/#/programs?device=<interface>/<address>` ([see above](#program-list-device)).
+
 ### <a id="interface-notes"></a>Notes for your own software
 - The interface speaks XML-RPC as rfd and HmIPServer do: `init`, `listDevices`, `getDeviceDescription`,
   `getParamsetDescription`, `getParamset`, `getValue`, `setValue`, `putParamset`, `ping`, `system.listMethods`,
-  `system.multicall`; events arrive as a `system.multicall` of `event` calls.
+  `system.multicall`, and of its own [`listProgramsUsing`](#interface-using); events arrive as a `system.multicall` of `event` calls.
 - In each of these `event` calls `methodName` comes first, its value without a type (`<value>event</value>`), the
   params after it; to XML-RPC both are a string. HmIPServer reads events only in this form. A subscriber that does
   not answer ten times in a row - an answer with an empty body counts as none - is dropped until it registers again

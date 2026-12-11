@@ -48,6 +48,23 @@ describe('the table state in the address', () => {
         // a column of the other list is not this one's
         expect(parseTable('#/programs?sort=value&f.state=active', TABLE_COLUMNS.programs)).toEqual({sort: undefined, filter: '', columnFilters: {state: 'active'}});
     });
+
+    it('narrows the program list to a device (task 83)', () => {
+        const P = TABLE_COLUMNS.programs;
+        expect(parseTable('#/programs?device=HmIP-RF/0001D3C99C3C93', P)).toEqual({sort: undefined, filter: '', columnFilters: {}, device: 'HmIP-RF/0001D3C99C3C93'});
+        expect(parseTable('#/programs?device=HmIP-RF%2F0001D3C99C3C93%3A1&q=x', P).device).toBe('HmIP-RF/0001D3C99C3C93:1');
+        // what is no device, and the variables' list, take none
+        for (const bad of ['0001D3C99C3C93', 'HmIP-RF/', 'Hm IP/X', 'HmIP-RF/X:1:2', 'a/b/c']) {
+            expect(parseTable('#/programs?device=' + encodeURIComponent(bad), P).device).toBeUndefined();
+        }
+        expect(parseTable('#/variables?device=HmIP-RF/X', COLS).device).toBeUndefined();
+        // first in the address, slash and colon as they are
+        const state = {sort: {key: 'name', direction: 'asc' as const}, filter: 'licht', columnFilters: {}, device: 'HmIP-RF/0001D3C99C3C93:1'};
+        expect(tableQuery(state)).toBe('?device=HmIP-RF/0001D3C99C3C93:1&sort=name&q=licht');
+        expect(tableQuery(parseTable('#/programs' + tableQuery(state), P))).toBe(tableQuery(state));
+        expect(tableQuery({...emptyTable(), device: 'HmIP-RF/X'})).toBe('?device=HmIP-RF/X');
+        expect(sameTable({...emptyTable(), device: 'HmIP-RF/X'}, emptyTable())).toBe(false);
+    });
 });
 
 const program = (key: string, over: {active?: boolean; problems?: string[]; paused?: string; last?: string} = {}): ProgramView =>

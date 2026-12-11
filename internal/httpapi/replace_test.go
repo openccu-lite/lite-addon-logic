@@ -68,6 +68,22 @@ func TestReplaceDeviceRoutes(t *testing.T) {
 		t.Errorf("the device that is here: %v", here)
 	}
 
+	// which programs use a device (task 83): by the device, by a channel, with the name the
+	// system or else the import knows
+	using := e.want(http.StatusOK, "", "GET", "devices/using?device=HmIP-RF/ALT0000000001", nil)
+	if using["name"] != "Markise Terrasse" || fmt.Sprint(using["programs"]) != "[map[datapoints:[HmIP-RF/ALT0000000001:1/STATE HmIP-RF/ALT0000000001:3/LEVEL] key:markise name:Markise]]" || fmt.Sprint(using["variables"]) != "[]" {
+		t.Errorf("using: %v", using)
+	}
+	if using := e.want(http.StatusOK, "", "GET", "devices/using?device=HmIP-RF/HIER000000001:4", nil); using["name"] != "Hier" || len(using["programs"].([]any)) != 1 {
+		t.Errorf("using a channel: %v", using)
+	}
+	if using := e.want(http.StatusOK, "", "GET", "devices/using?device=HmIP-RF/HIER000000001:3", nil); len(using["programs"].([]any)) != 0 {
+		t.Errorf("using another channel: %v", using)
+	}
+	for _, bad := range []string{"", "ALT0000000001", "HmIP-RF/", "HmIP-RF/A:1:2", "Hm%20IP/A"} {
+		e.want(http.StatusBadRequest, "invalid", "GET", "devices/using?device="+bad, nil)
+	}
+
 	from := map[string]any{"interface": "HmIP-RF", "address": "ALT0000000001"}
 	to := func(addr string) map[string]any { return map[string]any{"interface": "HmIP-RF", "address": addr} }
 	try := func(addr string) map[string]any {

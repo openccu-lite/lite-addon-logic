@@ -255,3 +255,51 @@ func (s *Service) ReplaceDevice(from, to Device, extra map[string][]byte, author
 	s.logf("device %s replaced by %s: %d references in %d programs and %d variables", from, to, res.References, len(res.Programs), len(res.Variables))
 	return res, nil
 }
+
+// Use is a program or a variable that names a device, with what it names of it.
+type Use struct {
+	Key string `json:"key"`
+	// Datapoints are the references, "Interface/ADDRESS:CHANNEL/DATAPOINT" or, where a whole
+	// channel is named, "Interface/ADDRESS:CHANNEL"; sorted.
+	Datapoints []string `json:"datapoints"`
+}
+
+// Using answers the programs and the variables that name a device or one of its channels - for
+// another addon that is about to delete the device, and for the program list filtered to it.
+// address is "ADDRESS" for the device with all its channels or "ADDRESS:CHANNEL" for one
+// channel; iface "" finds the address on every interface. Both lists are sorted by key.
+func (s *Service) Using(iface, address string) (programs, variables []Use) {
+	addr, channel, oneChannel := strings.Cut(address, ":")
+	match := func(d Device, dp string) bool {
+		if d.Address != addr || (iface != "" && d.Interface != iface) {
+			return false
+		}
+		ch, _, _ := strings.Cut(dp, "/")
+		return !oneChannel || ch == channel
+	}
+	collect := func(text []byte) []string {
+		seen := map[string]bool{}
+		references(text, func(d Device, dp string) {
+			if match(d, dp) {
+				seen[d.String()+":"+dp] = true
+			}
+		})
+		return sortedSet(seen)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	programs, variables = []Use{}, []Use{}
+	for key, p := range s.set.Programs {
+		if dps := collect(model.EncodeProgram(p, nil)); len(dps) > 0 {
+			programs = append(programs, Use{key, dps})
+		}
+	}
+	for key, v := range s.set.Variables {
+		if dps := collect(model.EncodeVariable(v)); len(dps) > 0 {
+			variables = append(variables, Use{key, dps})
+		}
+	}
+	sort.Slice(programs, func(a, b int) bool { return programs[a].Key < programs[b].Key })
+	sort.Slice(variables, func(a, b int) bool { return variables[a].Key < variables[b].Key })
+	return programs, variables
+}

@@ -12,7 +12,17 @@ export interface TableState {
     sort: SortState | undefined;
     filter: string;
     columnFilters: Record<string, string>;
+    /**
+     * The device the list is narrowed to, `Interface/ADDRESS` or `Interface/ADDRESS:CHANNEL`
+     * (task 83): only the programs that name it. lite-addon-devices' "Programs" button links
+     * `#/programs?device=HmIP-RF/0001D3C99C3C93`.
+     */
+    device?: string;
 }
+
+/** What the address may name as a device: an interface, a slash, an address with an optional channel. */
+const DEVICE = /^[A-Za-z][A-Za-z0-9_-]{0,31}\/[A-Za-z0-9_.-]{1,64}(:[0-9]{1,3})?$/;
+export const isDeviceRef = (s: string) => DEVICE.test(s);
 
 export const emptyTable = (): TableState => ({sort: undefined, filter: '', columnFilters: {}});
 
@@ -36,6 +46,8 @@ export function parseTable(hash: string, columns: readonly string[]): TableState
         if (name === 'sort') {
             const key = value.replace(/^-/, '');
             if (columns.includes(key)) state.sort = {key, direction: value.startsWith('-') ? 'desc' : 'asc'};
+        } else if (name === 'device' && columns === TABLE_COLUMNS.programs && isDeviceRef(value)) {
+            state.device = value;
         } else if (name === 'q') {
             state.filter = value;
         } else if (name.startsWith('f.') && columns.includes(name.slice(2)) && value !== '') {
@@ -53,7 +65,9 @@ export function tableQuery(state: TableState): string {
     for (const key of Object.keys(state.columnFilters).sort()) {
         if (state.columnFilters[key]) params.set('f.' + key, state.columnFilters[key]);
     }
-    const query = params.toString();
+    // (the device first, its slash and colon as they are: `?device=HmIP-RF/0001D3C99C3C93:1`)
+    const device = state.device ? 'device=' + encodeURIComponent(state.device).replace(/%2F/g, '/').replace(/%3A/g, ':') : '';
+    const query = [device, params.toString()].filter(Boolean).join('&');
     return query ? '?' + query : '';
 }
 

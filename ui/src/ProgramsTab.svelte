@@ -7,6 +7,7 @@
     import {i18n, t} from 'occulite-ui/i18n';
     import type {DataTableColumn} from 'occulite-ui/table';
 
+    import {get} from './api.js';
     import HelpLink from './HelpLink.svelte';
     import Marks from './Marks.svelte';
     import ProgramDetail from './ProgramDetail.svelte';
@@ -91,7 +92,27 @@
 
     const ctx = $derived(context(overview));
     const hidden = $derived(overview.programs.filter((p) => p.program.internal).length);
-    const rows = $derived(overview.programs.filter((p) => internal || !p.program.internal));
+    // narrowed to a device (`#/programs?device=HmIP-RF/0001…`, task 83): the daemon says which
+    // programs name it - the same answer other addons get - and the device's name; asked again
+    // when the programs change
+    let using = $state<{ref: string; name: string; keys: Set<string>; error?: string} | null>(null);
+    $effect(() => {
+        const ref = table.device;
+        void overview.programs;
+        if (!ref) return;
+        let gone = false;
+        get<{name: string; programs: {key: string}[]}>(`api/v1/devices/using?device=${encodeURIComponent(ref)}&lang=${i18n.language}`).then(
+            (a) => {
+                if (!gone) using = {ref, name: a.name, keys: new Set(a.programs.map((p) => p.key))};
+            },
+            (e: unknown) => {
+                if (!gone) using = {ref, name: '', keys: new Set(), error: e instanceof Error ? e.message : String(e)};
+            },
+        );
+        return () => (gone = true);
+    });
+    const byDevice = $derived(table.device && using?.ref === table.device ? using : null);
+    const rows = $derived(overview.programs.filter((p) => (internal || !p.program.internal) && (!table.device || (byDevice?.keys.has(p.program.key) ?? false))));
     const current = $derived(overview.programs.find((p) => p.program.key === open));
 
     const lastRun = (p: ProgramView) => (p.state.last_run ? dateTime(p.state.last_run.time, i18n.language) + ' · ' + blockText(p.state.last_run.block) : '');
@@ -150,11 +171,18 @@
             <div class="lgc-tablebox lgc-programs">
                 <DataTable {rows} {columns} overscan={rows.length} getId={(p) => p.program.key} bind:sort={table.sort} bind:filter={table.filter} bind:columnFilters={table.columnFilters}
                     caption={t('Programs')} searchBox searchLabel={t('Search…')} countText={t('{n} programs', {n: rows.length}, rows.length)} showingText={shownText}
-                    emptyText={t('No program matches the search.')} noMatchText={t('No program matches the search.')} toolbarLabel={t('Programs')}
+                    emptyText={table.device ? t('No program uses this device.') : t('No program matches the search.')} noMatchText={t('No program matches the search.')} toolbarLabel={t('Programs')}
                     onactivate={(p) => (open = p.program.key)} rowTestId={(p) => 'program-' + p.program.key} rowClass={(p) => (p.program.active ? undefined : 'lgc-off')}
                     testId="program-list">
                     {#snippet toolbar()}
                         <HelpLink topic="program-list" />
+                        {#if table.device}
+                            <span class="lgc-chip lgc-device-filter" title={byDevice?.error ?? table.device} data-testid="device-filter">
+                                <span class="lgc-cut">{t('Device: {name}', {name: byDevice?.name || table.device})}</span>
+                                <button aria-label={t('Show all programs')} title={t('Show all programs')} onclick={() => (table.device = undefined)} data-testid="device-filter-clear">✕</button>
+                            </span>
+                            <HelpLink topic="program-list-device" />
+                        {/if}
                         <button class="hmm-button lgc-primary" onclick={() => edit(null, false)} data-testid="program-new">{t('New program')}</button>
                         <HelpLink topic="editor" />
                         {#if hidden > 0}

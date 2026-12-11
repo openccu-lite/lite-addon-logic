@@ -295,6 +295,19 @@ Alle Zeilen der Liste sind gleich hoch. Ein Text, der nicht in seine Spalte pass
 wird mit „…“ gekürzt; der ganze Text erscheint, wenn der Mauszeiger darauf steht. Auf einem Telefon ist jedes Programm
 eine Karte mit denselben Zeilen.
 
+### <a id="program-list-device"></a>Die Programme, die ein Gerät verwenden
+Die Programmliste lässt sich auf die Programme eingrenzen, die **ein Gerät** verwenden: jedes Programm, das das Gerät
+oder einen seiner Kanäle irgendwo nennt - in einer Bedingungszeile, einer Aktivität, als Eingang eines berechneten
+Werts -, und kein anderes. Die Adresse der Seite sagt, welches Gerät, mit der Schnittstelle davor und, für nur einen
+Kanal, dem Kanal nach einem Doppelpunkt:
+
+`/addons/logic/#/programs?device=HmIP-RF/0001D3C99C3C93` (das Gerät) · `…?device=HmIP-RF/0001D3C99C3C93:1` (sein Kanal 1)
+
+Die Zeile über der Liste zeigt dann **Gerät:** mit dem Namen des Geräts (seiner Adresse, solange das System es nicht
+kennt); **✕** zeigt wieder alle Programme. Suche, Filter und Sortierung wirken wie immer, innerhalb der Programme des
+Geräts. Geräte, das Addon für die Geräteverwaltung, öffnet die Liste so von einem Gerät aus („Programme“). Andere
+Software stellt dieselbe Frage über die Schnittstelle: [`listProgramsUsing`](#interface-using).
+
 ### <a id="lists"></a>Die Listen sortieren, durchsuchen und filtern
 Die Listen der Programme und der Systemvariablen sind Tabellen von der Art des Homematic Managers: in der Zeile oben
 die Schaltflächen der Liste, ihre Suche und die Zahl ihrer Zeilen, darunter die Spaltentitel, eine Zeile mit Filtern,
@@ -2459,10 +2472,32 @@ mit -1, und `LAST_RUN` bleibt, wie es war. Nach `RUN` sagt das nächste `RUN_RES
 es ausgeführt hat. Der Datenpunkt ist nur ein Ereignis: `getValue` lehnt ihn ab, `getParamset` nennt ihn nicht. Ein
 Lauf, den der [Schleifenschutz](#loop-guard) anhält, findet nicht statt und meldet nichts.
 
+### <a id="interface-using"></a>Welche Programme ein Gerät verwenden
+Software, die ein Gerät löschen will - Geräte, das Addon für die Geräteverwaltung, bevor es eines löscht -, fragt die
+Schnittstelle, welche Programme es verwenden: `listProgramsUsing(address)`. Die Adresse ist die des Geräts
+(`0001D3C99C3C93`: das Gerät mit allen Kanälen) oder eines Kanals (`0001D3C99C3C93:1`), mit der Schnittstelle davor,
+wo dieselbe Adresse auch an einer anderen sein könnte (`HmIP-RF/0001D3C99C3C93`). Die Antwort ist eine Liste, nach
+Schlüssel sortiert, mit einer Struktur je Programm, das das Gerät irgendwo nennt - in einer Bedingungszeile, einer
+Aktivität, als Eingang eines berechneten Werts:
+
+| Feld | Typ | Bedeutung |
+| --- | --- | --- |
+| `ADDRESS` | String | das Gerät des Programms an dieser Schnittstelle, `prg-<Schlüssel>` |
+| `KEY` | String | der Schlüssel des Programms; die Seite des Addons zeigt es unter `/addons/logic/#/programs/<Schlüssel>` |
+| `NAME` | String | sein Name |
+| `ACTIVE` | Boolean | ob es aktiv ist |
+| `INTERNAL` | Boolean | ob es als systemintern markiert ist |
+| `DATAPOINTS` | Liste von Strings | was es vom Gerät nennt: `Schnittstelle/ADRESSE:KANAL/DATENPUNKT`, oder `Schnittstelle/ADRESSE:KANAL` für einen ganzen Kanal |
+
+Ein Gerät, das kein Programm nennt, ergibt eine leere Liste, ob das System das Gerät hat oder nicht; ein Argument, das
+keine Adresse ist, wird mit dem Fehler -32600 abgewiesen. Über lite-rpc braucht der Aufruf das Recht, Geräte zu
+administrieren (`rpc:admin`), wie jede Methode, die das System nicht beim Namen kennt. Die Liste der Seite, auf das
+Gerät eingegrenzt, ist `/addons/logic/#/programs?device=<Schnittstelle>/<Adresse>` ([siehe oben](#program-list-device)).
+
 ### <a id="interface-notes"></a>Hinweise für eigene Software
 - Die Schnittstelle spricht XML-RPC wie rfd und HmIPServer: `init`, `listDevices`, `getDeviceDescription`,
   `getParamsetDescription`, `getParamset`, `getValue`, `setValue`, `putParamset`, `ping`, `system.listMethods`,
-  `system.multicall`; Ereignisse kommen als `system.multicall` mit `event`-Aufrufen.
+  `system.multicall` und als eigene [`listProgramsUsing`](#interface-using); Ereignisse kommen als `system.multicall` mit `event`-Aufrufen.
 - In jedem dieser `event`-Aufrufe steht `methodName` zuerst und sein Wert ohne Typ (`<value>event</value>`), die
   Parameter danach; für XML-RPC ist beides eine Zeichenkette. HmIPServer liest Ereignisse nur in dieser Form. Ein
   Abonnent, der zehnmal hintereinander nicht antwortet – auch eine Antwort mit leerem Inhalt zählt so –, wird

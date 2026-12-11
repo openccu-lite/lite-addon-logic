@@ -11,6 +11,7 @@ import (
 	"github.com/hobbyquaker/ccu-addon-kit/go/addonkit"
 
 	"github.com/openccu-lite/lite-addon-logic/internal/importer"
+	"github.com/openccu-lite/lite-addon-logic/internal/model"
 	"github.com/openccu-lite/lite-addon-logic/internal/service"
 	"github.com/openccu-lite/lite-addon-logic/internal/system"
 )
@@ -121,6 +122,53 @@ func (a *pageAPI) usedDevices(w http.ResponseWriter, r *http.Request) {
 	}
 	// system says whether the system's device list could be asked: without it nothing is "present"
 	writeJSON(w, http.StatusOK, map[string]any{"devices": out, "system": known})
+}
+
+// using answers the programs and the variables that name a device or one of its channels
+// (?device=Interface/ADDRESS or Interface/ADDRESS:CHANNEL), with the device's name where the
+// system or the import knows it: the program list filtered to a device (#/programs?device=…,
+// lite-addon-devices' "Programs" button) asks it.
+func (a *pageAPI) using(w http.ResponseWriter, r *http.Request) {
+	ref := r.URL.Query().Get("device")
+	iface, address, _ := strings.Cut(ref, "/")
+	addr, _, _ := strings.Cut(address, ":")
+	dev := service.Device{Interface: iface, Address: addr}
+	if model.ParseChannel(ref) != nil && model.ParseChannel(ref+":0") != nil {
+		addonkit.WriteError(w, http.StatusBadRequest, "invalid", "device must be Interface/ADDRESS or Interface/ADDRESS:CHANNEL")
+		return
+	}
+	programs, variables := a.svc.Using(iface, address)
+	ps := make([]usingObject, 0, len(programs))
+	for _, u := range programs {
+		if p, ok := a.svc.Program(u.Key); ok {
+			ps = append(ps, usingObject{Key: u.Key, Name: p.Program.Name, Datapoints: u.Datapoints})
+		}
+	}
+	names := map[string]string{}
+	for _, v := range a.svc.Variables() {
+		names[v.Key] = v.Name
+	}
+	vs := make([]usingObject, 0, len(variables))
+	for _, u := range variables {
+		vs = append(vs, usingObject{Key: u.Key, Name: names[u.Key], Datapoints: u.Datapoints})
+	}
+	name := ""
+	if devs, ok := a.systemDevices(r.Context(), r.URL.Query().Get("lang")); ok {
+		if here := find(devs, dev); here != nil {
+			name = here.Name
+		}
+	}
+	if name == "" {
+		name, _ = seenDevice(a.seen(), dev)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"device": dev, "name": name, "programs": ps, "variables": vs})
+}
+
+// usingObject is a program or a variable that names a device.
+type usingObject struct {
+	Key        string   `json:"key"`
+	Name       string   `json:"name"`
+	Datapoints []string `json:"datapoints"`
 }
 
 // Replacement is what replacing one device by another would do, or did.

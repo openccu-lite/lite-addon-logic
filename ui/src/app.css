@@ -2926,6 +2926,17 @@ button.lgc-ed-convert {
     white-space: nowrap;
 }
 
+/* the device the program list is narrowed to: one width whether the address or the name shows */
+.lgc-device-filter {
+    width: 16rem;
+    flex: none;
+}
+
+.lgc-device-filter > .lgc-cut {
+    flex: 1;
+    min-width: 0;
+}
+
 .lgc-table-hint {
     margin: 8px 0 0;
 }

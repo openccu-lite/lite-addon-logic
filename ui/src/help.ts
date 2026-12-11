@@ -8,6 +8,7 @@ export const TOPICS = [
     'quirks',
     'programs',
     'program-list',
+    'program-list-device',
     'links',
     'links-editor',
     'links-expert',

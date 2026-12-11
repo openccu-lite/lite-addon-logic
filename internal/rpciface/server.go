@@ -556,7 +556,7 @@ func (s *Server) Handler() http.Handler {
 
 // Methods are the calls the interface answers.
 var Methods = []string{"getDeviceDescription", "getLinkInfo", "getLinkPeers", "getLinks", "getParamset", "getParamsetDescription", "getServiceMessages",
-	"getValue", "getVersion", "init", "listDevices", "ping", "putParamset", "setValue", "system.listMethods", "system.multicall"}
+	"getValue", "getVersion", "init", "listDevices", "listProgramsUsing", "ping", "putParamset", "setValue", "system.listMethods", "system.multicall"}
 
 func text(args []any, i int) (string, bool) {
 	if i >= len(args) {
@@ -602,6 +602,8 @@ func (s *Server) dispatch(method string, args []any, depth int) (any, *Fault) {
 		return []any{}, nil
 	case "init":
 		return s.init(args)
+	case methodUsing:
+		return s.programsUsing(args)
 	case "ping":
 		id, _ := text(args, 0)
 		s.enqueue(func() { s.multicall([][3]any{{"CENTRAL", "PONG", id}}) })
