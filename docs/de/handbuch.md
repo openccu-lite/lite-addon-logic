@@ -1601,6 +1601,36 @@ Vorschlag benutzt.
 nur für dieses Gespräch, aus für jedes neue. Ein markierter Vorschlag wird so nie übernommen: Er wartet immer auf Sie.
 Rückgängig bleibt möglich.
 
+### <a id="assistant-links"></a>Verknüpfungen vom Assistenten
+Wo zwei Geräte eine Aufgabe allein erledigen können - ein Taster, der ein Licht schaltet, ein Kontakt, der einen
+Fensterantrieb öffnet -, schlägt der Assistent zuerst eine **direkte Verknüpfung** vor: Sie wirkt ohne das System und
+auch, während es neu startet. Ein Programm schlägt er vor, wo eine Verknüpfung es nicht kann: eine Bedingung über
+mehrere Geräte, ein Zeitfenster, eine Systemvariable, Homematic IP mit klassischem BidCos oder eine Nachricht.
+
+Dazu liest er die [Verknüpfungen](#links), welche Profile ein Paar von Kanälen anbietet und was ein
+[Ausgang](#outputs) verknüpft; sein Vorschlag ist eine **Karte** wie die eines Programms:
+
+- Die Karte nennt jede Änderung in Worten: eine neue Verknüpfung mit dem, was sie tut, eine geänderte mit ihrem Satz
+  vorher und nachher, eine gelöschte, Tasten, die auf einen anderen virtuellen Kanal wechseln, eine geänderte Regel,
+  einen Eintrag des Wochenprogramms.
+- Für einen Aufbau auf den virtuellen Kanälen eines Ausgangs - ein Höchstwert in der Nacht, eine Sperre durch einen
+  Kontakt, Vorrang für die Tasten des Geräts - sagt er, was überraschen kann (*die Tasten schalten nachts höchstens
+  auf 30 %*), und zeigt eine Tabelle: jeder Zustand der gespeisten Kanäle und was der Ausgang dann tut.
+- Ein **Hinweis** sagt, wenn die eigenen Tasten des Geräts danach über einen anderen virtuellen Kanal wirken, und dass
+  eine geänderte Regel erst ab der nächsten Pegeländerung wirkt, nicht sofort.
+- Eine Verknüpfung und ein Programm für dieselbe Aufgabe kommen als **eine Karte**: *Übernehmen* schreibt die
+  Verknüpfungen und speichert dann das Programm; lässt sich das Programm nicht speichern, werden die Verknüpfungen
+  zurückgenommen.
+
+Bevor er gezeigt wird, wird der Vorschlag geprüft wie eine Änderung im [Verknüpfungseditor](#links-editor), gegen die
+Verknüpfungen, wie sie sind; was das Gerät ablehnen würde, erreicht die Karte nie. **Übernehmen** schreibt ihn mit
+denselben Schritten wie der Editor: Schlägt ein Schritt fehl, wird zurückgenommen, was schon geschrieben war. Die
+[Liste der Änderungen](#links-journal) vermerkt dazu *proposed by the assistant*. **Rückgängig** nimmt ihn zurück,
+solange die Verknüpfungen seitdem nicht geändert wurden. **Im Verknüpfungseditor öffnen** öffnet eine neue Verknüpfung
+im Editor mit ihrem Profil, eine geänderte auf ihrer Seite, einen Aufbau an seinem Ausgang.
+
+Verknüpfungen werden **nie ohne Rückfrage übernommen**, auch nicht mit eingeschaltetem *Ohne Nachfrage übernehmen*.
+
 ### <a id="assistant-context"></a>Fragen von der Seite aus
 Ist der Assistent eingerichtet, fragen ihn einige Schaltflächen auf der Seite direkt; die Seitenleiste öffnet sich mit
 der Antwort:

@@ -141,6 +141,12 @@ dem Telefon über die ganze Ansicht. Er ändert nichts selbst: Jeder Vorschlag k
 Zeilen und einem Probelauf, übernommen wird er erst mit einem Klick, und *Rückgängig* stellt den Stand davor wieder
 her.
 
+Wo zwei Geräte eine Aufgabe allein erledigen können, schlägt der Assistent zuerst eine **direkte Verknüpfung** vor
+statt eines Programms - sie wirkt auch ohne das System. Er kennt die virtuellen Kanäle der Homematic-IP-Aktoren und
+schlägt etwa einen Höchstwert in der Nacht oder eine Sperre durch einen Kontakt vor, mit einer Tabelle, was der
+Ausgang dann tut. Verknüpfungen übernimmt er nie ohne Rückfrage
+([Verknüpfungen vom Assistenten](docs/de/handbuch.md#assistant-links)).
+
 Der Assistent ist **aus, bis Sie ihn einrichten**, und braucht dafür **einen eigenen Zugang bei einem Anbieter**:
 einen API-Schlüssel von Anthropic oder OpenRouter, oder einen eigenen Server mit OpenAI-kompatibler Schnittstelle
 im Heimnetz (Ollama, LM Studio, vLLM). Solange Sie ihn nicht benutzen, geht nichts nach außen; was er sendet, wenn

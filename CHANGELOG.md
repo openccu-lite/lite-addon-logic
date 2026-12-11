@@ -24,6 +24,13 @@
 - **An output view** for channels with virtual channels: the three virtual channels with their combination rule,
   every link, program and week program that feeds them, the formula and the value it gives.
 - A program's page names the direct links that control the same channels.
+- **The AI assistant prefers a direct link** where two devices can do a task by themselves, and proposes a program
+  where a link cannot. It reads the links, the profiles a pair of channels offers and what an output's virtual
+  channels combine, and proposes new links, changes, deletions, the device's keys moved to another virtual channel,
+  a channel's rule and week-program entries as one card: each change in words, what may surprise, warnings, and a
+  table of what the output does afterwards. Applied with the link editor's own steps, in the journal as the
+  assistant's, undone with *Undo*; a link and a program for the same task come as one card. Links are never applied
+  without asking.
 
 ## [1.0.0-beta.10] - 2026-12-11
 

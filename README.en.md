@@ -137,6 +137,11 @@ proposes new programs and changes - in a panel beside the page, over the whole v
 by itself: every proposal comes as a card with the changed lines and a dry run, it is applied only with a click, and
 *Undo* puts back what was there before.
 
+Where two devices can do a task by themselves, the assistant proposes a **direct link** before a program - it works
+without the system, too. It knows the virtual channels of Homematic IP actuators and proposes, say, a cap at night or
+a block by a contact, with a table of what the output does then. Links are never applied without asking
+([Direct links from the assistant](docs/en/guide.md#assistant-links)).
+
 The assistant is **off until you set it up**, and it needs **an account of your own with a provider**: an API key
 from Anthropic or OpenRouter, or a server of your own with an OpenAI-compatible interface in your home network
 (Ollama, LM Studio, vLLM). While you do not use it, nothing goes out; what it sends when you ask it is described in

@@ -1493,6 +1493,33 @@ device woken by wake-on-LAN, a [secret](#secrets) the proposal uses.
 conversation only, off for every new one. A marked proposal is never applied that way: it always waits for you.
 Undo stays possible.
 
+### <a id="assistant-links"></a>Direct links from the assistant
+Where two devices can do a task by themselves - a key that switches a light, a contact that opens a window drive - the
+assistant proposes a **direct link** before a program: a link works without the system, and keeps working while the
+system restarts. It proposes a program where a link cannot do it: a condition across several devices, a time window, a
+system variable, Homematic IP with classic BidCos, or a message.
+
+To do so it reads the [links](#links), which profiles a pair of channels offers, and what an
+[output](#outputs) combines; its proposal is a **card** like that of a program:
+
+- The card lists each change in words: a new link with what it does, a changed one with its sentence before and after,
+  a deleted one, keys that move to another virtual channel, a changed rule, an entry of the week program.
+- For a setup on the virtual channels of an output - a cap at night, a block by a contact, the device's keys first -
+  it says what may surprise (*the keys switch at most to 30 % at night*), and shows a table: every state of the
+  channels fed, and what the output does then.
+- A **warning** says when the device's own keys act through another virtual channel afterwards, and that a changed
+  rule takes effect at the next change of a level, not at once.
+- A link and a program for the same task come as **one card**: *Apply* writes the links, then saves the program; when
+  the program cannot be saved, the links are taken back.
+
+Before it is shown, the proposal is checked as the [link editor](#links-editor) checks a change, against the links as
+they are; what the device would refuse never reaches the card. **Apply** writes it with the same steps as the editor:
+when a step fails, what was already written is taken back. The [record of the changes](#links-journal) names it
+*proposed by the assistant*. **Undo** takes it back as long as the links have not been changed since. **Open in the
+link editor** opens a new link in the editor with its profile, a changed link on its page, a setup on its output.
+
+Links are **never applied without asking**, not even with *Apply without asking* switched on.
+
 ### <a id="assistant-context"></a>Asking from the page
 Once the assistant is set up, a few buttons on the page ask it directly; the panel opens with the answer:
 
