@@ -2273,6 +2273,16 @@ Der Bericht nennt
   System vorhanden sind;
 - reparierte Namen, den Standort, und was die Datenbank an Bausteinen enthält.
 
+Die Programme sind danach sortiert, was sie von Ihnen verlangen, und die Zeile über der Tabelle zählt sie; ein Klick
+auf eine Zahl zeigt nur diese Programme, ein zweiter wieder alle:
+
+- **nicht importiert** (roter Balken): der Grund;
+- **zu prüfen** (gelber Balken): inaktiv übernommen wegen eines als Text behaltenen Scripts, eines fehlenden Geräts
+  oder aus einem anderen Grund, oder ein [Befehl](#command), den Sie ansehen sollten – sehen Sie sich diese an, bevor
+  Sie sie einschalten;
+- **wie auf der CCU** (kein Balken, leise Hinweise): das Programm verhält sich wie auf der CCU; seine Hinweise sagen,
+  wo das trotzdem überraschen kann. Ein Programm ohne Hinweise hat keine.
+
 Der Bericht lässt sich als Markdown-Datei speichern.
 
 ### <a id="import-again"></a>Noch einmal importieren

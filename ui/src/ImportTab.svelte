@@ -6,6 +6,7 @@
     import {apiUrl} from './api.js';
     import HelpLink from './HelpLink.svelte';
     import {importStatus, noteText, reportHasScript, reportTotals, type Codes, type Preview, type Report} from './model.js';
+    import {LEVELS, levelCounts, levelText, levelTitle, programLevel, programNotes, sortByLevel, statusTitle, type Level} from './import-notes.js';
 
     let {
         system,
@@ -37,6 +38,10 @@
     const report = $derived(preview?.report ?? null);
     const totals = $derived(report ? reportTotals(report) : null);
     const note = (n: {code: string; args?: string[]}) => noteText(n, codes, i18n.language);
+    // the programs by what they ask of the reader, and the level the line above the table filters to
+    let only = $state<Level | ''>('');
+    const counts = $derived(report ? levelCounts(report.programs) : null);
+    const programs = $derived(report ? sortByLevel(report.programs).filter((p) => !only || programLevel(p) === only) : []);
 </script>
 
 {#if applied}
@@ -76,20 +81,31 @@
 
         <h3>{t('Programs')}</h3>
         <p class="lgc-help" data-testid="import-quirks">{t('The notes say where a program does what it did on the CCU and may surprise all the same. The guide lists these quirks in plain words.')} <HelpLink topic="quirks" /></p>
+        {#if counts}
+            <div class="lgc-import-levels" role="group" aria-label={t('Show')} data-testid="import-levels">
+                {#each LEVELS as level (level)}
+                    {#if counts[level] > 0}
+                        <button class={'lgc-import-level lgc-import-level-' + level} type="button" aria-pressed={only === level} title={levelTitle(level)} onclick={() => (only = only === level ? '' : level)} data-testid="import-level-{level}">{levelText(level, counts[level])}</button>
+                    {/if}
+                {/each}
+            </div>
+        {/if}
         <div class="lgc-tablewrap">
             <table class="lgc-grid lgc-cardgrid" data-testid="import-programs">
                 <thead><tr><th class="lgc-col-state">{t('Result')}</th><th>{t('Program')}</th><th>{t('Notes')}</th></tr></thead>
                 <tbody>
-                    {#each report.programs as p (p.id)}
+                    {#each programs as p (p.id)}
                         {@const st = importStatus(p)}
-                        <tr data-testid="import-program">
-                            <td class="lgc-col-state" data-label={t('Result')}><span class={'lgc-pill lgc-pill-wide ' + st.kind}>{st.label}</span></td>
+                        {@const notes = programNotes(p)}
+                        <tr data-testid="import-program" data-level={programLevel(p)}>
+                            <td class="lgc-col-state" data-label={t('Result')}><span class={'lgc-pill lgc-pill-wide ' + st.kind} title={statusTitle(p)}>{st.label}</span></td>
                             <td data-label={t('Program')}>{p.name}{#if p.updated}<div class="lgc-muted lgc-small">{t('updates the file of an earlier import')}</div>{/if}</td>
                             <td data-label={t('Notes')}>
-                                <ul class="lgc-reasons">
-                                    {#each p.reasons ?? [] as r (r.code + (r.args ?? []).join())}<li class="lgc-reason">{note(r)}</li>{/each}
-                                    {#each p.notes ?? [] as n (n.code + (n.args ?? []).join())}<li>{note(n)}</li>{/each}
-                                </ul>
+                                {#if notes.length > 0}
+                                    <ul class="lgc-import-notes">
+                                        {#each notes as n (n.note.code + (n.note.args ?? []).join())}<li class={'lgc-import-note lgc-import-note-' + n.level} data-testid="import-note" data-level={n.level}>{note(n.note)}</li>{/each}
+                                    </ul>
+                                {/if}
                             </td>
                         </tr>
                     {/each}

@@ -94,6 +94,9 @@
   without asking.
 - **A program's page has three buttons instead of eight**: *Edit*, *Run ▾* (evaluate now, run the first "Then", dry
   run) and *More ▾* (source, copy, versions, delete). The row fits narrow windows and phones.
+- **The import report sorts its programs by what they ask of you**: not imported (red), to check (amber: a script kept
+  as text, a missing device, a command) and as on the CCU (quiet notes, no bar); a line above the table counts them,
+  each count a filter. The result pill says why it is what it is.
 
 ### Fixed
 

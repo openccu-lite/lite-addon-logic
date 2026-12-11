@@ -2120,6 +2120,15 @@ The report names
   them;
 - repaired names, the location, and what the database holds.
 
+The programs are sorted by what they ask of you, and the line above the table counts them; a click on a count shows
+only those programs, another click all again:
+
+- **not imported** (a red bar): the reason;
+- **to check** (an amber bar): imported inactive because of a script kept as text, a missing device or another reason,
+  or a [command](#command) that needs a look - look at these before you switch them on;
+- **as on the CCU** (no bar, quiet notes): the program behaves as it did on the CCU; its notes say where that may
+  surprise all the same. A program without notes has none.
+
 The report can be saved as a Markdown file.
 
 ### <a id="import-again"></a>Importing again

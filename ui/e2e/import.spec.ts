@@ -29,6 +29,26 @@ test('a dry run shows the report and writes nothing; "Import" takes it over', as
     await expect(page.getByTestId('import-summary')).toContainText('Would be imported: 18 programs (7 of them inactive) and 38 system variables; not imported: 2 programs.');
     await expect(page.getByTestId('import-scripts')).toContainText('Node-RED (RedMatic), Home Assistant or ioBroker');
     await expect(page.getByTestId('import-program')).toHaveCount(20);
+    // the notes by level: what is not imported first (a red bar), then what needs a look (amber), then the
+    // programs that behave as on the CCU (quiet notes, no bar); a line above counts them, each a filter
+    const rows = page.getByTestId('import-program');
+    await expect(rows.nth(0)).toHaveAttribute('data-level', 'bad');
+    await expect(rows.nth(1)).toHaveAttribute('data-level', 'bad');
+    await expect(rows.nth(2)).toHaveAttribute('data-level', 'check');
+    await expect(rows.last()).toHaveAttribute('data-level', 'calm');
+    await expect(page.getByTestId('import-level-bad')).toHaveText('2 not imported');
+    const levels = await page.getByTestId('import-levels').locator('button').allTextContents();
+    expect(levels.map((l) => Number(l.split(' ')[0])).reduce((a, b) => a + b, 0)).toBe(20);
+    const bar = (level: string) => page.locator(`[data-testid="import-note"][data-level="${level}"]`).first().evaluate((el) => getComputedStyle(el).borderLeftColor);
+    expect(await bar('calm')).toBe('rgba(0, 0, 0, 0)');
+    expect(await bar('check')).not.toBe(await bar('bad'));
+    await page.getByTestId('import-level-check').click();
+    await expect(page.getByTestId('import-level-check')).toHaveAttribute('aria-pressed', 'true');
+    const check = Number((await page.getByTestId('import-level-check').textContent())!.split(' ')[0]);
+    await expect(rows).toHaveCount(check);
+    await expect(page.locator('[data-testid="import-program"]:not([data-level="check"])')).toHaveCount(0);
+    await page.getByTestId('import-level-check').click();
+    await expect(rows).toHaveCount(20);
     const wetter = page.getByTestId('import-program').filter({hasText: 'Wetter holen'});
     await expect(wetter).toContainText('inactive');
     await expect(wetter).toContainText('a `system.Exec` became the activity "command"');
@@ -290,6 +310,7 @@ test.describe('in German', () => {
         await expect(page.getByTestId('help-quirks')).toHaveAttribute('href', /docs\/de\/#quirks$/);
         await expect(page.getByTestId('import-program').filter({hasText: 'Wetter holen'})).toContainText('wurde zur Aktivität „Befehl“');
         await expect(page.getByTestId('import-program').filter({hasText: 'zzL_Ia5'})).toContainText('enthält ein Script');
+        await expect(page.getByTestId('import-level-bad')).toHaveText('2 nicht importiert');
         await page.getByTestId('import-discard').click();
         await page.getByTestId('import-file').setInputFiles({name: 'devices.regadom', mimeType: 'application/octet-stream', buffer: withDevices()});
         await page.getByTestId('import-read-file').click();

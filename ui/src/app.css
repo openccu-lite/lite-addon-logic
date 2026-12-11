@@ -588,12 +588,6 @@ button.lgc-fixed {
     font-size: var(--hmm-font-size-small, 0.9em);
 }
 
-.lgc-reasons {
-    padding: 6px 10px;
-    border-left: 3px solid var(--hmm-error, #c33);
-    background: var(--hmm-bg-sunken, transparent);
-}
-
 .lgc-details summary {
     cursor: pointer;
     color: var(--hmm-fg-muted, inherit);
@@ -939,13 +933,65 @@ input.lgc-time {
     gap: 4px;
 }
 
-.lgc-reason {
+/* the import's notes by level: what behaves as on the CCU is quiet, what asks for a look has an
+   amber bar, why a program is not imported a red one; a program without notes has none */
+.lgc-import-notes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.lgc-import-note {
+    padding-left: 8px;
+    border-left: 3px solid transparent;
+}
+
+.lgc-import-note-calm {
+    color: var(--hmm-fg-muted);
+}
+
+.lgc-import-note-check {
+    border-left-color: var(--hmm-warn);
+}
+
+.lgc-import-note-bad {
+    border-left-color: var(--hmm-error);
     font-weight: 600;
 }
 
-ul.lgc-reasons {
-    margin: 0;
-    padding-left: 1.1em;
+/* the counts above the table, each a filter */
+.lgc-import-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 8px;
+}
+
+.lgc-import-level {
+    padding: 2px 10px;
+    border: 1px solid var(--hmm-border);
+    border-left-width: 3px;
+    border-radius: var(--hmm-radius, 4px);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.lgc-import-level-check {
+    border-left-color: var(--hmm-warn);
+}
+
+.lgc-import-level-bad {
+    border-left-color: var(--hmm-error);
+}
+
+.lgc-import-level[aria-pressed='true'] {
+    background: var(--hmm-accent-bg, var(--hmm-bg-sunken));
+    border-color: var(--hmm-accent);
 }
 
 /* at phone width a table becomes cards and a program's rows stack */
