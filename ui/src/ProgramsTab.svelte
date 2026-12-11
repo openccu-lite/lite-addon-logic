@@ -4,6 +4,7 @@
     // program" opens the editor on an empty one. Every row has the same
     // height: a text that does not fit its column is cut, and is whole in its tooltip.
     import {DataTable} from 'occulite-ui';
+    import {MediaQuery} from 'svelte/reactivity';
     import {i18n, t} from 'occulite-ui/i18n';
     import type {DataTableColumn} from 'occulite-ui/table';
 
@@ -56,6 +57,8 @@
     } = $props();
 
     let internal = $state(false);
+    // under a finger the switch is taller: a card has room for it
+    const coarse = new MediaQuery('pointer: coarse');
     // the editor: on a program, on a copy of one, or on a new one
     let editing = $state<{program: Program | null; copy: boolean; at: string; proposed?: Program} | null>(null);
     const edit = (program: Program | null, copy: boolean) => (editing = {program, copy, at: open});
@@ -188,7 +191,7 @@
                     caption={t('Programs')} searchBox searchLabel={t('Search…')} countText={t('{n} programs', {n: rows.length}, rows.length)} showingText={shownText}
                     emptyText={table.device ? t('No program uses this device.') : t('No program matches the search.')} noMatchText={t('No program matches the search.')} toolbarLabel={t('Programs')}
                     onactivate={(p) => (open = p.program.key)} rowTestId={(p) => 'program-' + p.program.key} rowClass={(p) => (p.program.active ? undefined : 'lgc-off')}
-                    testId="program-list" filterToggle bind:filtersOpen onrowclick={(p) => (open = p.program.key)}>
+                    testId="program-list" filterToggle bind:filtersOpen cardHeight={coarse.current ? 66 : 56} onrowclick={(p) => (open = p.program.key)}>
                     {#snippet toolbar()}
                         <HelpLink topic="program-list" />
                         {#if table.device}
