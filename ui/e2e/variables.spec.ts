@@ -193,7 +193,7 @@ test.describe('in German', () => {
         await goTo(page, 'Systemvariablen');
         await expect(page.getByTestId('variable-new')).toHaveText('Neue Variable');
         await expect(page.getByTestId('variable-alarm-messages')).toContainText('Alarmmeldungen');
-        await expect(page.getByTestId('variable-alarm-messages')).toContainText('Systemwert');
+        if (!test.info().project.name.startsWith('phone')) await expect(page.getByTestId('variable-alarm-messages')).toContainText('Systemwert'); // (no marks on a phone's card)
         await page.getByTestId('variable-new').click();
         await expect(page.getByTestId('variable-dialog')).toContainText('Werteliste');
         await page.getByTestId('variable-dialog').getByTestId('var-save').click();
