@@ -24,12 +24,66 @@ body,
     min-height: 0;
 }
 
-/* A place's second row of tabs (Activity, Settings): the kit's Tabs on a hairline. */
-.lgc-page > .hmm-tabs {
-    height: 32px;
-    margin: -10px -10px 10px;
-    padding: 0 10px;
+/* The page beside the assistant's panel: the place's head, and under it what the place shows. */
+.lgc-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* The head of every place: one height everywhere, so nothing below it moves from place to place.
+   The place's name, its "?", and its tabs - standing on the head's hairline, with air above. */
+.lgc-pagehead {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    height: 48px;
+    padding: 0 16px;
     border-bottom: 1px solid var(--hmm-border);
+    overflow: hidden;
+}
+
+.lgc-pagehead-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* (the kit's tabs stretch to their bar; here they stand on the head's hairline) */
+.lgc-pagehead > .hmm-tabs[role] {
+    flex: none;
+    align-self: flex-end;
+    height: 34px;
+    margin-left: 20px;
+}
+
+.lgc-pagehead > .hmm-tabs .hmm-tab {
+    padding: 0 14px;
+}
+
+/* (a narrow window: the name gives way to the tabs before they are cut) */
+@media (max-width: 30rem) {
+    .lgc-pagehead {
+        padding: 0 10px;
+    }
+
+    .lgc-pagehead > .hmm-tabs {
+        margin-left: 6px;
+    }
+
+    .lgc-pagehead > .hmm-tabs .hmm-tab {
+        padding: 0 9px;
+    }
 }
 
 .lgc-spacer {
@@ -39,8 +93,14 @@ body,
 .lgc-page {
     flex: 1;
     min-height: 0;
-    padding: 10px 10px 24px;
+    padding: 14px 16px 24px;
     overflow: auto;
+}
+
+@media (max-width: 30rem) {
+    .lgc-page {
+        padding: 10px 10px 20px;
+    }
 }
 
 .lgc-banner {
@@ -891,9 +951,29 @@ input.lgc-toggle:focus-visible {
     border-radius: var(--hmm-radius, 4px);
 }
 
-/* a program's page: its blocks are as wide as a sentence reads well, not as the window */
-.lgc-program-read > .lgc-rule {
-    max-width: 64rem;
+/* a program's page: its blocks are as wide as a sentence reads well, not as the window. A wide
+   window uses its width: the rules on the left, what the program looks at and its history beside
+   them - two columns from 100rem of room on. */
+.lgc-program-read {
+    container-type: inline-size;
+}
+
+.lgc-program-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 64rem);
+    gap: 0 24px;
+}
+
+.lgc-program-main,
+.lgc-program-side {
+    min-width: 0;
+}
+
+@container (min-width: 100rem) {
+    .lgc-program-layout {
+        grid-template-columns: minmax(0, 64rem) minmax(0, 64rem);
+        align-items: start;
+    }
 }
 
 .lgc-rule h3 {
@@ -1957,7 +2037,7 @@ select.lgc-invalid {
 
 .lgc-run-head {
     display: grid;
-    grid-template-columns: 1.2rem 10.5rem minmax(0, 1fr) minmax(0, 1.6fr) 10rem;
+    grid-template-columns: 1.2rem 10.5rem minmax(0, 1fr) minmax(0, 1.6fr) 11.5rem;
     gap: 8px;
     align-items: center;
     width: 100%;
@@ -1972,7 +2052,7 @@ select.lgc-invalid {
 }
 
 .lgc-run-own .lgc-run-head {
-    grid-template-columns: 1.2rem 10.5rem minmax(0, 1fr) 10rem;
+    grid-template-columns: 1.2rem 10.5rem minmax(0, 1fr) 11.5rem;
 }
 
 .lgc-run-head:hover,
@@ -1985,6 +2065,11 @@ select.lgc-invalid {
     display: flex;
     justify-content: flex-end;
     min-width: 0;
+}
+
+/* (the outcome's pill takes its column: the longest outcome, "verzögerte Aktivität", fits) */
+.lgc-run-outcome .lgc-pill {
+    width: 100%;
 }
 
 .lgc-run-outcome .lgc-pill,
@@ -3149,11 +3234,6 @@ button.lgc-ed-convert {
     flex: none;
 }
 
-/* (the kit marks the column labels `hidden` on cards, but its own `display: grid` wins over that) */
-.lgc-tablebox .hmm-table-head[hidden] {
-    display: none;
-}
-
 .lgc-tablebox .lgc-card-name {
     font-weight: 600;
 }
@@ -3370,7 +3450,7 @@ button.lgc-ed-convert {
     min-height: 0;
 }
 
-.lgc-beside > .lgc-page {
+.lgc-beside > .lgc-content {
     flex: 1 1 auto;
     min-width: 0;
 }
@@ -4581,4 +4661,55 @@ button.lgc-ed-convert {
     .lgc-tablewrap > .lgc-fixed td .hmm-button {
         min-height: 36px;
     }
+}
+
+/* ---- the expert view's switch on the pages it changes: pressed or not, the same box ---- */
+.lgc-expert-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.lgc-expert-toggle[aria-pressed='true'] {
+    border-color: var(--hmm-accent);
+    background: var(--hmm-accent-bg);
+}
+
+.lgc-expert-mark {
+    display: inline-block;
+    width: 1em;
+    color: var(--hmm-accent);
+    font-weight: 700;
+    text-align: center;
+}
+
+/* a list's own row of controls above it (the direct links): some air before the list */
+.lgc-tablepage > .lgc-section-head {
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+/* ---- a link's profile: the cards, and the chosen profile's fields in a block that is as tall as
+   the tallest profile's - the others' fields lie in the same place, unseen, for their room ---- */
+.lgc-profile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--hmm-form-section-gap, 1rem);
+}
+
+.lgc-profile-fields {
+    display: grid;
+    align-items: start;
+}
+
+.lgc-profile-fields > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.lgc-profile-room {
+    visibility: hidden;
+    pointer-events: none;
 }

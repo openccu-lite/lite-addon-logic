@@ -26,7 +26,8 @@ test('every tab is in the address: a reload stays, back and forward walk the tab
         await expect(page.getByTestId(`page-${id}`)).toBeVisible();
         // a place of the sidebar is the current one; a page inside Activity or Settings is its selected tab
         if (['System variables', 'Programs'].includes(name)) await expect(place(page, name)).toHaveAttribute('aria-current', 'page');
-        else await expect(subTab(page, name)).toHaveAttribute('aria-selected', 'true');
+        // (Settings' own tab is "General")
+        else await expect(subTab(page, name === 'Settings' ? 'General' : name)).toHaveAttribute('aria-selected', 'true');
         await expect(page).toHaveURL(new RegExp(`#/${id}$`));
     }
     // back: the pages in reverse, down to the address the page was opened with - a place opens

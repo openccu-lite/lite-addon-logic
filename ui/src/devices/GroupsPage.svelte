@@ -18,12 +18,11 @@
         type GroupType,
         type Member,
     } from './groups.js';
-    import HelpLink from '../HelpLink.svelte';
     import NoticeBar, {type Notice} from './NoticeBar.svelte';
     import {deviceHash} from './route.js';
     import type {View} from './model.js';
 
-    let {view, backHref}: {view: View; backHref: string} = $props();
+    let {view}: {view: View} = $props();
 
     let groups = $state<GroupEntry[] | null>(null);
     let types = $state<GroupType[]>([]);
@@ -142,12 +141,7 @@
 </script>
 
 <section class="dev-section" data-testid="groups" data-loaded={groups ? '' : undefined}>
-    <nav class="dev-crumbs">
-        <a href={backHref} data-testid="back">{t('Devices')}</a> <span aria-hidden="true">›</span>
-        <span>{t('Groups')}</span>
-    </nav>
     <div class="dev-bar">
-        <h1 class="dev-title">{t('Groups')} <HelpLink topic="device-groups" /></h1>
         <button
             type="button"
             class="hmm-button hmm-button-primary dev-group-new"

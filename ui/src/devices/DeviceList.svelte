@@ -12,6 +12,7 @@
     import {i18n, t} from 'occulite-ui/i18n';
 
     import DevicePicture from './DevicePicture.svelte';
+    import ExpertToggle from '../ExpertToggle.svelte';
     import HelpLink from '../HelpLink.svelte';
     import InboxSection from './InboxSection.svelte';
     import NoticeBar, {type Notice} from './NoticeBar.svelte';
@@ -31,7 +32,7 @@
     } from './model.js';
     import {byDevice, helperTitle, refsOf, variableHash, type Refs} from './refs.js';
     import TeachInDialog from './TeachInDialog.svelte';
-    import {deviceHash, FIRMWARE_HASH, GROUPS_HASH, listHash, TAXONOMY_HASH, teachInHash, type Route} from './route.js';
+    import {deviceHash, listHash, teachInHash, type Route} from './route.js';
     import {message, post} from '../api.js';
     import {inboxOf} from './inbox.js';
     import {isSearchKey} from './keys.js';
@@ -268,15 +269,11 @@
 
 <section class="dev-section" data-testid="devices" bind:this={list}>
     <div class="dev-bar">
-        <h1 class="dev-title">{t('Devices')} <HelpLink topic="devices" /></h1>
-        <a class="hmm-button dev-taxonomy-link" href={TAXONOMY_HASH} data-testid="taxonomy-link"
-            >{t('Rooms and functions')}</a
-        >
-        <a class="hmm-button dev-groups-link" href={GROUPS_HASH} data-testid="groups-link">{t('Groups')}</a>
-        <a class="hmm-button dev-groups-link" href={FIRMWARE_HASH} data-testid="firmware-link">{t('Device firmware')}</a>
         <a class="hmm-button hmm-button-primary dev-teach-in" href={teachInHash(route)} data-testid="teach-in-open"
             >{t('Teach-in devices')}</a
         >
+        <span class="dev-bar-end">
+        <ExpertToggle about={t("Lists the devices of other interfaces too (an addon's, CUxD), and shows the technical side of a device.")} />
         <input
             class="hmm-input dev-search"
             type="search"
@@ -289,6 +286,7 @@
             onkeydown={searchKey}
             data-testid="device-search"
         />
+        </span>
     </div>
     <div class="dev-filters">
         <div class="dev-chips" role="group" aria-label={t('Filter')}>

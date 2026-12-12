@@ -23,8 +23,10 @@
   grouping by room; a device's page with its settings in the WebUI's forms - every value checked before it is
   transmitted, the channels one after the other with the progress shown -, the blind calibration, its name, room and
   function with *Undo*, and its direct links. New devices wait in the inbox to be named, with an optional function
-  test; the system's rooms and functions are edited there too, and assigned to many devices at once. The expert view
-  of Settings shows the technical side here as well. A device's row marks a device helper and the system variables
+  test - only devices taught in since the addon was installed, never the ones that were there already; the system's
+  rooms and functions have a place of their own, *Rooms and functions*, and are assigned to many devices at once in
+  the list. The device pictures are the system's, shown cut out in both themes - dark lines in light, light lines in
+  dark. The *Expert view* button above the list and on a device's page shows the technical side. A device's row marks a device helper and the system variables
   assigned to its channels; its page lists them with their values, and the programs that use the device.
 - **Teach-in, delete and exchange devices** in the Devices area: *Teach-in devices* opens the WebUI's dialog with a
   section per radio type and its own teach-in mode each; Homematic IP takes the codes from the stickers - typed,
@@ -34,9 +36,9 @@
   WebUI's options, or, when it cannot be reached, later automatically (cancellable on its page) or from the system
   only; before the click the dialog names its direct links and the programs, system variables and device helpers of
   Logic that use it. A Homematic device takes the place of a broken one of its type with *Exchange*.
-- **Device firmware and heating groups** in the Devices area: *Device firmware* lists every device's firmware in plain
+- **Device firmware and heating groups:** the tab *Firmware* of *Devices* lists every device's firmware in plain
   words, with the version the system offers or a newer one at eQ-3; the selected devices are updated one after
-  another, never two at once, waiting while the radio is busy, also with the page closed. *Groups* creates, edits and
+  another, never two at once, waiting while the radio is busy, also with the page closed. The place *Groups* creates, edits and
   deletes the heating groups of Homematic and Homematic IP thermostats; a group's week programme is set on its device
   page, like a thermostat's.
 - The addon now asks for the API scopes `rpc:admin` (was `rpc:configure`, which it includes) and `system:read`:
@@ -53,9 +55,11 @@
   that name the device or one of its channels (with `:<channel>` to one channel), with the device's name on top and
   **✕** for all programs again. Other software asks the interface: `listProgramsUsing(address)` answers the programs
   with what each names of the device.
-- **The navigation is a panel on the left** instead of a bar of eight tabs on top: five places - *Programs*, *System
-  variables*, *Direct links*, *Activity* (with the tabs *History*, *Schedule* and *Triggers*) and *Settings* (with the
-  tab *Import*) - each with an icon. It folds to a rail of icons, and the browser keeps the choice; in a narrow window
+- **The navigation is a panel on the left** instead of a bar of eight tabs on top: eight places in three groups -
+  *Programs* and *System variables*; *Devices* (with the tab *Firmware*), *Rooms and functions*, *Groups* and *Direct
+  links*; *Activity* (with the tabs *History*, *Schedule* and *Triggers*) and *Settings* (with the tabs *General* and
+  *Import*) - each with an icon. Every place has the same head - its name, its "?" and its tabs -, so what a place
+  shows begins on the same line everywhere and nothing jumps between places. It folds to a rail of icons, and the browser keeps the choice; in a narrow window
   the rail is all it takes and the panel opens over the page. Its foot holds the guide, the version, the assistant
   and the theme; the number of alarms is a red count on *System variables*. Every address stays as it was
   (`#/history`, `#/import`, …).
@@ -96,9 +100,14 @@
   and says *transmitted* once it has taken the data.
 - **A journal of link changes** (*Changes*): who changed which link through Logic, when, and what it was before and
   after; a link's page shows its own entries.
-- **An expert view** (*Settings → Direct links*), kept with the user account: a device's internal links, the central
-  unit's virtual keys as senders, addresses, channel numbers and every value of a link. It replaces the *internal
-  links* checkbox.
+- **An expert view**, switched by the *Expert view* button on every page it changes (the links, a link, an output,
+  the devices) and kept with the user account: a device's internal links, the central unit's virtual keys as senders,
+  addresses, channel numbers and every value of a link. It replaces the *internal links* checkbox. On a link's page
+  the profile's fields and the expert view's values are one state: a change in either shows in the other at once,
+  marked until it is applied; values that fit no profile are named an own setting and never put back. The profile's
+  block keeps the height of the tallest profile, so nothing below it moves when another profile is chosen.
+- **A program's page uses a wide window:** what the program looks at and its history stand beside its rules, and
+  *More* stays in the row with the other actions.
 - The addon now asks for the API scope `rpc:configure` (was `rpc:operate`) to write links.
 - **An output view** for channels with virtual channels: the three virtual channels with their combination rule,
   every link, program and week program that feeds them, the formula and the value it gives.

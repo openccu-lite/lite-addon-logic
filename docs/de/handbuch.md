@@ -14,8 +14,12 @@ Assistant oder ioBroker die besseren Werkzeuge.
 
 Wer von einer CCU kommt, beginnt mit [Umstieg von einer CCU](#from-ccu).
 
-Die Navigation links hat sechs Bereiche: **Programme**, **Systemvariablen**, **[Geräte](#devices)**, **[Verknüpfungen](#links)**, **Abläufe** -
-mit den Reitern **Verlauf**, **Zeitplan** und **Auslöser** - und **Einstellungen** mit dem Reiter **Import**. Unten in
+Die Navigation links hat acht Bereiche: **Programme** und **Systemvariablen**; **[Geräte](#devices)** - mit dem
+Reiter **[Firmware](#device-firmware)** -, **[Räume und Gewerke](#device-rooms)**, **[Gruppen](#device-groups)** und
+**[Verknüpfungen](#links)**; **Abläufe** - mit den Reitern **Verlauf**, **Zeitplan** und **Auslöser** - und
+**Einstellungen** mit den Reitern **Allgemein** und **Import**. Jeder Bereich hat denselben Kopf: seinen Namen, das
+„?“, das dieses Handbuch an der passenden Stelle öffnet, und seine Reiter; was ein Bereich zeigt, beginnt überall auf
+derselben Höhe. Unten in
 ihr stehen das Handbuch, die Version, der Assistent, sobald er eingerichtet ist, und das Design. Ein Klick auf den Knopf
 oben in ihr klappt sie zu einer Leiste aus Symbolen ein (der Browser merkt sich die Wahl); in einem schmalen Fenster
 nimmt sie nur diese Leiste ein, und der Knopf öffnet sie über der Seite. Die Adresse der Seite nennt den Reiter, der offen ist, und das Programm, das im Reiter Programme
@@ -1158,7 +1162,7 @@ etwa `#/devices/HmIP-RF/00000000000006`; die Adresse eines seiner Kanäle (`…/
 Ist ein Teil des Systems gerade nicht erreichbar, etwa Homematic IP, nennt die Seite das über der Liste. Seine
 Geräte bleiben aus der letzten Abfrage in der Liste, grau und mit dem Zustand „Unbekannt“, bis er wieder antwortet.
 
-Die [Expertenansicht](#links-expert) (*Einstellungen*) gilt auch hier: Die Liste zeigt dann zusätzlich die Spalten
+Die [Expertenansicht](#links-expert) (der Knopf *Expertenansicht* über der Liste und auf der Seite eines Geräts) gilt auch hier: Die Liste zeigt dann zusätzlich die Spalten
 Seriennummer, Schnittstelle und Übertragungsmodus (Gesichert oder Standard) und führt auch die Geräte anderer
 Schnittstellen; die Seite eines Geräts nennt Seriennummer, Schnittstelle, Übertragungsmodus und die Empfangsstärke
 (RSSI) des Geräts und des Systems, und ihre Einstellungen zeigen jeden Parameter des Geräts und seiner Kanäle - auch
@@ -1233,7 +1237,7 @@ alle Geräte im Posteingang auf einmal. Die Meldung darüber bietet „Rückgän
 
 ### <a id="device-rooms"></a>Räume und Gewerke
 
-„Räume und Gewerke“ über der Liste öffnet die Räume und Gewerke des Systems. Ein neuer Raum oder ein neues Gewerk
+Der Bereich **Räume und Gewerke** der Navigation enthält die Räume und Gewerke des Systems. Ein neuer Raum oder ein neues Gewerk
 entsteht mit einem Namen und „Hinzufügen“; „Umbenennen“ ändert den Namen in der Sprache der Seite (war er in beiden
 Sprachen gleich, in beiden); „Löschen“ fragt nach und nennt, wie vielen Geräten der Raum zugeordnet ist - diese
 Zuordnung entfällt, und was darunter liegt, wird mit gelöscht. Jede Änderung lässt sich in der Meldung darüber
@@ -1320,7 +1324,7 @@ Variablen, die das alte nennen, ziehen Sie mit [Gerät ersetzen](#replace-device
 
 ### <a id="device-groups"></a>Gruppen
 
-„Gruppen“ über der Liste öffnet die Heizungsgruppen des Systems, wie sie die Seite „Gruppen“ der WebUI kennt: eine
+Der Bereich **Gruppen** der Navigation enthält die Heizungsgruppen des Systems, wie sie die Seite „Gruppen“ der WebUI kennt: eine
 Heizungssteuerung aus Homematic-Thermostaten („Heizungssteuerung“) oder aus Homematic-IP-Thermostaten
 („HmIP-Heizungssteuerung“), deren Geräte dann gemeinsam arbeiten. „Neue Gruppe“ fragt nach Gruppenname, Gruppentyp
 und den Geräten der Gruppe - „Hinzufügbare Geräte“ sind die Thermostate dieses Typs, die noch in keiner Gruppe sind;
@@ -1334,8 +1338,8 @@ Gruppe, dem ihre Thermostate folgen (siehe [Gerät einstellen](#device-settings)
 
 ### <a id="device-firmware"></a>Geräte-Firmware
 
-„Geräte-Firmware“ über der Liste öffnet eine Seite, die die Firmware jedes Geräts - Homematic, Homematic IP und Homematic Wired - mit der Version, die das
-System anbietet, und ihrem Zustand in Klartext zeigt. Gruppen haben keine Firmware und fehlen hier.
+Der Reiter **Firmware** des Bereichs *Geräte* zeigt die Firmware jedes Geräts - Homematic, Homematic IP und Homematic Wired - mit der Version, die das
+System anbietet, und ihrem Zustand in Klartext. Gruppen haben keine Firmware und fehlen hier.
 
 **Woher die Dateien kommen.** Neue Geräte-Firmware lädt das System selbst von eQ-3 herunter, einmal am Tag, wenn Sie
 das eingeschaltet haben. Das und das Bereitstellen einer heruntergeladenen Datei für die Geräte geschieht auf der
@@ -1406,8 +1410,9 @@ Ein Klick auf eine Zeile öffnet die Verknüpfung. Oben stehen **Sender** und **
 die Geräteverwaltung sie zeigt. In einem breiten Fenster zeigt eine zweite Spalte daneben, was sonst auf den Empfänger
 wirkt: die Programme, die denselben Kanal schalten, und, wenn der Empfänger ein virtueller Kanal ist, **Dieser
 Ausgang** mit seinen Kanälen A, B und C und dem, was jeden speist (diese Verknüpfung fett), dem Ergebnis und
-*Ausgangsansicht öffnen*; darunter *Alle Werte des Empfängers* und die *Änderungen über Logic* der Verknüpfung. In
-einem schmalen Fenster folgt all das unter dem Formular.
+*Ausgangsansicht öffnen*; darunter die *Änderungen über Logic* der Verknüpfung. In einem schmalen Fenster folgt all
+das unter dem Formular. Alle Werte der Verknüpfung zeigt die [Expertenansicht](#links-expert), deren Knopf oben
+rechts auf der Seite steht.
 
 Die Geräteseite der Geräteverwaltung springt mit der Adresse `#/links?device=<Schnittstelle>/<Adresse>` direkt in
 die Verknüpfungen eines Geräts; dort stehen auch seine internen.
@@ -1480,7 +1485,9 @@ Weg dorthin.
 
 ### <a id="links-expert"></a>Expertenansicht
 
-Die **Expertenansicht** (*Einstellungen → Verknüpfungen*) zeigt, was im Alltag stört:
+Der Knopf **Expertenansicht** steht auf jeder Seite, die er verändert - der Liste der Verknüpfungen, einer
+Verknüpfung, einer neuen Verknüpfung, einem Ausgang, der Geräteliste und der Seite eines Geräts - und schaltet sie für
+alle zugleich. Sie zeigt, was im Alltag stört:
 
 - die **internen Verknüpfungen** eines Geräts (seine eigenen Tasten auf seinen Ausgang),
 - die **virtuellen Tasten der Zentrale** als Sender,
@@ -1488,9 +1495,16 @@ Die **Expertenansicht** (*Einstellungen → Verknüpfungen*) zeigt, was im Allta
 - auf der Seite einer Verknüpfung **alle Werte** von Empfänger und Sender, auch die, die kein Profil kennt, und als
   Profil **Eigene Einstellung (Experte)**.
 
-Sie gilt auch für die [Geräte](#devices). Sie ändert, was angezeigt wird, nie, was geprüft wird. Die Einstellung gilt für das Benutzerkonto und damit in jedem
-Browser; eine Sitzung ohne Benutzerkonto (etwa ein API-Token) behält sie in diesem Browser. Ist sie an, steht im
-Reiter **Experte**.
+Sie gilt auch für die [Geräte](#devices). Sie ändert, was angezeigt wird, nie, was geprüft wird. Die Wahl gilt für das
+Benutzerkonto und damit in jedem Browser; eine Sitzung ohne Benutzerkonto (etwa ein API-Token) behält sie in diesem
+Browser. Ist sie an, ist der Knopf markiert.
+
+Die Felder des Profils und die Werte der Expertenansicht sind zwei Ansichten derselben Verknüpfung: Ein im Profil
+geänderter Wert steht sofort auch unter *Empfänger: alle Werte*, und ein dort geänderter Wert steht in den Feldern des
+Profils, soweit das Profil ihn hat. Was geändert und noch nicht übernommen ist, ist in beiden markiert. Ein Wert, den
+das Profil nicht haben kann, macht die Verknüpfung zu einer **eigenen Einstellung**; die Seite sagt das, und nichts
+wird zurückgesetzt - ein Profil zu wählen setzt dessen Werte wieder. *Übernehmen* schreibt den einen Stand, den beide
+Ansichten zeigen.
 
 ### <a id="links-journal"></a>Änderungen
 

@@ -27,11 +27,10 @@
         type FwFilter,
         type Status,
     } from './firmware.js';
-    import HelpLink from '../HelpLink.svelte';
     import {displayName, familyOf, type View} from './model.js';
     import {deviceHash} from './route.js';
 
-    let {view, backHref}: {view: View; backHref: string} = $props();
+    let {view}: {view: View} = $props();
 
     let status = $state<Status | null>(null);
     let error = $state('');
@@ -102,13 +101,6 @@
 </script>
 
 <section class="dev-section" data-testid="firmware" data-ready={status ? '' : undefined}>
-    <nav class="dev-crumbs">
-        <a href={backHref} data-testid="back">{t('Devices')}</a> <span aria-hidden="true">›</span>
-        <span>{t('Device firmware')}</span>
-    </nav>
-    <div class="dev-bar">
-        <h1 class="dev-title">{t('Device firmware')} <HelpLink topic="device-firmware" /></h1>
-    </div>
     <div class="dev-filters">
         <div class="dev-chips" role="group" aria-label={t('Filter')}>
             {#each FW_FILTERS as f (f)}

@@ -13,8 +13,11 @@ ioBroker are the better tools.
 
 Whoever comes from a CCU starts with [Coming from a CCU](#from-ccu).
 
-The navigation on the left has six places: **Programs**, **System variables**, **[Devices](#devices)**, **[Direct links](#links)**,
-**Activity** - with the tabs **History**, **Schedule** and **Triggers** - and **Settings**, with the tab **Import**. Its
+The navigation on the left has eight places: **Programs** and **System variables**; **[Devices](#devices)** - with the
+tab **[Firmware](#device-firmware)** -, **[Rooms and functions](#device-rooms)**, **[Groups](#device-groups)** and
+**[Direct links](#links)**; **Activity** - with the tabs **History**, **Schedule** and **Triggers** - and **Settings**,
+with the tabs **General** and **Import**. Every place has the same head: its name, the "?" that opens this guide at
+the place, and its tabs; what a place shows begins on the same line everywhere. Its
 foot holds the guide, the version, the assistant once it is set up, and the theme. A click on the button at its top
 folds it to a rail of icons (the browser keeps the choice); in a narrow window the rail is all it takes, and the button
 opens it over the page. The page's address names the tab that is open, and the program that is open on the Programs tab or
@@ -1079,7 +1082,7 @@ example `#/devices/HmIP-RF/00000000000006`; the address of one of its channels (
 When part of the system cannot be reached right now, Homematic IP for example, the page says so above the list. Its
 devices stay in the list from the last reading, grey and with the state "Unknown", until it answers again.
 
-The [expert view](#links-expert) (*Settings*) holds for the devices too: the list then shows the columns serial
+The [expert view](#links-expert) (the button *Expert view* above the list and on a device's page) holds for the devices too: the list then shows the columns serial
 number, interface and transmission mode (Secured or Standard) and the devices of other interfaces; a device's page
 names its serial number, interface, transmission mode and the reception strength (RSSI) of the device and of the
 system, and its settings show every parameter of the device and its channels - those the WebUI's forms do not offer
@@ -1148,7 +1151,7 @@ device in the inbox at once. The notice that confirms it offers "Undo" while the
 
 ### <a id="device-rooms"></a>Rooms and functions
 
-"Rooms and functions" above the list opens the system's rooms and functions. A new room or function is made with a
+The place **Rooms and functions** of the navigation holds the system's rooms and functions. A new room or function is made with a
 name and "Add"; "Rename" changes the name in the page's language (in both, when it was the same in both); "Delete" asks
 first and says how many devices the room is assigned to - that assignment goes, and what lies below it is deleted with
 it. Every change can be undone in the notice above while the page is open.
@@ -1229,7 +1232,7 @@ to it with [Replace a device](#replace-device).
 
 ### <a id="device-groups"></a>Groups
 
-"Groups" above the list opens the system's heating groups, as the WebUI's "Groups" page has them: a heating control
+The place **Groups** of the navigation holds the system's heating groups, as the WebUI's "Groups" page has them: a heating control
 of Homematic thermostats ("Heating control") or of Homematic IP ones ("HmIP heating control"), whose devices then
 work as one. "New group" asks for the group's name and type and the devices it holds - "Devices that can be added"
 are the thermostats of that type that are in no group yet; "Edit" changes the name and the devices (the type stays).
@@ -1242,7 +1245,7 @@ the thermostats of the group follow (see [Set a device](#device-settings)).
 
 ### <a id="device-firmware"></a>Device firmware
 
-"Device firmware" above the list opens a page that lists the firmware of every device - Homematic, Homematic IP and Homematic Wired - with the version the
+The tab **Firmware** of the place *Devices* lists the firmware of every device - Homematic, Homematic IP and Homematic Wired - with the version the
 system offers and its state in plain words. The groups have no firmware and are not listed.
 
 **Where the files come from.** The system downloads new device firmware from eQ-3 itself, once a day when you have
@@ -1309,7 +1312,8 @@ A click on a row opens the link. At the top stand **sender** and **receiver** si
 as the device management shows them. On a wide window a second column beside it shows what else acts on the
 receiver: the programs that switch the same channel, and where the receiver is a virtual channel, **This output**
 with its channels A, B and C and what feeds each of them (this link in bold), the result and *Open the output view*;
-below that *All values of the receiver* and the link's *Changes made through Logic*. On a narrow window all of this
+below that the link's *Changes made through Logic*. Every value of the link is shown by the
+[expert view](#links-expert), whose button stands at the top right of the page. On a narrow window all of this
 follows under the form.
 
 The device page of the device management jumps straight into a device's links with the address
@@ -1378,7 +1382,8 @@ switched by a program, such a user sees the program's name, without a way to it.
 
 ### <a id="links-expert"></a>Expert view
 
-The **expert view** (*Settings → Direct links*) shows what is in the way day to day:
+The button **Expert view** stands on every page it changes - the list of links, a link, a new link, an output, the
+device list and a device's page - and switches it for all of them at once. It shows what is in the way day to day:
 
 - a device's **internal links** (its own keys to its output),
 - the **central unit's virtual keys** as senders,
@@ -1386,9 +1391,15 @@ The **expert view** (*Settings → Direct links*) shows what is in the way day t
 - on a link's page **every value** of receiver and sender, also those no profile knows, and the profile **Own setting
   (expert)**.
 
-It holds for the [devices](#devices) too. It changes what is shown, never what is checked. The switch is kept with the user account and so follows it to every
-browser; a session without a user account (an API token, say) keeps it in this browser. While it is on, the tab shows
-**Expert**.
+It holds for the [devices](#devices) too. It changes what is shown, never what is checked. The choice is kept with the
+user account and so follows it to every browser; a session without a user account (an API token, say) keeps it in this
+browser. While it is on, the button is marked.
+
+The profile's fields and the expert view's values are two views of the same link: a value changed in the profile shows
+among *Receiver: every value* at once, and a value changed there shows in the profile's fields where the profile has
+it. What is changed and not applied yet is marked in both. A value the profile cannot have makes the link an **own
+setting**; the page says so, and nothing is put back - choosing a profile sets that profile's values again. *Apply*
+writes the one state both views show.
 
 ### <a id="links-journal"></a>Changes
 

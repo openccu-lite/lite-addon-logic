@@ -6,12 +6,11 @@
     import Dialog from 'occulite-ui/components/Dialog';
     import {i18n, t} from 'occulite-ui/i18n';
 
-    import HelpLink from '../HelpLink.svelte';
     import NoticeBar, {type Notice} from './NoticeBar.svelte';
     import {message, post, send} from '../api.js';
     import {listed, nodeName, type Node, type View} from './model.js';
 
-    let {view, backHref}: {view: View; backHref: string} = $props();
+    let {view}: {view: View} = $props();
 
     const lang = $derived(i18n.language === 'de' ? 'de' : 'en');
     let notice = $state<Notice | null>(null);
@@ -114,11 +113,6 @@
 </script>
 
 <section class="dev-section" data-testid="taxonomy">
-    <nav class="dev-crumbs">
-        <a href={backHref} data-testid="back">{t('Devices')}</a> <span aria-hidden="true">›</span>
-        <span>{t('Rooms and functions')}</span>
-    </nav>
-    <h1 class="dev-title">{t('Rooms and functions')} <HelpLink topic="device-rooms" /></h1>
     <NoticeBar bind:notice />
     <div class="dev-taxonomy">
         {#each sections as sec (sec.enum)}

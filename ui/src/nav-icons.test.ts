@@ -8,7 +8,7 @@ import * as icons from './nav-icons.js';
 describe('the icons of the places', () => {
     it('are the kit\'s icon data, stroked on its grid', () => {
         const all = Object.entries(icons);
-        expect(all.map(([name]) => name).sort()).toEqual(['iconActivity', 'iconAssistant', 'iconDevices', 'iconLinks', 'iconPrograms', 'iconSettings', 'iconVariables']);
+        expect(all.map(([name]) => name).sort()).toEqual(['iconActivity', 'iconAssistant', 'iconDevices', 'iconGroups', 'iconLinks', 'iconPrograms', 'iconRooms', 'iconSettings', 'iconVariables']);
         for (const [name, icon] of all) {
             expect(isIconData(icon), name).toBe(true);
             expect(icon.mode, name).toBe('stroke');

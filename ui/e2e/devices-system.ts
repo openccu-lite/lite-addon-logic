@@ -95,15 +95,15 @@ export async function unteach(
 }
 
 /**
- * Switches the expert view (Settings, kept with the account; here the one dev account) and comes
- * back to the address the page showed.
+ * Switches the expert view (its button above the device list; kept with the account, here the one
+ * dev account) and comes back to the address the page showed.
  */
 export async function expertMode(page: Page, on: boolean): Promise<void> {
     const back = page.url();
-    await page.goto('./#/settings');
-    const toggle = page.getByTestId('links-expert-switch');
+    await page.goto('./#/devices');
+    const toggle = page.getByTestId('expert-toggle');
     await expect(toggle).toBeVisible();
-    if ((await toggle.isChecked()) !== on) await toggle.click();
-    await expect(toggle).toBeChecked({checked: on});
+    if ((await toggle.getAttribute('aria-pressed')) !== String(on)) await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', String(on));
     await page.goto(back);
 }

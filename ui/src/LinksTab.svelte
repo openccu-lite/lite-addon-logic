@@ -12,6 +12,7 @@
     import {CARD_BREAKPOINT, compareCells, matchesFilters, sortValue, tableCollator, type DataTableColumn, type SortState} from 'occulite-ui/table';
 
     import BridgesView from './BridgesView.svelte';
+    import ExpertToggle from './ExpertToggle.svelte';
     import HelpLink from './HelpLink.svelte';
     import LinkSummary from 'homematic-device-config/svelte/LinkSummary';
     import LinkDetailView from './LinkDetail.svelte';
@@ -179,10 +180,8 @@
 {:else}
     <section class="lgc-section lgc-section-wide lgc-tablepage" data-testid="links">
         <div class="lgc-section-head">
-            <h2>{t('Direct links')}</h2>
-            <HelpLink topic="links" />
+            <ExpertToggle about={t("Shows a device's own links, the central unit's virtual keys as senders, addresses and channel types, the channel numbers of A, B and C, and every value of a link. It changes what is shown, never what is checked.")} />
             <span class="lgc-spacer"></span>
-            {#if expert}<span class="lgc-pill lgc-pill-expert" title={t("The expert view shows a device's own links, the central unit's virtual keys, addresses and every value (Settings).")} data-testid="links-expert">{t('Expert view')}</span>{/if}
             <select class="hmm-select" aria-label={t('Group')} bind:value={query.group} data-testid="links-group">
                 {#each GROUPINGS as g (g)}<option value={g}>{groupLabel(g)}</option>{/each}
             </select>
@@ -225,7 +224,7 @@
         {:else if list}
             <div class="lgc-tablebox lgc-links" bind:clientWidth={tableWidth} data-testid="links-list">
                 <DataTable rows={lines} {columns} overscan={lines.length} getId={(l) => l.id} subRows={grouped ? childLines : undefined} bind:expanded bind:sort bind:columnFilters filterToggle
-                    caption={t('Direct links')} countText={t('{n} links', {n: shownCount}, shownCount)} showingText={(shown, n) => (grouped ? groupedShowing() : t('{shown} of {n} links', {shown, n}, n))}
+                    toolbarLabel={t('Direct links')} countText={t('{n} links', {n: shownCount}, shownCount)} showingText={(shown, n) => (grouped ? groupedShowing() : t('{shown} of {n} links', {shown, n}, n))}
                     emptyText={t('Nothing matches.')} noMatchText={t('Nothing matches.')} locale={i18n.language} rowTestId={(l) => (l.group ? 'links-group-row' : undefined)} onrowclick={(l) => { if (l.link) item = linkItem(l.link); }} testId="links-table">
                     {#snippet cell(l, column)}
                         {#if l.group}

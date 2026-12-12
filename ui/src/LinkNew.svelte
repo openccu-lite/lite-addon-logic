@@ -11,6 +11,7 @@
     import type {DataTableColumn, SortState} from 'occulite-ui/table';
     import {MediaQuery} from 'svelte/reactivity';
 
+    import ExpertToggle from './ExpertToggle.svelte';
     import HelpLink from './HelpLink.svelte';
     import LinkResults from './LinkResults.svelte';
     import PendingNotice from './PendingNotice.svelte';
@@ -239,6 +240,8 @@
         <button class="hmm-button" onclick={onback} data-testid="link-back">← {t('Direct links')}</button>
         <h2>{t('New direct link')}</h2>
         <HelpLink topic="links-editor" />
+        <span class="lgc-spacer"></span>
+        <ExpertToggle about={t("Offers the central unit's virtual keys as senders, shows addresses and channel types, and every value of the link beside the profile.")} />
     </div>
     {#if !canChange}
         <p class="lgc-notice" data-testid="link-readonly">{t('Changing direct links needs a session at the level "configure" or above.')}</p>

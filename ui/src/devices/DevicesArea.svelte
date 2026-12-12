@@ -22,14 +22,17 @@
 
     // the address as the page keeps it (App: it follows back and forward); the area writes its
     // own part of it and says so through the binding
-    let {hash = $bindable()}: {hash: string} = $props();
+    // `place` is the sidebar's place that shows the area: the devices (with their firmware), the
+    // rooms and functions, the groups - each an address of its own
+    let {hash = $bindable(), place = 'devices'}: {hash: string; place?: string} = $props();
 
     // the area's route: from the address while it shows the area (the step into it may not have
     // reached the address yet: then the list); the search's typing replaces the history's entry
     // instead of adding one
     let route = $state<Route>(parse(''));
     $effect(() => {
-        route = parse(hash.startsWith('#/devices') ? hash : '#/devices');
+        const start = '#/' + place;
+        route = parse(hash.startsWith(start) ? hash : start);
     });
     function navigate(next: Route, push = true) {
         route = next;
@@ -101,11 +104,11 @@
     {#if !view}
         {#if !loadError}<p class="dev-muted">{t('Loading…')}</p>{/if}
     {:else if route.groups}
-        <GroupsPage {view} backHref={listHash(route)} />
+        <GroupsPage {view} />
     {:else if route.firmware}
-        <FirmwarePage {view} backHref={listHash(route)} />
+        <FirmwarePage {view} />
     {:else if route.taxonomy}
-        <TaxonomyPage {view} backHref={listHash(route)} />
+        <TaxonomyPage {view} />
     {:else if route.device}
         <DevicePage
             {view}

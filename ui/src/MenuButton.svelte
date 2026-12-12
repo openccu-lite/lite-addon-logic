@@ -39,6 +39,15 @@
     let open = $state(false);
     let root = $state<HTMLSpanElement | undefined>(undefined);
 
+    // a list that would leave the window at its right end opens from the button's right edge
+    // instead (a button far right in a row, a phone's width)
+    let list = $state<HTMLDivElement | undefined>(undefined);
+    let flip = $state(false);
+    $effect(() => {
+        if (!open) flip = false;
+        else if (list && !flip && list.getBoundingClientRect().right > document.documentElement.clientWidth) flip = true;
+    });
+
     function toggle() {
         open = !open;
         if (open) queueMicrotask(() => root?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')?.focus());
@@ -74,7 +83,7 @@
         <button class="hmm-button lgc-menu-button" aria-haspopup="menu" aria-expanded={open} {title} onclick={toggle} data-testid={testId}>{label} <span aria-hidden="true">▾</span></button>
     {/if}
     {#if open}
-        <div class="lgc-menu-list" class:lgc-menu-end={align === 'end'} role="menu" aria-label={label} data-testid="{testId}-list">
+        <div class="lgc-menu-list" class:lgc-menu-end={align === 'end' || flip} bind:this={list} role="menu" aria-label={label} data-testid="{testId}-list">
             {#each entries as e (e.id)}
                 {#if e.separator}<div class="lgc-menu-separator" role="separator"></div>{/if}
                 <button class="lgc-menu-item" class:lgc-menu-danger={e.danger} role="menuitem" disabled={e.disabled} title={e.title ?? ''} onclick={() => choose(e)} data-testid={e.testId}>{e.label}</button>

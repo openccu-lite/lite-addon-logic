@@ -24,8 +24,8 @@
     import DevicesArea from './devices/DevicesArea.svelte';
     import {ApiError, del, get, post, put, upload} from './api.js';
     import {docUrl} from './help.js';
-    import {iconActivity, iconAssistant, iconDevices, iconLinks, iconPrograms, iconSettings, iconVariables} from './nav-icons.js';
-    import {OWN_HASH, parseRoute, routeHash, sameRoute, type Route} from './route.js';
+    import {iconActivity, iconAssistant, iconDevices, iconGroups, iconLinks, iconPrograms, iconRooms, iconSettings, iconVariables} from './nav-icons.js';
+    import {OWN_HASH, currentHash, parseRoute, routeHash, sameRoute, type Route} from './route.js';
     import {linksQueryString, parseLinksQuery, sameLinksQuery} from './links.js';
     import {loadPrefs} from './prefs.svelte.js';
     import {TABLE_COLUMNS, emptyTable, isTableTab, parseTable, sameTable, tableQuery, type TableState} from './tables.js';
@@ -35,8 +35,14 @@
     const notices = new NoticesStore();
     // the tab ids, and where the address says the page opens (#/import: openccu-lite's link to
     // the import; #/programs/<key>: a program); an address the page does not know is the start
-    const TAB_IDS = ['programs', 'links', 'variables', 'devices', 'schedule', 'triggers', 'history', 'import', 'settings'];
+    const TAB_IDS = ['programs', 'links', 'variables', 'devices', 'rooms', 'groups', 'schedule', 'triggers', 'history', 'import', 'settings'];
     const START: Route = {tab: 'programs', item: ''};
+    // (an address from before the rooms and the groups had places of their own is put right)
+    const putRight = () => {
+        const now = currentHash(location.hash);
+        if (now !== location.hash) history.replaceState(history.state, '', now);
+    };
+    putRight();
     const first = parseRoute(location.hash, TAB_IDS) ?? START;
     let tab = $state(first.tab);
     // the lists of programs and variables: their sorting, search and column filters are in the
@@ -100,6 +106,7 @@
         void loadPrefs();
         // back, forward, a link clicked in the same window, a hash typed into the address
         const onHash = () => {
+            putRight();
             hash = location.hash;
             const to = parseRoute(location.hash, TAB_IDS) ?? START;
             // (not while the editor asks whether its changes may go: the page stays where it is)
@@ -295,17 +302,19 @@
             else historyProgram = '';
             return;
         }
-        const hash = address;
-        if (location.hash === hash || (!location.hash && hash === routeHash(START))) {
+        const want = address;
+        if (location.hash === want || (!location.hash && want === routeHash(START))) {
             inPlace = false;
             return;
         }
         const named = parseRoute(location.hash, TAB_IDS);
         // (in place too: another spelling of the same route, #import for #/import - and a list
         // sorted or filtered: every letter typed into a filter is not a step of the history)
-        if (inPlace || (named !== null && sameRoute(named, route))) history.replaceState(history.state, '', hash);
-        else history.pushState(history.state, '', hash);
+        if (inPlace || (named !== null && sameRoute(named, route))) history.replaceState(history.state, '', want);
+        else history.pushState(history.state, '', want);
         inPlace = false;
+        // (the areas and the head's tabs read the address as the page keeps it)
+        untrack(() => (hash = location.hash));
     });
 
     async function saveSettings(settings: Settings): Promise<string> {
@@ -380,9 +389,11 @@
                   {id: 'variables', label: t('System variables'), icon: iconVariables, href: '#/variables', ...(alarms > 0 ? {badge: alarms, badgeTone: 'danger' as const} : {})},
                   // the devices (device management moved into Logic, D-129): between what Logic
                   // decides and what the devices do among themselves
-                  {id: 'devices', label: t('Devices'), icon: iconDevices, href: '#/devices'},
+                  {id: 'devices', label: t('Devices'), icon: iconDevices, href: '#/devices', separated: true},
+                  {id: 'rooms', label: t('Rooms and functions'), icon: iconRooms, href: '#/rooms'},
+                  {id: 'groups', label: t('Groups'), icon: iconGroups, href: '#/groups'},
                   {id: 'links', label: t('Direct links'), icon: iconLinks, href: '#/links'},
-                  {id: 'activity', label: t('Activity'), icon: iconActivity, href: '#/' + lastActivity},
+                  {id: 'activity', label: t('Activity'), icon: iconActivity, href: '#/' + lastActivity, separated: true},
                   {id: 'settings', label: t('Settings'), icon: iconSettings, href: '#/' + lastSettings},
               ],
     );
@@ -395,11 +406,32 @@
               ]
             : SETTINGS.includes(tab)
               ? [
-                    {id: 'settings', label: t('Settings')},
+                    {id: 'settings', label: t('General')},
                     {id: 'import', label: t('Import')},
                 ]
-              : [],
+              : tab === 'devices'
+                ? [
+                      {id: 'devices', label: t('All devices')},
+                      {id: 'firmware', label: t('Firmware')},
+                  ]
+                : [],
     );
+    // the devices' second row: the list (and a device's page), and the device firmware - a page
+    // of the area, so its tab follows the address
+    const FIRMWARE = '#/devices/firmware';
+    const subActive = $derived(tab === 'devices' ? (hash.startsWith(FIRMWARE) ? 'firmware' : 'devices') : tab);
+    function goSub(id: string) {
+        if (tab !== 'devices') return go(id);
+        const to = id === 'firmware' ? FIRMWARE : '#/devices';
+        if (location.hash === to) return;
+        history.pushState(history.state, '', to);
+        hash = location.hash;
+    }
+    // every place has the same head: its name, and its second row of tabs where it has one
+    // (and the "?" that explains the place; the pages of Activity and Settings have their own)
+    const HEAD_HELP: Record<string, string> = {programs: 'program-list', variables: 'variable-page', devices: 'devices', rooms: 'device-rooms', groups: 'device-groups', links: 'links'};
+    const headHelp = $derived(tab === 'devices' && subActive === 'firmware' ? 'device-firmware' : (HEAD_HELP[tab] ?? ''));
+    const placeTitle = $derived(places.find((p) => p.id === placeOf(tab))?.label ?? '');
     function goPlace(id: string) {
         go(id === 'activity' ? lastActivity : id === 'settings' ? lastSettings : id);
     }
@@ -468,11 +500,18 @@
         <div class="lgc-banner" role="alert" data-testid="bad-file">{t('The file {path} is not used: {error}', {path: bad.path, error: bad.error})} <HelpLink topic="file-rules" /></div>
     {/each}
     <div class="lgc-beside">
-    <main class="lgc-page" data-testid="page-{tab}">
+    <div class="lgc-content">
+    <!-- the head of every place, always of one height: the place's name, and beside it the place's
+         tabs (Activity's History, Schedule and Triggers; Settings and the Import; the devices and
+         their firmware). What a page shows begins on the same line in every place. -->
+    <header class="lgc-pagehead" data-testid="page-head">
+        <h1 class="lgc-pagehead-title" data-testid="page-title">{placeTitle}</h1>
+        {#if headHelp && administer}<HelpLink topic={headHelp} />{/if}
         {#if subTabs.length > 0 && administer}
-            <!-- the second row of a place: Activity's History, Schedule and Triggers; Settings and the Import -->
-            <Tabs tabs={subTabs} active={tab} onselect={(id) => go(id)} label={placeOf(tab) === 'activity' ? t('Activity') : t('Settings')} testId="subtabs" />
+            <Tabs tabs={subTabs} active={subActive} onselect={goSub} label={placeTitle} testId="subtabs" />
         {/if}
+    </header>
+    <main class="lgc-page" data-testid="page-{tab}">
         {#if tab === 'links' && access}
             <LinksTab bind:query={linksQuery} bind:item={linkOpen} onprogram={administer ? openIn : undefined} />
         {:else if !administer}
@@ -492,14 +531,15 @@
             <TriggersTab {overview} bind:query={triggerQuery} onopen={openIn} />
         {:else if tab === 'history'}
             <HistoryTab {overview} bind:program={historyProgram} bind:query={historyQuery} onopen={openIn} />
-        {:else if tab === 'devices'}
-            <DevicesArea bind:hash />
+        {:else if OWN_HASH.includes(tab)}
+            <DevicesArea bind:hash place={tab} />
         {:else if tab === 'settings'}
             <SettingsTab {overview} onsave={saveSettings} onchanged={refresh} onassistant={assistantChanged} />
         {:else}
             <VariablesTab {overview} bind:table={tables.variables} bind:open={variableOpen} onsettings={() => go('settings')} onrefresh={refresh} onvalue={setValue} onacknowledge={acknowledge} onacknowledgeall={acknowledgeAll} onsave={save} ondelete={remove} ondeletehelper={removeHelper} />
         {/if}
     </main>
+    </div>
     {#if assistantUI.ready}
         <AssistantPanel bind:open={assistantOpen} context={() => ({program: tab === 'programs' && openProgram ? openProgram : undefined, ...(tab === 'programs' ? editorContext() : {})})} onopen={openProposal} onchanged={refresh} />
     {/if}

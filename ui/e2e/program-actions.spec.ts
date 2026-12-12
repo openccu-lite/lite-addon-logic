@@ -91,6 +91,28 @@ for (const locale of ['en-GB', 'de-DE']) {
                 await run.click();
                 await page.getByTestId('run-then').click();
                 await expect(page.getByTestId('program-run-menu-list')).toHaveCount(0);
+
+                // a wide window is used: "More" stays in the row with the other actions, and what the
+                // program looks at and its history stand beside the rules, not under them
+                if (!info.project.name.startsWith('phone')) {
+                    const box = async (id: string) => (await page.getByTestId(id).boundingBox())!;
+                    for (const width of [1280, 1920, 3800]) {
+                        await page.setViewportSize({width, height: 1000});
+                        const [runBox, more, rule, looks, history] = [await box('program-run-menu'), await box('program-more-menu'), await box('rule-0'), await box('program-triggers'), await box('program-history')];
+                        expect(more.y).toBe(runBox.y);
+                        // (Explain and its "?" may stand between them)
+                        expect(more.x - (runBox.x + runBox.width)).toBeLessThan(260);
+                        if (width === 1280) {
+                            expect(looks.y).toBeGreaterThan(rule.y + rule.height);
+                            expect(looks.x).toBe(rule.x);
+                        } else {
+                            expect(Math.round(looks.y)).toBe(Math.round(rule.y));
+                            expect(looks.x).toBeGreaterThan(rule.x + rule.width);
+                            expect(history.x).toBe(looks.x);
+                            expect(looks.x + looks.width).toBeLessThanOrEqual(width);
+                        }
+                    }
+                }
             } finally {
                 expect((await request.delete(`api/v1/programs/${made}`, {headers: H})).status()).toBe(200);
             }

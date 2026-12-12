@@ -1,6 +1,7 @@
 import {expect, test, type Page} from '@playwright/test';
 
 import {BASE, object} from './devices-system.js';
+import {place} from './nav';
 
 test.use({baseURL: BASE});
 
@@ -16,8 +17,10 @@ const row = (page: Page, name: string) =>
 
 test('a room is created, renamed and deleted; each undone', async ({page}) => {
     await page.goto('./#/devices');
-    await page.getByTestId('taxonomy-link').click();
-    await expect(page).toHaveURL(/#\/devices\/rooms$/);
+    // (the rooms and functions are a place of the navigation; the address is their own)
+    await place(page, 'Rooms and functions').click();
+    await expect(page).toHaveURL(/#\/rooms$/);
+    await expect(page.getByTestId('page-title')).toHaveText('Rooms and functions');
     const rooms = page.getByTestId('taxonomy-room');
     await expect(rooms.getByTestId('node')).toHaveCount(6);
     await expect(rooms.getByTestId('node-add')).toBeDisabled();
@@ -53,7 +56,7 @@ test('a room is created, renamed and deleted; each undone', async ({page}) => {
     await expect(node(page, 'Garage')).toHaveCount(0);
     await expect(rooms.getByTestId('node')).toHaveCount(6);
     // back to the list
-    await page.getByTestId('back').click();
+    await place(page, 'Devices').click();
     await expect(page).toHaveURL(/#\/devices$/);
 });
 

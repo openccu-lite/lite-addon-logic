@@ -1,4 +1,5 @@
 import {expect, test, type APIRequestContext, type Page} from '@playwright/test';
+import {setExpertView} from './nav';
 
 // The output view changes the virtual channels (task 92): a rule with its truth table before and
 // after, the notice that it counts from the next level change, Undo; a channel's
@@ -132,10 +133,11 @@ test('a program that reads B is told the output is reported elsewhere', async ({
 });
 
 test('the expert view moves the device\'s own keys from A to C, and back with Undo', async ({page, request}) => {
-    await page.goto('./#/settings');
-    await page.getByTestId('links-expert-switch').check();
+    // (the expert view's button is on the output's page itself)
+    await page.goto('./#/outputs/HmIP-RF/00000000000006:2');
+    await expect(page.getByTestId('output-move-keys')).toHaveCount(0);
+    await setExpertView(page, true);
     try {
-        await page.goto('./#/outputs/HmIP-RF/00000000000006:2');
         await page.getByTestId('output-move-keys').click();
         await expect(page.getByTestId('output-move-warning')).toHaveAttribute('data-code', 'keys-moved');
         await expect(page.getByTestId('output-move-lines')).toContainText('(A) to');
@@ -148,7 +150,7 @@ test('the expert view moves the device\'s own keys from A to C, and back with Un
         await expect(page.getByTestId('output-done')).toHaveText('Undone.');
         await expect.poll(links).toEqual(['00000000000006:3']);
     } finally {
-        await page.goto('./#/settings');
-        await page.getByTestId('links-expert-switch').uncheck();
+        await page.goto('./#/outputs/HmIP-RF/00000000000006:2');
+        await setExpertView(page, false);
     }
 });

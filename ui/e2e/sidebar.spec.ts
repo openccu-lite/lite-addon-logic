@@ -32,25 +32,27 @@ async function boxes(page: Page) {
 }
 
 for (const [locale, w] of [
-    ['en-GB', {places: ['Programs', 'System variables', 'Devices', 'Direct links', 'Activity', 'Settings'], activity: 'Activity', history: 'History', schedule: 'Schedule', triggers: 'Triggers', settings: 'Settings', fold: 'Collapse navigation', unfold: 'Expand navigation'}],
-    ['de-DE', {places: ['Programme', 'Systemvariablen', 'Geräte', 'Verknüpfungen', 'Abläufe', 'Einstellungen'], activity: 'Abläufe', history: 'Verlauf', schedule: 'Zeitplan', triggers: 'Auslöser', settings: 'Einstellungen', fold: 'Navigation einklappen', unfold: 'Navigation ausklappen'}],
+    ['en-GB', {places: ['Programs', 'System variables', 'Devices', 'Rooms and functions', 'Groups', 'Direct links', 'Activity', 'Settings'], activity: 'Activity', history: 'History', schedule: 'Schedule', triggers: 'Triggers', settings: 'Settings', general: 'General', devices: 'Devices', allDevices: 'All devices', fold: 'Collapse navigation', unfold: 'Expand navigation'}],
+    ['de-DE', {places: ['Programme', 'Systemvariablen', 'Geräte', 'Räume und Gewerke', 'Gruppen', 'Verknüpfungen', 'Abläufe', 'Einstellungen'], activity: 'Abläufe', history: 'Verlauf', schedule: 'Zeitplan', triggers: 'Auslöser', settings: 'Einstellungen', general: 'Allgemein', devices: 'Geräte', allDevices: 'Alle Geräte', fold: 'Navigation einklappen', unfold: 'Navigation ausklappen'}],
 ] as const) {
     test.describe(locale, () => {
         test.use({locale});
 
         for (const width of [1400, 768, 390]) {
-            test(`at ${width} px: six places beside the page, nothing scrolls sideways, nothing moves between places`, async ({page}) => {
+            test(`at ${width} px: eight places beside the page, nothing scrolls sideways, nothing moves between places`, async ({page}) => {
                 await page.setViewportSize({width, height: 900});
                 await page.goto('./');
                 await expect(page.getByTestId('page-programs')).toBeVisible();
                 const nav = page.getByTestId('sidebar-nav');
                 for (const name of w.places) await expect(place(page, name)).toHaveCount(1);
-                await expect(nav.locator('[data-nav]')).toHaveCount(6);
-                // what Logic decides first, the devices, then what the devices do among themselves,
-                // then what happened and the settings
-                expect(await nav.locator('[data-nav]').evaluateAll((es) => es.map((e) => e.getAttribute('data-nav')))).toEqual(['programs', 'variables', 'devices', 'links', 'activity', 'settings']);
+                await expect(nav.locator('[data-nav]')).toHaveCount(8);
+                // what Logic decides first; then the devices, their rooms and functions, their groups
+                // and what they do among themselves; then what happened and the settings - three
+                // groups, each begun by a line
+                expect(await nav.locator('[data-nav]').evaluateAll((es) => es.map((e) => e.getAttribute('data-nav')))).toEqual(['programs', 'variables', 'devices', 'rooms', 'groups', 'links', 'activity', 'settings']);
+                expect(await nav.locator('li.hmm-sidebar-separated [data-nav]').evaluateAll((es) => es.map((e) => e.getAttribute('data-nav')))).toEqual(['devices', 'activity']);
                 // every place has an icon: the rail shows nothing else
-                await expect(nav.locator('[data-nav] svg')).toHaveCount(6);
+                await expect(nav.locator('[data-nav] svg')).toHaveCount(8);
                 await expect(footEntry(page, 'help')).toBeVisible();
                 const before = await boxes(page);
                 expect(before.pageWidth).toBe(before.windowWidth);
@@ -79,7 +81,7 @@ for (const [locale, w] of [
             await expect(place(page, w.activity)).toHaveAttribute('aria-current', 'page');
             await place(page, w.settings).click();
             await expect(page.getByTestId('page-settings')).toBeVisible();
-            await expect(page.getByTestId('subtabs').getByRole('tab')).toHaveText([w.settings, 'Import']);
+            await expect(page.getByTestId('subtabs').getByRole('tab')).toHaveText([w.general, 'Import']);
             await subTab(page, 'Import').click();
             await expect(page.getByTestId('page-import')).toBeVisible();
             await expect(place(page, w.settings)).toHaveAttribute('aria-current', 'page');
@@ -92,6 +94,40 @@ for (const [locale, w] of [
             await place(page, w.places[0]).click();
             await expect(page.getByTestId('page-programs')).toBeVisible();
             await expect(page.getByTestId('subtabs')).toHaveCount(0);
+        });
+
+        test('every place has the same head, and what it shows begins on the same line', async ({page}) => {
+            await page.goto('./');
+            await expect(page.getByTestId('page-programs')).toBeVisible();
+            const head = () => page.getByTestId('page-head').boundingBox();
+            const first = await head();
+            expect(first!.height).toBe(48);
+            const starts: number[] = [];
+            for (const name of w.places) {
+                await place(page, name).click();
+                await expect(page.getByTestId('page-title')).toHaveText(name);
+                // the head keeps its box in every place, with or without tabs
+                expect(await head()).toEqual(first);
+                starts.push(await page.locator('main.lgc-page').evaluate((m) => Math.round(m.getBoundingClientRect().top)));
+            }
+            expect(new Set(starts).size).toBe(1);
+            // the two big lists start on the same line (they did not: the variables' stood lower)
+            const top = async (id: string) => Math.round((await page.getByTestId(id).boundingBox())!.y);
+            await place(page, w.places[0]).click();
+            const programs = await page.getByTestId('page-programs').locator('.lgc-tablepage > *').first().boundingBox();
+            await place(page, w.places[1]).click();
+            await expect(page.getByTestId('variable-list')).toBeVisible();
+            expect(await top('variable-list')).toBe(Math.round(programs!.y));
+            // the devices' tabs stand in the head: the list, and the firmware
+            await place(page, w.devices).click();
+            await expect(page.getByTestId('subtabs').getByRole('tab')).toHaveText([w.allDevices, 'Firmware']);
+            await subTab(page, 'Firmware').click();
+            await expect(page).toHaveURL(/#\/devices\/firmware$/);
+            await expect(page.getByTestId('firmware')).toBeVisible();
+            await expect(subTab(page, 'Firmware')).toHaveAttribute('aria-selected', 'true');
+            await subTab(page, w.allDevices).click();
+            await expect(page).toHaveURL(/#\/devices$/);
+            await expect(page.getByTestId('devices')).toBeVisible();
         });
 
         test('folds to a rail of icons, the page takes the room, and a reload keeps it folded', async ({page}, info) => {

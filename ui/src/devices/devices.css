@@ -4,10 +4,16 @@
 
 .dev-page {
     flex: 1;
-    padding: 12px 14px 24px;
-    max-width: 1100px;
     width: 100%;
     box-sizing: border-box;
+}
+
+/* a device's page, the rooms and the groups are forms: they keep a width that reads well; the
+   lists take the window's */
+.dev-page > [data-testid='device-page'],
+.dev-page > [data-testid='taxonomy'],
+.dev-page > [data-testid='groups'] {
+    max-width: 72rem;
 }
 
 .dev-section {
@@ -35,10 +41,16 @@
     max-width: 100%;
 }
 
+/* the tables of the area look as the kit's DataTable does (the lists of programs and variables):
+   one frame, small muted labels on the head's ground, hairlines between the rows */
 .dev-table {
     width: 100%;
-    border-collapse: collapse;
+    border: 1px solid var(--hmm-border);
+    border-radius: var(--hmm-radius);
+    border-collapse: separate;
+    border-spacing: 0;
     table-layout: fixed;
+    background: var(--hmm-bg);
 }
 
 .dev-table th,
@@ -52,9 +64,23 @@
     vertical-align: middle;
 }
 
+.dev-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
 .dev-table th {
+    padding: 6px 8px;
+    border-bottom-color: var(--hmm-border);
     background: var(--hmm-header-bg);
+    color: var(--hmm-fg-muted);
+    font-size: var(--hmm-font-size-small);
     font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+/* a link in the area's text is the kit's link, not the browser's */
+.dev-page a:not([class]) {
+    color: var(--hmm-link);
 }
 
 .dev-table tbody tr:hover {
@@ -63,6 +89,7 @@
 
 .dev-col-pic {
     width: 44px;
+    padding-right: 0;
 }
 .dev-col-type {
     width: 15%;
@@ -129,23 +156,16 @@
     white-space: nowrap;
 }
 
-/* the picture: one box whether the system has a picture or not */
+/* the picture: one box whether the system has a picture or not (the kit's LineArtImage draws it,
+   cut out in both themes) */
 .dev-pic {
-    display: inline-grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
+    display: inline-flex;
+    flex: 0 0 auto;
     color: var(--hmm-fg-muted);
 }
-.dev-pic img,
 .dev-pic svg {
-    max-width: 100%;
-    max-height: 100%;
-}
-.dev-pic-large {
-    width: 120px;
-    height: 120px;
-    flex: 0 0 auto;
+    width: 62%;
+    height: 62%;
 }
 
 /* the state: one width for every text, cut with an ellipsis (the whole in the tooltip) */
@@ -1246,4 +1266,21 @@
 .dev-refs-value {
     margin-left: 0.5rem;
     color: var(--hmm-fg-muted);
+}
+
+/* the end of a bar: the expert view's switch and the search */
+.dev-bar-end,
+.dev-crumbs-end {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.dev-crumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: var(--hmm-control-height);
 }

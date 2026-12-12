@@ -34,8 +34,21 @@ test("lists the devices of every interface and the groups, the unnamed by the We
     await expect(row(page, 'Thermostat Bad').getByTestId('device-rooms')).toHaveText('Upper floor › Bathroom');
     // the system's pictures, through the addon; a type without one gets the neutral drawing
     const img = row(page, 'Rollladen Wohnzimmer').locator('img');
-    await expect(img).toHaveAttribute('src', 'img/50/4_hmip-bbl_thumb.png');
-    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(50);
+    await expect(img).toHaveAttribute('src', 'img/250/4_hmip-bbl.png');
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(250);
+    // every picture in one square box, cut out in both themes: dark lines in light, turned round in
+    // dark, the file's ground - transparent or white - blended into the row
+    const look = await img.evaluate((i) => {
+        const s = getComputedStyle(i);
+        const b = i.parentElement!.getBoundingClientRect();
+        return {filter: s.filter, blend: s.mixBlendMode, w: b.width, h: b.height, dark: matchMedia('(prefers-color-scheme: dark)').matches};
+    });
+    expect([look.w, look.h]).toEqual([36, 36]);
+    expect(look.blend).toBe(look.dark ? 'screen' : 'multiply');
+    if (look.dark) expect(look.filter).toContain('invert(1)');
+    else expect(look.filter).toBe('none');
+    const noPicture = await row(page, 'HmIP-RFUSB 00000000000007').getByTestId('picture').locator('.hmm-lineart').boundingBox();
+    expect([noPicture!.width, noPicture!.height]).toEqual([36, 36]);
     await expect(row(page, 'HmIP-RFUSB 00000000000007').getByTestId('no-picture')).toBeVisible();
     await expect(page.getByTestId('missing-family')).toHaveCount(0);
     await expect(page.getByTestId('count-all')).toHaveText('16');

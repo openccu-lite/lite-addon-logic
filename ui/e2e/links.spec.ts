@@ -110,8 +110,9 @@ test('a link opens with its profile, and leads to its output', async ({page}) =>
     await expect(page.getByTestId('link-form')).toBeVisible();
     await expect(page.getByRole('radio', {name: /^Switch - on \/ off/})).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('link-programs')).toContainText('Flur nachts aus');
-    await page.getByTestId('link-values').locator('summary').click();
-    await expect(page.getByTestId('link-values')).toContainText('SHORT_PROFILE_ACTION_TYPE');
+    // (every value of the receiver is the expert view's, not a list beside the form)
+    await expect(page.getByTestId('link-values')).toHaveCount(0);
+    await expect(page.getByTestId('link-expert')).toHaveCount(0);
     await page.getByTestId('link-detail-output').click();
     await expect(page).toHaveURL(/#\/outputs\/HmIP-RF\/00000000000014:1$/);
     await expect(page.getByTestId('output-view')).toBeVisible();

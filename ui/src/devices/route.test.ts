@@ -81,13 +81,16 @@ describe('the page in the address', () => {
     it('names the editor of the rooms and functions', () => {
         const r = parse(TAXONOMY_HASH);
         expect(r).toEqual({page: 'devices', device: '', taxonomy: true, query: NO_QUERY, rooms: false});
-        expect(format(r)).toBe('#/devices/rooms');
+        expect(format(r)).toBe('#/rooms');
+        // (its former address below the devices names it still)
+        expect(parse('#/devices/rooms')).toEqual(r);
         expect(listHash(r)).toBe('#/devices');
     });
     it('names the heating groups', () => {
         const r = parse(GROUPS_HASH);
         expect(r).toEqual({page: 'devices', device: '', groups: true, query: NO_QUERY, rooms: false});
-        expect(format(r)).toBe('#/devices/groups');
+        expect(format(r)).toBe('#/groups');
+        expect(parse('#/devices/groups')).toEqual(r);
         expect(listHash(r)).toBe('#/devices');
     });
     it('names the device firmware', () => {

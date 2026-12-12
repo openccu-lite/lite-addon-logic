@@ -9,6 +9,7 @@
     import {MediaQuery} from 'svelte/reactivity';
 
     import ConfirmDialog from './ConfirmDialog.svelte';
+    import ExpertToggle from './ExpertToggle.svelte';
     import HelpLink from './HelpLink.svelte';
     import LinkResults from './LinkResults.svelte';
     import PendingNotice from './PendingNotice.svelte';
@@ -85,8 +86,6 @@
     $effect(() => {
         journalOpen = wide.current;
     });
-    const values = $derived(detail ? Object.entries(detail.receiver_paramset.values).sort(([a], [b]) => a.localeCompare(b)) : []);
-    const show = (v: unknown) => (typeof v === 'number' ? String(Math.round(v * 1000) / 1000) : String(v));
 
     // the edit: what the form writes, the name and the description
     let edit = $state<Edit>({receiver: {}, sender: {}});
@@ -155,6 +154,8 @@
     <div class="lgc-section-head">
         <button class="hmm-button" onclick={onback} data-testid="link-back">← {t('Direct links')}</button>
         <HelpLink topic={canChange ? 'links-editor' : 'links'} />
+        <span class="lgc-spacer"></span>
+        <ExpertToggle about={t("Shows the addresses and channel types, and every value of the link on both sides, beside the profile. It changes what is shown, never what is checked.")} />
     </div>
     {#if error}
         <p class="lgc-error" role="alert" data-testid="link-error">{error}</p>
@@ -257,16 +258,6 @@
                         <button class="hmm-button" onclick={() => onoutput(detail!.interface, detail!.receiver.output!)} data-testid="link-output-open">{t('Open the output view')}</button>
                     </div>
                 {/if}
-                <details class="lgc-link-values" data-testid="link-values">
-                    <summary>{t('All values of the receiver')}</summary>
-                    <table class="lgc-kv">
-                        <tbody>
-                            {#each values as [k, v] (k)}
-                                <tr><th class="lgc-mono">{k}</th><td>{show(v)}</td></tr>
-                            {/each}
-                        </tbody>
-                    </table>
-                </details>
                 <details class="lgc-link-values" data-testid="link-journal" bind:open={journalOpen}>
                     <summary>{t('Changes made through Logic')}</summary>
                     <LinksJournal {iface} {sender} {receiver} limit={20} tick={loads} compact />

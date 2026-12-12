@@ -9,7 +9,7 @@
 
 import {FILTERS, type Filter, type Query} from './model.js';
 
-/** The area's pages (the teach-in, the groups and the firmware are addresses below `#/devices`). */
+/** The area's pages (the teach-in and the firmware are addresses below `#/devices`). */
 export const PAGES = ['devices'] as const;
 export type Page = (typeof PAGES)[number];
 
@@ -29,9 +29,9 @@ export interface Route {
     page: Page;
     /** The device's key ("<interface>/<address>"), "" for the list. */
     device: string;
-    /** The editor of the rooms and functions (`#/devices/rooms`) instead of the list. */
+    /** The editor of the rooms and functions (`#/rooms`, a place of its own) instead of the list. */
     taxonomy?: boolean;
-    /** The heating groups (`#/devices/groups`) instead of the list. */
+    /** The heating groups (`#/groups`, a place of their own) instead of the list. */
     groups?: boolean;
     /** The device firmware (`#/devices/firmware`) instead of the list. */
     firmware?: boolean;
@@ -56,7 +56,10 @@ const decode = (s: string) => {
 export function parse(hash: string): Route {
     const page = parseRoute(hash) ?? START;
     const [path = '', search = ''] = hash.replace(/^#\/?/, '').split('?');
-    const parts = path.split('/').slice(1).map(decode);
+    // (the rooms and functions and the groups are places of their own, `#/rooms` and `#/groups`;
+    // their former addresses below the devices still name them)
+    const top = path.split('/')[0] ?? '';
+    const parts = top === 'rooms' || top === 'groups' ? [top] : path.split('/').slice(1).map(decode);
     // a channel's address (`<address>:<n>`, as occulited's Status page and Logic know a channel)
     // names its device
     const address = (parts[1] ?? '').replace(/:\d+$/, '');
@@ -87,7 +90,7 @@ export function parse(hash: string): Route {
 /** Writes an address; what is at its default is left out. A device's address keeps the list's query. */
 export function format(r: Route): string {
     if (r.page !== 'devices') return routeHash(r.page);
-    if (r.taxonomy) return '#/devices/rooms';
+    if (r.taxonomy) return TAXONOMY_HASH;
     if (r.groups) return GROUPS_HASH;
     if (r.firmware) return FIRMWARE_HASH;
     const p = new URLSearchParams();
@@ -118,10 +121,10 @@ export const teachInHash = (from: Route) =>
     format({...from, page: 'devices', device: '', taxonomy: false, groups: false, firmware: false, teachIn: true});
 
 /** The address of the editor of the rooms and functions. */
-export const TAXONOMY_HASH = '#/devices/rooms';
+export const TAXONOMY_HASH = '#/rooms';
 
 /** The address of the heating groups. */
-export const GROUPS_HASH = '#/devices/groups';
+export const GROUPS_HASH = '#/groups';
 
 /** The address of the device firmware. */
 export const FIRMWARE_HASH = '#/devices/firmware';

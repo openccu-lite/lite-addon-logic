@@ -172,10 +172,11 @@ test('the lists have homematic-manager\'s measures: band, labels, filter row, ro
             await expect.poll(() => row.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(m.hover);
             await page.mouse.move(0, 0);
         }
-        // the list keeps the width beside the navigation (10 px at its sides) and the page does not
-        // scroll; nor does the list sideways, where every column fits
+        // the list keeps the width beside the navigation (the page's 16 px at its sides; these
+        // specs run in a wide window in every project) and the page does not scroll; nor does the
+        // list sideways, where every column fits
         expect(m.main).toBeGreaterThan(0);
-        expect(m.box).toEqual([m.main + 10, m.page[1]! - 10]);
+        expect(m.box).toEqual([m.main + 16, m.page[1]! - 16]);
         expect(m.page[0]).toBe(m.page[1]);
         expect(m.page[2]).toBe(m.page[3]);
         expect(m.body[0]).toBe(m.body[1]);

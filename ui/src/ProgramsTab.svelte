@@ -169,9 +169,6 @@
     <section class="lgc-section lgc-section-wide lgc-tablepage">
         {#if overview.programs.length === 0}
             <div class="lgc-section-head">
-                <h2>{t('Programs')}</h2>
-                <HelpLink topic="program-list" />
-                <span class="lgc-spacer"></span>
                 <button class="hmm-button lgc-primary" onclick={() => edit(null, false)} data-testid="program-new">{t('New program')}</button>
             </div>
             <div class="lgc-notice" data-testid="no-programs">
@@ -188,12 +185,11 @@
         {:else}
             <div class="lgc-tablebox lgc-programs">
                 <DataTable {rows} {columns} overscan={rows.length} getId={(p) => p.program.key} bind:sort={table.sort} bind:filter={table.filter} bind:columnFilters={table.columnFilters}
-                    caption={t('Programs')} searchBox searchLabel={t('Search…')} countText={t('{n} programs', {n: rows.length}, rows.length)} showingText={shownText}
+                    searchBox searchLabel={t('Search…')} countText={t('{n} programs', {n: rows.length}, rows.length)} showingText={shownText}
                     emptyText={table.device ? t('No program uses this device.') : t('No program matches the search.')} noMatchText={t('No program matches the search.')} toolbarLabel={t('Programs')}
                     onactivate={(p) => (open = p.program.key)} rowTestId={(p) => 'program-' + p.program.key} rowClass={(p) => (p.program.active ? undefined : 'lgc-off')}
                     testId="program-list" filterToggle bind:filtersOpen cardHeight={coarse.current ? 66 : 56} onrowclick={(p) => (open = p.program.key)}>
                     {#snippet toolbar()}
-                        <HelpLink topic="program-list" />
                         {#if table.device}
                             <span class="lgc-chip lgc-device-filter" title={byDevice?.error ?? table.device} data-testid="device-filter">
                                 <span class="lgc-cut">{t('Device: {name}', {name: byDevice?.name || table.device})}</span>

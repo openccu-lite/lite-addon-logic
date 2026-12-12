@@ -202,10 +202,13 @@
             <button class="hmm-button" onclick={() => askAssistant(t('What does this program do, and when?'), {program: p.key})} title={t('The assistant explains this program.')} data-testid="program-explain">{t('Explain')}</button>
             <HelpLink topic="assistant-context" />
         {/if}
-        <span class="lgc-spacer"></span>
-        <MenuButton label={t('More')} testId="program-more-menu" entries={moreEntries} onselect={moreSelect} align="end" />
+        <!-- (in the row with the other actions: alone at the window's far end it is overlooked) -->
+        <MenuButton label={t('More')} testId="program-more-menu" entries={moreEntries} onselect={moreSelect} />
     </div>
 
+    <!-- the program's rules, and beside them on a wide window what it looks at and what it did -->
+    <div class="lgc-program-layout">
+    <div class="lgc-program-main">
     {#each p.rules as rule, ri (ri)}
         <div class="lgc-rule" data-testid="rule-{ri}">
             <h3>{ruleHeading(rule, ri)} {#if ri === 0}<HelpLink topic="triggers" />{/if}{#if rule.else}<HelpLink topic="else" />{/if}</h3>
@@ -277,7 +280,9 @@
             {/each}
         </div>
     {/each}
+    </div>
 
+    <div class="lgc-program-side">
     <div class="lgc-rule" data-testid="program-triggers">
         <h3>{t('What this program looks at')} <HelpLink topic="triggers-page" /></h3>
         <TriggerList {overview} program={p.key} />
@@ -286,6 +291,8 @@
     <div class="lgc-rule" data-testid="program-history">
         <h3>{t('History')} <HelpLink topic="trace" /></h3>
         <RunHistory {overview} program={p.key} />
+    </div>
+    </div>
     </div>
 </section>
 <ConfirmDialog open={asking} title={t('Delete the program?')} message={t('{name} is removed. Its earlier versions stay in the history.', {name: p.name})} confirmLabel={t('Delete')} danger testId="confirm-program-delete"

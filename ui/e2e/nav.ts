@@ -1,7 +1,7 @@
 import type {FrameLocator, Locator, Page} from '@playwright/test';
 
-// The way to a page of the addon since tasks 104 and 109: the sidebar's places (Programs, Direct
-// links, System variables, Activity, Settings), and inside Activity and Settings the second row
+// The way to a page of the addon since tasks 104 and 109: the sidebar's places (Programs, System
+// variables, Devices, Rooms and functions, Groups, Direct links, Activity, Settings), and inside Activity and Settings the second row
 // of tabs (History, Schedule, Triggers; Settings, Import). The specs name the page they want, in
 // either language; this knows which place it is in.
 
@@ -44,6 +44,9 @@ export function footEntry(scope: Scope, id: string): Locator {
     return scope.getByTestId('sidebar').locator(`[data-action=${id}]`);
 }
 
+/** A page whose tab has another name than the page: Settings' own tab is "General". */
+const TAB_NAME: Record<string, string> = {Settings: 'General', Einstellungen: 'Allgemein'};
+
 /** Opens a page: its place, and the place's tab where it has one. */
 export async function goTo(scope: Scope, name: string): Promise<void> {
     const inPlace = IN_PLACE[name];
@@ -52,5 +55,13 @@ export async function goTo(scope: Scope, name: string): Promise<void> {
         return;
     }
     await place(scope, inPlace).click();
-    await subTab(scope, name).click();
+    await subTab(scope, TAB_NAME[name] ?? name).click();
+}
+
+/** The expert view's switch on the page that is open (the links, a link, an output, the devices). */
+export async function setExpertView(page: Page, on: boolean): Promise<void> {
+    const toggle = page.getByTestId('expert-toggle').first();
+    await toggle.waitFor();
+    if ((await toggle.getAttribute('aria-pressed')) !== String(on)) await toggle.click();
+    await toggle.and(page.locator(`[aria-pressed="${on}"]`)).waitFor();
 }

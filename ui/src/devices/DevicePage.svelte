@@ -21,6 +21,7 @@
     import DevicePicture from './DevicePicture.svelte';
     import DeviceLinks from './DeviceLinks.svelte';
     import DeviceSettings from './DeviceSettings.svelte';
+    import ExpertToggle from '../ExpertToggle.svelte';
     import HelpLink from '../HelpLink.svelte';
     import NoticeBar, {type Notice} from './NoticeBar.svelte';
     import LogicRefs from './LogicRefs.svelte';
@@ -205,6 +206,7 @@
         {#if device?.group}<a href={GROUPS_HASH} data-testid="back-groups">{t('Groups')}</a>
             <span aria-hidden="true">›</span>{/if}
         <span>{device ? displayName(device) : ''}</span>
+        <span class="dev-crumbs-end"><ExpertToggle about={t("Shows the serial number, the interface, the transmission mode and the reception, and every parameter of the device's settings.")} /></span>
     </nav>
     {#if !device}
         <p class="dev-notice" data-testid="no-device">{t('The system has no such device (any more).')}</p>

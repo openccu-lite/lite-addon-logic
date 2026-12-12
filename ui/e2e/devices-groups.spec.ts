@@ -1,6 +1,7 @@
 import {expect, test, type APIRequestContext, type Page} from '@playwright/test';
 
 import {BASE, copyOf, scenario, SYSTEM, unteach} from './devices-system.js';
+import {place} from './nav';
 
 test.use({baseURL: BASE});
 
@@ -11,10 +12,12 @@ test.use({baseURL: BASE});
 
 const run = (name: string) => ['desktop-light', 'desktop-dark', 'phone-light', 'phone-dark'].indexOf(name) + 1;
 
-async function open(page: Page) {
+async function open(page: Page, name = 'Groups') {
+    // (the groups are a place of the navigation; the address is their own)
     await page.goto('./#/devices');
-    await page.getByTestId('groups-link').click();
-    await expect(page).toHaveURL(/#\/devices\/groups$/);
+    await place(page, name).click();
+    await expect(page).toHaveURL(/#\/groups$/);
+    await expect(page.getByTestId('page-title')).toHaveText(name);
     await expect(page.getByTestId('groups')).toHaveAttribute('data-loaded', '');
 }
 
@@ -41,12 +44,17 @@ test('the groups are listed with their type and virtual device', async ({page}, 
     await expect(page).toHaveURL(/#\/devices\/VirtualDevices\/INT0000001$/);
     // a group's page leads back to the groups as well as to the list
     await page.getByTestId('back-groups').click();
-    await expect(page).toHaveURL(/#\/devices\/groups$/);
+    await expect(page).toHaveURL(/#\/groups$/);
     await expect(page.getByTestId('group-row').first()).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId('back-groups')).toBeVisible();
     await page.goBack();
-    await expect(page.getByTestId('back')).toHaveAttribute('href', '#/devices');
+    await expect(page).toHaveURL(/#\/groups$/);
+    await expect(page.getByTestId('group-row').first()).toBeVisible();
+    // an address from before the groups had a place of their own is put right
+    await page.goto('./#/devices/groups');
+    await expect(page).toHaveURL(/#\/groups$/);
+    await expect(place(page, 'Groups')).toHaveAttribute('aria-current', 'page');
 });
 
 test('a Homematic heating group: created with a thermostat, edited, deleted', async ({page, request}, info) => {
@@ -79,11 +87,11 @@ test('a Homematic heating group: created with a thermostat, edited, deleted', as
             .click();
         await page.getByTestId('group-save').click();
         await expect(page.getByTestId('notice')).toContainText(`The group "${name} oben" has been saved.`);
-        await page.getByTestId('back').click();
+        await place(page, 'Devices').click();
         await page.getByTestId('device-search').fill(device);
         await expect(page.getByTestId('device-name')).toHaveText(`${name} oben ${device}`);
         // deleted after the question
-        await page.getByTestId('groups-link').click();
+        await place(page, 'Groups').click();
         await row(page, `${name} oben`).getByTestId('group-delete').click();
         await expect(page.getByTestId('group-delete-dialog')).toContainText('virtual device is deleted with it');
         await page.getByTestId('group-delete-confirm').click();
@@ -137,7 +145,7 @@ test('a Homematic IP group takes the HmIP thermostats; a refusal is said', async
 
 test("German: the WebUI's words", async ({page}) => {
     await page.addInitScript(() => localStorage.setItem('logic.language', 'de'));
-    await open(page);
+    await open(page, 'Gruppen');
     await expect(page.getByTestId('groups-table').locator('th')).toHaveText([
         'Gruppenname',
         'Gruppentyp',

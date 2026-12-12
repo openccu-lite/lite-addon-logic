@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {parseRoute, routeHash, sameRoute} from './route.js';
+import {currentHash, parseRoute, routeHash, sameRoute} from './route.js';
 
 const TABS = ['programs', 'variables', 'history', 'import', 'settings'];
 
@@ -111,5 +111,19 @@ describe('an area that owns its part of the address', () => {
     });
     it('is nothing while the page has no such area', () => {
         expect(parseRoute('#/devices/x', TABS)).toBeNull();
+    });
+    it('gives the rooms and functions and the groups places of their own, and puts their old addresses right', () => {
+        const tabs = [...TABS, 'devices', 'rooms', 'groups'];
+        expect(parseRoute('#/rooms', tabs)).toEqual({tab: 'rooms', item: ''});
+        expect(parseRoute('#/groups', tabs)).toEqual({tab: 'groups', item: ''});
+        expect(routeHash({tab: 'rooms', item: ''})).toBe('#/rooms');
+        expect(parseRoute('#/devices/rooms', tabs)).toEqual({tab: 'rooms', item: ''});
+        expect(parseRoute('#/devices/groups', tabs)).toEqual({tab: 'groups', item: ''});
+        expect(currentHash('#/devices/rooms')).toBe('#/rooms');
+        expect(currentHash('#devices/groups?x=1')).toBe('#/groups?x=1');
+        // (a device of an interface called "rooms" would have an address after it)
+        expect(currentHash('#/devices/rooms/1')).toBe('#/devices/rooms/1');
+        expect(currentHash('#/devices/firmware')).toBe('#/devices/firmware');
+        expect(currentHash('#/programs')).toBe('#/programs');
     });
 });

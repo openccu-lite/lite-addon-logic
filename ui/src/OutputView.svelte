@@ -8,6 +8,7 @@
     import {i18n, t} from 'occulite-ui/i18n';
 
     import {untrack} from 'svelte';
+    import ExpertToggle from './ExpertToggle.svelte';
     import HelpLink from './HelpLink.svelte';
     import PendingNotice from './PendingNotice.svelte';
     import {ApiError, get, post} from './api.js';
@@ -237,6 +238,8 @@
     <div class="lgc-section-head">
         <button class="hmm-button" onclick={onback} data-testid="output-back">← {t('Direct links')}</button>
         <HelpLink topic="outputs" />
+        <span class="lgc-spacer"></span>
+        <ExpertToggle about={t("Shows the channels' addresses, and lets the device's own keys be moved from A to C.")} />
     </div>
     {#if error}
         <p class="lgc-error" role="alert" data-testid="output-error">{error}</p>

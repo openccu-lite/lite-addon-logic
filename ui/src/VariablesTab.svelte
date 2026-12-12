@@ -175,16 +175,13 @@
 {/snippet}
 
 <section class="lgc-section lgc-section-wide lgc-tablepage">
-    <!-- what is wrong with a typed value: one line that is always there, so no row grows -->
-    <p class="lgc-error-inline lgc-small lgc-table-message" role="status" data-testid="value-error">{failed ? variableName(failed.def) + ': ' + errors[failed.def.key] : ''}</p>
     <div class="lgc-tablebox lgc-variables">
         <DataTable {rows} {columns} overscan={rows.length} getId={(v) => v.def.key} bind:sort={table.sort} bind:filter={table.filter} bind:columnFilters={table.columnFilters}
-            caption={t('System variables')} searchBox searchLabel={t('Search…')} countText={t('{n} variables', {n: rows.length}, rows.length)} showingText={shownText}
+            searchBox searchLabel={t('Search…')} countText={t('{n} variables', {n: rows.length}, rows.length)} showingText={shownText}
             emptyText={t('No variable matches the search.')} noMatchText={t('No variable matches the search.')} toolbarLabel={t('System variables')}
             rowTestId={(v) => 'variable-' + v.def.key} testId="variable-list" filterToggle bind:filtersOpen cardHeight={coarse.current ? 80 : 60}
             onrowclick={(v) => { if (!v.system) open = v.def.key; }}>
             {#snippet toolbar()}
-                <HelpLink topic="variable-page" />
                 <button class="hmm-button lgc-primary" onclick={() => (creating = true)} data-testid="variable-new">{t('New variable')}</button>
                 <button class="hmm-button" onclick={() => (addingHelper = true)} data-testid="helper-new">{t('Add a device helper')}</button>
                 {#if hidden > 0}
@@ -239,6 +236,9 @@
             {/snippet}
         </DataTable>
     </div>
+    <!-- what is wrong with a typed value: one line below the list that is always there, so neither a
+         row nor the list moves -->
+    <p class="lgc-error-inline lgc-small lgc-table-message" role="status" data-testid="value-error">{failed ? variableName(failed.def) + ': ' + errors[failed.def.key] : ''}</p>
     {#if !overview.settings.location && rows.some((v) => v.unknown && isSunValue(v.def.key))}
         <p class="lgc-muted lgc-row lgc-table-hint" data-testid="sun-hint">
             <span>{t('Sun azimuth and sun elevation have no value: no location is set.')}</span>

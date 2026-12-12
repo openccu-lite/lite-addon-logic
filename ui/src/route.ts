@@ -19,7 +19,17 @@ const WITH_ITEM = ['programs', 'history', 'variables'];
  * to read and to write. Its item is that rest as it stands (path and query), and the page never
  * puts it right - only the area knows its spelling.
  */
-export const OWN_HASH: readonly string[] = ['devices'];
+export const OWN_HASH: readonly string[] = ['devices', 'rooms', 'groups'];
+
+/**
+ * The rooms and functions and the groups were pages below the devices until they got places of
+ * their own: `#/devices/rooms` is `#/rooms` now, `#/devices/groups` is `#/groups`. An old
+ * address (a bookmark, a link of the system's pages) is put right in place.
+ */
+export function currentHash(hash: string): string {
+    const m = /^#\/?devices\/(rooms|groups)(?=$|\?)/.exec(hash);
+    return m ? '#/' + m[1] + hash.slice(m[0].length) : hash;
+}
 
 // The direct links (task 90): `#/links/<interface>/<sender>/<receiver>` is one link,
 // `#/outputs/<interface>/<output>` the output view - shown in the links tab, so its item is
@@ -40,6 +50,7 @@ function decode(part: string): string {
 
 /** The route a hash such as `#/import`, `#import` or `#/programs/licht-aus` names, or null for none the page has. */
 export function parseRoute(hash: string, tabs: readonly string[]): Route | null {
+    hash = currentHash(hash);
     const query = hash.includes('?') ? hash.slice(hash.indexOf('?')) : '';
     const [tab = '', item = '', ...more] = hash.replace(/^#\/?/, '').replace(/\?.*$/, '').split('/');
     if (tab === 'outputs' && tabs.includes('links')) {

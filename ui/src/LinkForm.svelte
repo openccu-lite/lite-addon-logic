@@ -10,13 +10,22 @@
 <script lang="ts">
     // A link's profile and values as the device-configuration engine shows them: the profile
     // cards and the chosen profile's few values; in the expert view also every value of both
-    // sides. Choosing a profile applies it (the engine's applyProfile: the profile's values and
+    // sides. Both are views of one edited state - the link's values with what was changed and is
+    // not applied yet: a change in the profile's fields shows among the expert view's values at
+    // once, marked as changed, and a value changed there shows in the profile's fields where the
+    // profile has it. A value the profile cannot have makes the link an own setting: the page
+    // says so, and nothing is put back.
+    //
+    // The profile's fields keep their room whichever profile is chosen: every offered profile's
+    // fields are laid out in the same place, the chosen one's shown and the others' only taking
+    // their room - so the block is as tall as the tallest profile, and what follows it (the expert
+    // view's values, the buttons) does not move when another profile is chosen. Choosing a profile applies it (the engine's applyProfile: the profile's values and
     // UI_HINT, so the CCU's WebUI recognises it too), a field's change is kept; what is to be
     // written goes to the host as `onedit` - nothing is written here. Loaded on demand: the
     // engine and its data are not in the page's bundle.
     import type {Language, LinkTypeQueries, SimpleLinkResult, Writes} from 'homematic-device-config/engine';
     import ParameterForm from 'homematic-device-config/svelte/ParameterForm';
-    import ProfileForm from 'homematic-device-config/svelte/ProfileForm';
+    import ProfilePicker from 'homematic-device-config/svelte/ProfilePicker';
     import {i18n, t} from 'occulite-ui/i18n';
 
     import {changedWrites, type Edit, type Values} from './link-edit.js';
@@ -65,6 +74,10 @@
 
     const values = $derived({...base, ...edited});
     const senderValues = $derived({...senderBase, ...senderEdited});
+    // what differs from the device's values and is not applied yet: marked in both views (a new
+    // link has nothing to differ from)
+    const changed = $derived(detail.new ? undefined : Object.keys(changedWrites(base, edited)));
+    const senderChanged = $derived(detail.new ? undefined : Object.keys(changedWrites(senderBase, senderEdited)));
 
     function request(profileId?: number) {
         return {
@@ -131,9 +144,41 @@
         );
     });
 
+    // the fields of every offered profile, for the room they take (asked once per link: which
+    // fields a profile has does not follow the values typed)
+    let rooms = $state<SimpleLinkResult[]>([]);
+    let roomsFor = '';
+    $effect(() => {
+        const v = view;
+        if (!v) return;
+        const key = `${started}/${v.offered.map((p) => p.id).join(',')}`;
+        if (key === roomsFor) return;
+        roomsFor = key;
+        void Promise.all(v.offered.map((p) => engine.link(request(p.id)))).then(
+            (all) => {
+                if (roomsFor === key) rooms = all;
+            },
+            () => {},
+        );
+    });
+
     async function change(writes: Writes) {
         edited = {...edited, ...(writes as Values)};
         view = await engine.link(request(chosen ?? view?.profile?.id));
+        emit();
+    }
+
+    /** A value changed among the expert view's: the profile is asked again - the values may have left it. */
+    async function changeAny(writes: Writes) {
+        edited = {...edited, ...(writes as Values)};
+        const current = chosen ?? view?.profile?.id;
+        const found = await engine.link(request());
+        if (found.profile?.id === current) view = current === undefined ? found : await engine.link(request(current));
+        else {
+            // (another profile fits now, or none: the fields follow the values, nothing is put back)
+            chosen = undefined;
+            view = found;
+        }
         emit();
     }
 
@@ -157,7 +202,26 @@
     <p class="lgc-muted">{t('Loading…')}</p>
 {:else}
     <div class="lgc-link-form" data-testid="link-form">
-        <ProfileForm {view} {description} {values} {disabled} onselect={(id) => void choose(id)} onchange={(w) => void change(w)} idPrefix="lgc-link" />
+        <div class="lgc-profile" data-testid="link-profile">
+            <ProfilePicker offered={view.offered} selected={view.profile?.id} custom={view.custom && view.profile === undefined} customLabel={view.summaryParts.profile} {disabled} onselect={(id) => void choose(id)} />
+            <div class="lgc-profile-fields" data-testid="link-profile-fields">
+                {#if view.profile}
+                    <div class="lgc-profile-shown">
+                        <ParameterForm groups={view.groups} {description} {values} {disabled} {changed} onchange={(w) => void change(w)} idPrefix="lgc-link" />
+                    </div>
+                {/if}
+                {#each rooms as room (room.profile?.id)}
+                    {#if room.profile && room.profile.id !== view.profile?.id}
+                        <div class="lgc-profile-room" aria-hidden="true" inert>
+                            <ParameterForm groups={room.groups} {description} {values} disabled idPrefix={`lgc-link-room-${room.profile.id}`} />
+                        </div>
+                    {/if}
+                {/each}
+            </div>
+        </div>
+        {#if view.custom && !view.profile && view.offered.length > 0}
+            <p class="lgc-notice lgc-small" role="status" data-testid="link-custom">{t('These values fit no profile: an own setting. Choosing a profile sets its values again.')}</p>
+        {/if}
         {#if expert}
             <div class="lgc-expert-block" data-testid="link-expert">
                 {#if 'UI_HINT' in description}
@@ -165,9 +229,9 @@
                         <button class="hmm-button" type="button" onclick={() => void ownSetting()} {disabled} data-testid="link-own-setting">{t('Own setting (expert)')}</button>
                     </div>
                 {/if}
-                <ParameterForm mode="all" {description} {values} {disabled} onchange={(w) => void change(w)} idPrefix="lgc-link-all" title={t('Receiver: every value')} />
+                <ParameterForm mode="all" {description} {values} {disabled} {changed} onchange={(w) => void changeAny(w)} idPrefix="lgc-link-all" title={t('Receiver: every value')} />
                 {#if detail.sender_paramset}
-                    <ParameterForm mode="all" description={detail.sender_paramset.description} values={senderValues} {disabled} onchange={changeSender} idPrefix="lgc-link-sender" title={t('Sender: every value')} />
+                    <ParameterForm mode="all" description={detail.sender_paramset.description} values={senderValues} {disabled} changed={senderChanged} onchange={changeSender} idPrefix="lgc-link-sender" title={t('Sender: every value')} />
                 {/if}
             </div>
         {/if}

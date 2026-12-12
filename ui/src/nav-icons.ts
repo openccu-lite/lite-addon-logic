@@ -14,6 +14,18 @@ export const iconDevices: IconData = {
     mode: 'stroke',
 };
 
+/** Rooms and functions: a floor plan - a house's rooms. */
+export const iconRooms: IconData = {
+    paths: ['M4 4h16v16H4Z', 'M4 12h8', 'M12 4v5', 'M12 15v5', 'M12 12h2', 'M18 12h2'],
+    mode: 'stroke',
+};
+
+/** Groups: devices that act as one - three boxes joined. */
+export const iconGroups: IconData = {
+    paths: ['M8 3h8v6H8Z', 'M3 15h8v6H3Z', 'M13 15h8v6h-8Z', 'M12 9v3', 'M7 15v-3h10v3'],
+    mode: 'stroke',
+};
+
 /** Direct links: two chain links. */
 export const iconLinks: IconData = {
     paths: ['M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7', 'M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'],
