@@ -12,6 +12,8 @@ export interface Device {
     type: string;
     /** The name in the system's metadata, "" when it has none. */
     name: string;
+    /** Taught in since the addon first read its interface and not named yet: the inbox has it. */
+    new?: boolean;
     firmware: string;
     available_firmware?: string;
     update_state?: string;
@@ -126,8 +128,12 @@ export const displayName = (d: Device): string => d.name || `${d.type} ${d.addre
 /** The devices the list shows: every interface's but the foreign ones, which only expert mode shows. */
 export const listed = (devices: Device[], expert = false): Device[] => devices.filter((d) => expert || !d.foreign);
 
-/** Whether a device is new: no name in the system yet, and not a group (the Posteingang). */
-export const isNew = (d: Device): boolean => !d.name && !d.group && !d.stale;
+/**
+ * Whether a device is new (the inbox): taught in since the addon first read its interface - the
+ * daemon's `new` - and without a name yet. A device that was there when the addon was installed
+ * never is, named or not.
+ */
+export const isNew = (d: Device): boolean => d.new === true && !d.name && !d.group && !d.stale;
 
 /** The filters of the chips. */
 export const FILTERS = ['all', 'inbox', 'service', 'update'] as const;

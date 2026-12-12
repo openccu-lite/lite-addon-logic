@@ -1123,14 +1123,15 @@ disturbed", "Battery status low" or "Configuration data ready for transmission";
 The filters above the list count along:
 
 - **All** - every device;
-- **Inbox** - devices that have no name yet, mostly ones just taught in;
+- **Inbox** - devices newly taught in that have no name yet;
 - **Service messages** - devices with at least one service message;
 - **Update available** - devices with a newer firmware ready for them.
 
 ### <a id="device-inbox"></a>Inbox
 
-Devices without a name - mostly ones just taught in - are in the inbox above the list. For each, enter a name there
-and choose its room and function. If you leave the name empty, the device keeps the WebUI's name of type description
+Devices newly taught in are in the inbox above the list until they have a name. Devices that were already taught in
+when the addon was installed are never there, not even without a name; name those on their page. For each device in
+the inbox, enter a name and choose its room and function. If you leave the name empty, the device keeps the WebUI's name of type description
 and serial number.
 
 The channels take over the device's name, room and function: a channel is then called like the device with its

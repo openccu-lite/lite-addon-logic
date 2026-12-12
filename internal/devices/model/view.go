@@ -19,7 +19,10 @@ type Device struct {
 	Type      string `json:"type"`
 	// Name is the device's name in the metadata; "" when it has none (the page then shows the
 	// type and the device is in the Posteingang).
-	Name     string `json:"name"`
+	Name string `json:"name"`
+	// New: the device was taught in since the addon first read its interface and has no name
+	// yet - it is in the inbox. A device that was there at the first reading never is.
+	New      bool   `json:"new,omitempty"`
 	Firmware string `json:"firmware"`
 	// AvailableFirmware and UpdateState are the description's AVAILABLE_FIRMWARE and
 	// FIRMWARE_UPDATE_STATE; Update says a firmware update is available.
@@ -182,6 +185,7 @@ func (m *Model) View(ctx context.Context) View {
 			d.Name = names.Name(e.Interface, e.Address)
 			d.Rooms, d.Functions = memberships(names, e)
 		}
+		d.New = e.New && d.Name == "" && !d.Group
 		count[e.Interface]++
 		types[e.Type] = true
 		v.Devices = append(v.Devices, d)

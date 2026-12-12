@@ -130,6 +130,10 @@ type entry struct {
 	// Power are the parameters of the maintenance channel's VALUES description that tell how the
 	// device is powered (PowerParam); nil while that description has not been read.
 	Power []string `json:"power"`
+	// New: the device appeared after its interface's first reading (the baseline) - it was
+	// taught in while the addon knew the interface. Only such a device can be in the inbox, and
+	// it is while it has no name in the metadata (the undo of its filing brings it back).
+	New bool `json:"new,omitempty"`
 }
 
 // PowerParam says whether a parameter of a maintenance channel tells how the device is
@@ -257,10 +261,14 @@ type Model struct {
 	// 250 ms by default. Retry is the pause before a lost connection is tried again; 2 s.
 	Debounce, Retry time.Duration
 
-	mu        sync.Mutex
-	devices   map[string]*entry
-	ifaces    map[string]*ifaceState
-	order     []string // the interfaces in the system's order
+	mu      sync.Mutex
+	devices map[string]*entry
+	ifaces  map[string]*ifaceState
+	order   []string // the interfaces in the system's order
+	// baseline are the interfaces whose devices were read once, ever (kept in the cache file):
+	// what an interface had at that first reading is not new - the devices that were there when
+	// the addon was installed never enter the inbox -, what appears later is.
+	baseline  map[string]bool
 	names     *litesource.Names
 	namesErr  string
 	systemErr string
@@ -292,7 +300,7 @@ type Options struct {
 // New makes a model, with the devices of the cache file, all stale until their interface is read.
 func New(o Options) *Model {
 	m := &Model{sys: o.System, catalog: o.Catalog, cache: o.CacheFile, logf: o.Log, own: o.Own, Debounce: 250 * time.Millisecond, Retry: 2 * time.Second,
-		devices: map[string]*entry{}, ifaces: map[string]*ifaceState{}, subs: map[chan int64]struct{}{}, watchers: map[*watcher]struct{}{}}
+		devices: map[string]*entry{}, ifaces: map[string]*ifaceState{}, baseline: map[string]bool{}, subs: map[chan int64]struct{}{}, watchers: map[*watcher]struct{}{}}
 	if m.logf == nil {
 		m.logf = func(string, ...any) {}
 	}
@@ -305,6 +313,9 @@ func New(o Options) *Model {
 type cacheFile struct {
 	Format  int      `json:"format"`
 	Devices []*entry `json:"devices"`
+	// Baseline are the interfaces that were read once (Model.baseline). A cache written before
+	// the field existed has none: the next reading of each interface is its baseline.
+	Baseline []string `json:"baseline,omitempty"`
 }
 
 func (m *Model) load() {
@@ -319,6 +330,9 @@ func (m *Model) load() {
 	if json.Unmarshal(b, &c) != nil || c.Format != 1 {
 		m.logf("the device cache %s is not readable; it is replaced", m.cache)
 		return
+	}
+	for _, name := range c.Baseline {
+		m.baseline[name] = true
 	}
 	for _, e := range c.Devices {
 		if e == nil || e.Interface == "" || e.Address == "" {
@@ -344,6 +358,10 @@ func (m *Model) Save() error {
 	for _, k := range m.sortedKeys() {
 		c.Devices = append(c.Devices, m.devices[k])
 	}
+	for name := range m.baseline {
+		c.Baseline = append(c.Baseline, name)
+	}
+	sort.Strings(c.Baseline)
 	b, err := json.Marshal(c)
 	m.dirty = false
 	m.mu.Unlock()
@@ -472,6 +490,8 @@ func (m *Model) Refresh(ctx context.Context) string {
 // dropInterface forgets an interface and its devices; the caller holds mu.
 func (m *Model) dropInterface(name string) {
 	delete(m.ifaces, name)
+	// (an interface that comes back is read as if for the first time: its devices are not new)
+	delete(m.baseline, name)
 	m.order = slices.DeleteFunc(m.order, func(s string) bool { return s == name })
 	for k, e := range m.devices {
 		if e.Interface == name {
@@ -539,6 +559,7 @@ func (m *Model) readInterface(ctx context.Context, name string) {
 			n.Service = e.Service
 			n.DeleteDeferred = e.DeleteDeferred
 			n.Power = e.Power
+			n.New = e.New
 			// a transfer goes on while the device still waits for its image
 			if transferring[n.UpdateState] {
 				n.Transfer = e.Transfer
@@ -547,9 +568,16 @@ func (m *Model) readInterface(ctx context.Context, name string) {
 			delete(m.devices, k)
 		}
 	}
+	// what the interface has at its first reading was there before the addon looked; a device
+	// that appears later was taught in since
+	known := m.baseline[name]
 	for k, e := range fresh {
+		if _, had := m.devices[k]; known && !had {
+			e.New = true
+		}
 		m.devices[k] = e
 	}
+	m.baseline[name] = true
 	st := m.ifaces[name]
 	if st == nil {
 		st = &ifaceState{}

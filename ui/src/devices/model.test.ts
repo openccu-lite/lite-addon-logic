@@ -54,7 +54,7 @@ const devices = [
         rooms: ['room/kueche'],
         messages: ['LOWBAT'],
     }),
-    dev({address: 'W1', type: 'HMIP-WRC2', name: '', update: true}),
+    dev({address: 'W1', type: 'HMIP-WRC2', name: '', new: true, update: true}),
     dev({
         interface: 'VirtualDevices',
         id: 'VirtualDevices/INT1',
@@ -114,7 +114,10 @@ describe('the device list', () => {
         expect(counts(listed(devices))).toEqual({all: 4, inbox: 1, service: 1, update: 1});
         expect(isNew(devices[2]!)).toBe(true);
         expect(isNew(devices[3]!)).toBe(false); // a group
-        expect(isNew(dev({stale: true}))).toBe(false);
+        expect(isNew(dev({stale: true, new: true}))).toBe(false);
+        // without a name, but there before the addon first looked: not new
+        expect(isNew(dev({name: ''}))).toBe(false);
+        expect(isNew(dev({name: 'x', new: true}))).toBe(false);
         expect(passes(devices[1]!, 'service')).toBe(true);
         expect(passes(devices[1]!, 'update')).toBe(false);
         expect(select(view, {...all, filter: 'inbox'}, 'de').map((d) => d.address)).toEqual(['W1']);

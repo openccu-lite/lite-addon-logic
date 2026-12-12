@@ -645,3 +645,82 @@ func TestOwnInterface(t *testing.T) {
 		}
 	}
 }
+
+// The inbox's rule: what an interface has at its first reading - the devices that were there
+// when the addon was installed - is never new, named or not; a device that appears later is new
+// until it has a name. The baseline is kept in the cache file, per interface.
+func TestBaseline(t *testing.T) {
+	ctx := context.Background()
+	s := lab()
+	file := filepath.Join(t.TempDir(), "cache.json")
+	m := New(Options{System: s, CacheFile: file})
+	m.Refresh(ctx)
+	for id, d := range byID(m.View(ctx)) {
+		if d.New {
+			t.Fatalf("%s is new at the first reading", id)
+		}
+	}
+	// a device is taught in: new, and only it
+	s.set(func(s *sys) {
+		s.devices["HmIP-RF"] = append(s.devices["HmIP-RF"], desc("000A00000009", "HmIP-PS"))
+	})
+	m.readInterface(ctx, "HmIP-RF")
+	v := byID(m.View(ctx))
+	if !v["HmIP-RF/000A00000009"].New || v["HmIP-RF/000A00000003"].New || v["HmIP-RF/000A00000002"].New {
+		t.Fatalf("after the teach-in %+v", v)
+	}
+	// it stays new across another reading and a restart (the cache keeps it and the baseline)
+	m.readInterface(ctx, "HmIP-RF")
+	if err := m.Save(); err != nil {
+		t.Fatal(err)
+	}
+	m2 := New(Options{System: s, CacheFile: file})
+	m2.Refresh(ctx)
+	v = byID(m2.View(ctx))
+	if !v["HmIP-RF/000A00000009"].New || v["HmIP-RF/000A00000003"].New {
+		t.Fatalf("after the restart %+v", v)
+	}
+	// a device taught in while the addon did not run is new as well
+	s.set(func(s *sys) {
+		s.devices["BidCos-RF"] = append(s.devices["BidCos-RF"], desc("ABC0000007", "HM-Sec-SC"))
+	})
+	m3 := New(Options{System: s, CacheFile: file})
+	m3.Refresh(ctx)
+	if v = byID(m3.View(ctx)); !v["BidCos-RF/ABC0000007"].New || v["BidCos-RF/ABC0000002"].New {
+		t.Fatalf("taught in while stopped %+v", v)
+	}
+	// a name takes it out of the inbox; the undo of the filing (the name gone again) brings it back
+	s.set(func(s *sys) { s.snap.Objects["HmIP-RF.000A00000009"] = litesource.MetaObject{Name: "Steckdose"} })
+	m2.readNames(ctx)
+	if d := byID(m2.View(ctx))["HmIP-RF/000A00000009"]; d.New || d.Name != "Steckdose" {
+		t.Fatalf("named %+v", d)
+	}
+	s.set(func(s *sys) { delete(s.snap.Objects, "HmIP-RF.000A00000009") })
+	m2.readNames(ctx)
+	if d := byID(m2.View(ctx))["HmIP-RF/000A00000009"]; !d.New {
+		t.Fatalf("after the undo %+v", d)
+	}
+	// an interface that was gone is read as for the first time when it comes back
+	m2.mu.Lock()
+	m2.dropInterface("HmIP-RF")
+	m2.mu.Unlock()
+	s.set(func(s *sys) {
+		s.devices["HmIP-RF"] = append(s.devices["HmIP-RF"], desc("000A0000000A", "HmIP-PS"))
+	})
+	m2.readInterface(ctx, "HmIP-RF")
+	if d := byID(m2.View(ctx))["HmIP-RF/000A0000000A"]; d.New {
+		t.Fatal("new on an interface that came back")
+	}
+	// a cache written before the baseline existed: its interfaces' next reading is the baseline
+	old := filepath.Join(t.TempDir(), "old.json")
+	if err := os.WriteFile(old, []byte(`{"format":1,"devices":[{"interface":"HmIP-RF","address":"000A00000003","type":"HmIP-PS"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m4 := New(Options{System: s, CacheFile: old})
+	m4.Refresh(ctx)
+	for id, d := range byID(m4.View(ctx)) {
+		if d.New {
+			t.Fatalf("%s is new after an upgrade", id)
+		}
+	}
+}

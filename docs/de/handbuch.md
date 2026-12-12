@@ -1207,14 +1207,15 @@ Hinweis beim Darüberfahren alle.
 Die Filter über der Liste zählen mit:
 
 - **Alle** - jedes Gerät;
-- **Posteingang** - Geräte, die noch keinen Namen haben, meist gerade angelernte;
+- **Posteingang** - neu angelernte Geräte, die noch keinen Namen haben;
 - **Servicemeldungen** - Geräte mit mindestens einer Servicemeldung;
 - **Update verfügbar** - Geräte, für die eine neuere Firmware bereitsteht.
 
 ### <a id="device-inbox"></a>Posteingang
 
-Geräte ohne Namen - meist gerade angelernte - stehen im Posteingang über der Liste. Für jedes tragen Sie dort einen
-Namen ein und wählen Raum und Gewerk. Lassen Sie den Namen leer, behält das Gerät den Namen der WebUI aus
+Neu angelernte Geräte stehen im Posteingang über der Liste, bis sie einen Namen haben. Geräte, die beim Installieren
+des Addons schon angelernt waren, stehen nie dort - auch ohne Namen nicht; sie benennen Sie auf ihrer Seite. Für jedes
+Gerät im Posteingang tragen Sie einen Namen ein und wählen Raum und Gewerk. Lassen Sie den Namen leer, behält das Gerät den Namen der WebUI aus
 Typenbezeichnung und Seriennummer.
 
 Die Kanäle übernehmen Name, Raum und Gewerk des Geräts: Ein Kanal heißt danach wie das Gerät mit seiner Nummer, etwa

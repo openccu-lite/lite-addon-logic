@@ -25,6 +25,7 @@ const dev = (id: string, name = ''): Device => ({
     address: id.split('/')[1] ?? id,
     type: 'HMIP-PSM',
     name,
+    new: !name,
     firmware: '1.0',
     update: false,
     rooms: [],

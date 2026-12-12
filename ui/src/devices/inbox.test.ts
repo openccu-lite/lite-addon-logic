@@ -9,6 +9,7 @@ const dev = (over: Partial<Device>): Device => ({
     address: 'W1',
     type: 'HMIP-WRC2',
     name: '',
+    new: true,
     firmware: '1.0',
     update: false,
     rooms: [],
@@ -30,6 +31,8 @@ describe('the Posteingang', () => {
             dev({id: 'g', group: true}),
             dev({id: 'f', foreign: true}),
             dev({id: 's', stale: true}),
+            // (there when the addon was installed: no name, and still not the inbox's)
+            dev({id: 'old', new: false}),
         ];
         expect(inboxOf(list).map((d) => d.id)).toEqual(['HmIP-RF/W1']);
     });

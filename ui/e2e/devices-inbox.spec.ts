@@ -134,3 +134,19 @@ test('the function test of a remote waits for it to be operated; cancelled, it e
         await expect(it.getByTestId('inbox-test-result')).toHaveText('Answer received', {timeout: 1000});
     }).toPass();
 });
+
+// The devices that were there when the addon first looked are not the inbox's, named or not: the
+// direct links' daemon (playwright.config.ts, 18306) starts on hm-simulator's devices without a
+// seeded first reading, and none of them has a name in the metadata.
+test('devices that were paired before the addon was installed are not in the inbox', async ({page, request}) => {
+    const base = 'http://127.0.0.1:18306/addons/logic/';
+    const view = (await (await request.get(base + 'api/v1/devices/view')).json()) as {
+        devices: {name: string; new?: boolean; group?: boolean}[];
+    };
+    expect(view.devices.filter((d) => !d.name && !d.group).length).toBeGreaterThan(0);
+    expect(view.devices.filter((d) => d.new)).toEqual([]);
+    await page.goto(base + '#/devices');
+    await expect(page.getByTestId('device-row').first()).toBeVisible();
+    await expect(page.getByTestId('count-inbox')).toHaveText('0');
+    await expect(page.getByTestId('inbox-item')).toHaveCount(0);
+});

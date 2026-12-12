@@ -13,7 +13,8 @@
 #   lab devices and their direct links, instead of the seeded devices (the direct-link specs).
 #   LOGIC_DEVICE_AREA=1 runs the devices area's fake system instead (internal/devices/fakesys:
 #   hm-simulator with the lab devices, their names, rooms and functions, the catalogue's
-#   pictures; the devices area's specs).
+#   pictures; the devices area's specs). Its devices without a name count as taught in since the
+#   addon's first reading (a seeded devices-cache.json), so the inbox has them.
 #
 set -e
 cd "$(dirname "$0")/.."
@@ -26,6 +27,11 @@ mkdir -p build "$DIR/addon"
 flock build/.build.lock go build -o build/fakesystem ./cmd/fakesystem
 flock build/.build.lock go build -o build/logic-dev ./cmd/logic
 echo dev > "$DIR/token"
+# (the devices area's fake system has devices without a name; they are the inbox's only when they
+# appear after the addon first read their interface - so that reading is said to be done already)
+if [ -n "$LOGIC_DEVICE_AREA" ] && [ ! -e "$DIR/devices-cache.json" ]; then
+    echo '{"format":1,"devices":[],"baseline":["BidCos-RF","BidCos-Wired","HmIP-RF","VirtualDevices"]}' > "$DIR/devices-cache.json"
+fi
 if [ -n "$LOGIC_SEED" ]; then
     mkdir -p "$DIR/tree"
     cp -r "$LOGIC_SEED"/. "$DIR/tree/"
