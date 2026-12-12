@@ -3,8 +3,8 @@
   "id": "logic",
   "name": "Logic",
   "description": {
-    "de": "Programme und Systemvariablen, wie man sie von der CCU kennt",
-    "en": "Programs and system variables as known from the CCU"
+    "de": "Programme, Systemvariablen und Geräteverwaltung, wie man sie von der CCU kennt",
+    "en": "Programs, system variables and device management as known from the CCU"
   },
   "version": "1.0.0-beta.10",
   "homepage": "https://github.com/openccu-lite/lite-addon-logic",

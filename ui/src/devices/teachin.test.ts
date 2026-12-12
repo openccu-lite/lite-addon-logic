@@ -89,24 +89,24 @@ describe('the teach-in dialog', () => {
 
 describe('the way to the live scanner', () => {
     it('is the page over HTTPS on the default port, only from plain HTTP', () => {
-        expect(httpsAddress('http://ccu.local/addons/devices/#/devices')).toBe(
-            'https://ccu.local/addons/devices/#/devices',
+        expect(httpsAddress('http://ccu.local/addons/logic/#/devices')).toBe(
+            'https://ccu.local/addons/logic/#/devices',
         );
         expect(httpsAddress('http://10.0.0.2:8080/x')).toBe('https://10.0.0.2/x');
         expect(httpsAddress('https://ccu.local/')).toBeUndefined();
     });
     it("is the shell's address when the page is in its frame, else the page's", () => {
-        const page = {location: {href: 'http://a/addons/devices/'}} as unknown as Window;
-        expect(topHref({...page, top: {location: {href: 'http://a/#/addons/devices'}}} as unknown as Window)).toBe(
-            'http://a/#/addons/devices',
+        const page = {location: {href: 'http://a/addons/logic/'}} as unknown as Window;
+        expect(topHref({...page, top: {location: {href: 'http://a/#/addons/logic'}}} as unknown as Window)).toBe(
+            'http://a/#/addons/logic',
         );
-        expect(topHref({...page, top: null} as unknown as Window)).toBe('http://a/addons/devices/');
+        expect(topHref({...page, top: null} as unknown as Window)).toBe('http://a/addons/logic/');
         const foreign = {
             ...page,
             get top(): Window {
                 throw new Error('cross-origin');
             },
         } as unknown as Window;
-        expect(topHref(foreign)).toBe('http://a/addons/devices/');
+        expect(topHref(foreign)).toBe('http://a/addons/logic/');
     });
 });

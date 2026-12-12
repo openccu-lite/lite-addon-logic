@@ -1,6 +1,6 @@
 # Logic
 
-**Programs and system variables for [openccu-lite](https://github.com/openccu-lite/openccu-lite)** · [Deutsch](README.md)
+**Programs, system variables and devices for [openccu-lite](https://github.com/openccu-lite/openccu-lite)** · [Deutsch](README.md)
 
 > **Pre-release: 1.0.0-beta.10.** Needs openccu-lite 2.0.0-rc.1 or newer. Much of it has not yet been tried in
 > daily use: it was tested on test systems and against a simulated system, and some of the device forms, the
@@ -16,7 +16,8 @@ did on the CCU.
 ## What Logic is – and what it is not
 
 Logic is **not a new ReGa**. It does not replace the CCU's logic layer with everything that hung on it; it carries on
-exactly two things: **programs and system variables**.
+exactly two things: **programs and system variables**. Besides, it manages the system's devices: teaching in,
+settings, direct links, exchanging, deleting and their firmware, in the [Devices](docs/en/guide.md#devices) area.
 
 - **No scripting language.** Logic runs no HomeMatic scripts and offers no replacement for them.
 - **No migration of scripts.** A script is not translated on import. It stays in the program as text, and the

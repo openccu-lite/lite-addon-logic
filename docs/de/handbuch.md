@@ -1,6 +1,6 @@
 # Logic: Handbuch
 
-Dieses Handbuch beschreibt das Addon **Logic** für openccu-lite: Programme und Systemvariablen. Es wächst mit dem Addon:
+Dieses Handbuch beschreibt das Addon **Logic** für openccu-lite: Programme, Systemvariablen und Geräte. Es wächst mit dem Addon:
 jede Funktion steht hier, sobald es sie gibt. Die Seite des Addons verlinkt mit den **?**-Symbolen direkt auf den
 passenden Abschnitt.
 
@@ -319,7 +319,7 @@ Kanal, dem Kanal nach einem Doppelpunkt:
 
 Die Zeile über der Liste zeigt dann **Gerät:** mit dem Namen des Geräts (seiner Adresse, solange das System es nicht
 kennt); **✕** zeigt wieder alle Programme. Suche, Filter und Sortierung wirken wie immer, innerhalb der Programme des
-Geräts. Geräte, das Addon für die Geräteverwaltung, öffnet die Liste so von einem Gerät aus („Programme“). Andere
+Geräts. Die Seite eines Geräts im Bereich [Geräte](#devices) öffnet die Liste so (*In den Programmen zeigen*). Andere
 Software stellt dieselbe Frage über die Schnittstelle: [`listProgramsUsing`](#interface-using).
 
 ### <a id="lists"></a>Die Listen sortieren, durchsuchen und filtern
@@ -2796,7 +2796,7 @@ es ausgeführt hat. Der Datenpunkt ist nur ein Ereignis: `getValue` lehnt ihn ab
 Lauf, den der [Schleifenschutz](#loop-guard) anhält, findet nicht statt und meldet nichts.
 
 ### <a id="interface-using"></a>Welche Programme ein Gerät verwenden
-Software, die ein Gerät löschen will - Geräte, das Addon für die Geräteverwaltung, bevor es eines löscht -, fragt die
+Software, die ein Gerät löschen will, fragt die
 Schnittstelle, welche Programme es verwenden: `listProgramsUsing(address)`. Die Adresse ist die des Geräts
 (`0001D3C99C3C93`: das Gerät mit allen Kanälen) oder eines Kanals (`0001D3C99C3C93:1`), mit der Schnittstelle davor,
 wo dieselbe Adresse auch an einer anderen sein könnte (`HmIP-RF/0001D3C99C3C93`). Die Antwort ist eine Liste, nach

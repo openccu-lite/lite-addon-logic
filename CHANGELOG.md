@@ -16,6 +16,8 @@
   `LOGIC_CHANNEL` on the variable's device; for the system's Control it is written into the metadata
   (`meta.logic.channel`). On the first start of this version the interface sends one `updateDevice` per assigned
   variable.
+- **Logic manages the devices too:** the catalogue lists it under *Device management*, and its description names it; no
+  separate addon is needed for teaching in, settings, direct links, exchanging, deleting or the device firmware.
 - **Devices** (de: *Geräte*), a new area: every device of every interface in one list with its picture, room,
   function and state in the WebUI's words, a search, filters (inbox, service messages, update available) and the
   grouping by room; a device's page with its settings in the WebUI's forms - every value checked before it is

@@ -1,6 +1,6 @@
 # Logic: guide
 
-This guide describes the addon **Logic** for openccu-lite: programs and system variables. It grows with the addon: every
+This guide describes the addon **Logic** for openccu-lite: programs, system variables and devices. It grows with the addon: every
 feature is described here as soon as it exists. The addon's page links to the matching section with its **?** icons.
 
 ## <a id="overview"></a>Overview
@@ -287,7 +287,7 @@ the page says which device, with the interface in front and, for one channel onl
 
 The line on top of the list then shows **Device:** with the device's name (its address while the system does not
 know it); **✕** shows all programs again. Search, filters and sorting work as ever, inside the device's programs.
-Devices, the device addon, opens the list this way from a device ("Programs"). Other software asks the same question
+A device's page in the [Devices](#devices) area opens the list this way (*Show in the programs*). Other software asks the same question
 through the interface: [`listProgramsUsing`](#interface-using).
 
 ### <a id="lists"></a>Sorting, searching and filtering the lists
@@ -2617,7 +2617,7 @@ datapoint is an event only: `getValue` refuses it, `getParamset` leaves it out. 
 happen and reports nothing.
 
 ### <a id="interface-using"></a>Which programs use a device
-Software that is about to delete a device - Devices, the device addon, before it deletes one - asks the interface which
+Software that is about to delete a device asks the interface which
 programs use it: `listProgramsUsing(address)`. The address is the device's (`0001D3C99C3C93`: the device with all its
 channels) or a channel's (`0001D3C99C3C93:1`), with the interface in front where the same address could be on another
 one (`HmIP-RF/0001D3C99C3C93`). The answer is a list, sorted by key, with one struct per program that names the device

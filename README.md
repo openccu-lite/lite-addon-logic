@@ -1,6 +1,6 @@
 # Logic
 
-**Programme und Systemvariablen für [openccu-lite](https://github.com/openccu-lite/openccu-lite)** · [English](README.en.md)
+**Programme, Systemvariablen und Geräte für [openccu-lite](https://github.com/openccu-lite/openccu-lite)** · [English](README.en.md)
 
 > **Vorabversion: 1.0.0-beta.10.** Braucht openccu-lite 2.0.0-rc.1 oder neuer. Vieles ist noch nicht im Alltag
 > erprobt: Getestet wurde auf Testsystemen und gegen ein simuliertes System, einige Geräteformulare, die Anzeige des
@@ -16,7 +16,8 @@ Ein Programm ohne Script verhält sich danach wie auf der CCU.
 ## Was Logic ist – und was nicht
 
 Logic ist **keine neue ReGa**. Es ersetzt nicht die Logikschicht der CCU mit allem, was daran hing, sondern führt
-genau zwei Dinge weiter: **Programme und Systemvariablen**.
+genau zwei Dinge weiter: **Programme und Systemvariablen**. Dazu verwaltet es die Geräte des Systems: anlernen,
+einstellen, verknüpfen, tauschen, löschen und ihre Firmware aktualisieren, im Bereich [Geräte](docs/de/handbuch.md#devices).
 
 - **Keine Scriptsprache.** Logic führt keine HomeMatic-Scripte aus und bietet auch keinen Ersatz dafür.
 - **Keine Migration von Scripten.** Ein Script wird beim Import nicht übersetzt. Es bleibt als Text im Programm
